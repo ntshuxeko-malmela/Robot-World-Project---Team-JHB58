@@ -349,6 +349,10 @@ public class Client {
             case "turn":
                 if (parts.length == 2) args.add(parts[1]);
                 break;
+            case "look":
+            case "fire":
+            case "state":
+                break;
             default:
                 break;
         }
