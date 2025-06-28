@@ -339,6 +339,9 @@ public class Client {
         JsonArray args = new JsonArray();
 
         switch (parts[0]) {
+            case "launch":
+                if (parts.length >= 2) args.add(parts[1]);
+                break;
             case "forward":
             case "back":
                 if (parts.length == 2) args.add(Integer.parseInt(parts[1]));
