@@ -9,7 +9,7 @@ import za.co.wethinkcode.robots.command.*;
 import za.co.wethinkcode.robots.command.look.LookCommand;
 import za.co.wethinkcode.robots.robot.Robot;
 import za.co.wethinkcode.robots.world.World;
-import static za.co.wethinkcode.robots.client.Client.formatServerResponse;
+import za.co.wethinkcode.robots.client.ResponseFormatter;
 
 /**
  * Server class to handle client connections and process commands.
@@ -55,7 +55,7 @@ public class Server implements Runnable {
                 JsonObject response = handleCommand(commandName, args);
                 MultiServers.printServerPrompt();
                 world.deleteDeadBots();
-                System.out.println(formatServerResponse(response));
+                System.out.println(ResponseFormatter.formatServerResponse(response));
                 out.println(response);
             }
         } catch (SocketException e){

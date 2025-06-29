@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * It tests the server's ability to handle client requests and respond correctly.
  */
 class MultiServerTest {
-    private static final int TEST_PORT = 4242;
+    private static final int TEST_PORT = 5000;
     private Thread serverThread;
 
     /**
