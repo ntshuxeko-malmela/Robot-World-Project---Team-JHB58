@@ -3,22 +3,23 @@ package acceptance_test.clienthelpermethods;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Validator class for output validation in acceptance tests
- * Handles validation of console output, connection messages, and response content
+ * Validator for output validation in acceptance tests
  */
+
 public class OutputValidator {
 
     /**
      * Validates success response output for robot commands
      */
+
     public static void validateSuccessResponseOutput(String output, String expectedMessage, String command) {
-        assertTrue(output.contains("✅ " + command + " command handled successfully"), 
+        assertTrue(output.contains(command + " command handled successfully"),
             "Success message should be displayed for " + command);
-        assertTrue(output.contains("Result: OK"), 
+        assertTrue(output.contains("Result: OK"),
             "Result should be OK for " + command);
-        assertTrue(output.contains(expectedMessage), 
+        assertTrue(output.contains(expectedMessage),
             "Expected message should be displayed for " + command);
-        assertTrue(output.contains("Server Command>"), 
+        assertTrue(output.contains("Server Command>"),
             "Client should be ready for next command after " + command);
     }
 
@@ -37,6 +38,7 @@ public class OutputValidator {
     /**
      * Validates robot launch prompt display
      */
+
     public static void validateRobotLaunchPrompt(String output) {
         assertTrue(output.contains("launch <robottype> <robotname>"), 
             "should show the launch command format");

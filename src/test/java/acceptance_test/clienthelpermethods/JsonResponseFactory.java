@@ -5,14 +5,10 @@ import com.google.gson.JsonObject;
 import static acceptance_test.clienthelpermethods.TestConstants.*;
 
 /**
- * Factory class for creating JSON response objects used in acceptance tests
- * Handles creation of various success response types for different robot commands
+ * Factory for creating JSON response objects
  */
 public class JsonResponseFactory {
 
-    /**
-     * Creates a launch success response with robot state
-     */
     public static JsonObject createLaunchSuccessResponse() {
         JsonObject response = new JsonObject();
         response.addProperty("result", "OK");
@@ -25,23 +21,13 @@ public class JsonResponseFactory {
         return response;
     }
 
-    /**
-     * Creates a movement success response
-     */
     public static JsonObject createMoveSuccessResponse() {
         return createBasicSuccessResponse("Done");
     }
 
-    /**
-     * Creates a turn success response
-     */
     public static JsonObject createTurnSuccessResponse() {
         return createBasicSuccessResponse("Done");
     }
-
-    /**
-     * Creates a look success response with objects data
-     */
     public static JsonObject createLookSuccessResponse() {
         JsonObject response = new JsonObject();
         response.addProperty("result", "OK");
@@ -61,23 +47,10 @@ public class JsonResponseFactory {
         return response;
     }
 
-    /**
-     * Creates a fire success response with custom message
-     */
     public static JsonObject createFireSuccessResponse(String message) {
         return createBasicSuccessResponse(message);
     }
 
-    /**
-     * Creates a fire success response with default "Miss" message
-     */
-    public static JsonObject createFireSuccessResponse() {
-        return createBasicSuccessResponse("Miss");
-    }
-
-    /**
-     * Creates a basic success response with a custom message
-     */
     public static JsonObject createBasicSuccessResponse(String message) {
         JsonObject response = new JsonObject();
         response.addProperty("result", "OK");
@@ -92,6 +65,7 @@ public class JsonResponseFactory {
     /**
      * Creates a robot state object for responses
      */
+
     public static JsonObject createRobotState() {
         JsonObject state = new JsonObject();
         JsonArray position = new JsonArray();

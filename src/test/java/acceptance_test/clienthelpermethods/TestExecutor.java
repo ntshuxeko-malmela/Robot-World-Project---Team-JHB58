@@ -7,14 +7,15 @@ import java.net.Socket;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Executor class for running test scenarios and capturing output
- * Provides utilities for test execution, output capture, and response testing
+ * Executor for running test scenarios and capturing output
  */
+
 public class TestExecutor {
 
     /**
      * Executes a connection test with proper exception handling
      */
+
     public static void executeConnectionTest(ConnectionTestAction action) {
         assertDoesNotThrow(() -> {
             try (Socket socket = ConnectionManager.createConnection()) {
@@ -26,6 +27,7 @@ public class TestExecutor {
     /**
      * Executes a test action while capturing console output for validation
      */
+
     public static void executeWithOutputCapture(Runnable testAction, OutputValidationAction outputValidator) {
         ByteArrayOutputStream outContent = new ByteArrayOutputStream();
         PrintStream originalOut = System.out;
@@ -47,7 +49,7 @@ public class TestExecutor {
             String result = response.get("result").getAsString();
 
             if ("OK".equals(result)) {
-                System.out.println("✅ " + command + " command handled successfully");
+                System.out.println(command + " command handled successfully");
                 String formatted = Client.formatServerResponse(response);
                 System.out.print(formatted);
             }
@@ -59,6 +61,7 @@ public class TestExecutor {
     /**
      * Functional interface for connection test actions
      */
+
     @FunctionalInterface
     public interface ConnectionTestAction {
         void execute() throws Exception;
@@ -67,6 +70,7 @@ public class TestExecutor {
     /**
      * Functional interface for output validation actions
      */
+
     @FunctionalInterface
     public interface OutputValidationAction {
         void validate(String output);
