@@ -7,7 +7,7 @@ import za.co.wethinkcode.robots.robot.Robot;
 import za.co.wethinkcode.robots.world.World;
 import java.util.Random;
 import static za.co.wethinkcode.robots.config.Config.*;
-import static za.co.wethinkcode.robots.client.Client.formatState;
+import za.co.wethinkcode.robots.client.ResponseFormatter;
 
 /**
  * The Launch class represents a command to launch a robot in the world.
@@ -88,7 +88,7 @@ public class LaunchCommand extends Command {
                 }
 
             }
-            System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + formatState(newRobot.state()));
+            System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + ResponseFormatter.showState(newRobot.state()));
 
             response.addProperty("result", "OK");
             data.addProperty("message", "Robot '" + getArgument() + "' of type '" + robotType + "' launched.");

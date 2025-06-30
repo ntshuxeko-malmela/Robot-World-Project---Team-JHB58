@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.robot.Robot;
 import za.co.wethinkcode.robots.world.World;
 
-import static za.co.wethinkcode.robots.client.Client.formatState;
+import za.co.wethinkcode.robots.client.ResponseFormatter;
 
 /**
  * The Robots class represents a command to list the robots in the world.
@@ -52,7 +52,7 @@ public class RobotsCommand extends Command {
         {
             System.out.println("Robots currently in the World: ");
             for (Robot robot : world.getRobots()) {
-                System.out.print("name: " + robot.getName() +"\n" +formatState(robot.state()));
+                System.out.print("name: " + robot.getName() +"\n" + ResponseFormatter.showState(robot.state()));
                 System.out.println();
             }
         }

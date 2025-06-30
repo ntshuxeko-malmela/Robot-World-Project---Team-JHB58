@@ -8,25 +8,41 @@ import java.lang.reflect.Method;
 import static org.junit.jupiter.api.Assertions.*;
 import static acceptance_test.clienthelpermethods.TestConstants.*;
 
-/**
- * Validator for JSON request format validation
- */
 public class JsonValidator {
 
-    /**
-     * Validates the JSON format for a given command
-     */
+    public static class JsonFields {
+        public static final String ROBOT = "robot";
+        public static final String COMMAND = "command";
+        public static final String ARGUMENTS = "arguments";
+
+        public static String[] getRequiredFields() {
+            return new String[]{ROBOT, COMMAND, ARGUMENTS};
+        }
+    }
+
+    public static class CommandRequest {
+        private final String command;
+        private final String robotName;
+        private final String[] arguments;
+
+        public CommandRequest(String command, String robotName, String[] arguments) {
+            this.command = command;
+            this.robotName = robotName;
+            this.arguments = arguments;
+        }
+
+        public String getCommand() { return command; }
+        public String getRobotName() { return robotName; }
+        public String[] getArguments() { return arguments; }
+    }
 
     public static void validateJsonFormat(String command, String expectedCommand, String[] arguments) {
         assertDoesNotThrow(() -> {
             JsonObject request = buildJsonCommandUsingReflection(command, TEST_ROBOT_NAME);
-            validateJsonRequestStructure(request, expectedCommand, TEST_ROBOT_NAME, arguments);
-        }, "JSON format should be valid for: " + command);
+            CommandRequest expected = new CommandRequest(expectedCommand, TEST_ROBOT_NAME, arguments);
+            validateJsonRequestStructure(request, expected);
+        });
     }
-
-    /**
-     * Uses reflection to access the private buildJsonCommand method in Client class
-     */
 
     public static JsonObject buildJsonCommandUsingReflection(String command, String robotName) throws Exception {
         Method buildJsonMethod = Client.class.getDeclaredMethod("buildJsonCommand", String.class, String.class);
@@ -34,67 +50,58 @@ public class JsonValidator {
         return (JsonObject) buildJsonMethod.invoke(null, command, robotName);
     }
 
-    /**
-     * Validates the complete JSON request structure
-     */
+    public static void validateJsonRequestStructure(JsonObject request, CommandRequest expected) {
+        for (String field : JsonFields.getRequiredFields()) {
+            assertTrue(request.has(field));
+        }
+        assertTrue(request.get(JsonFields.ARGUMENTS).isJsonArray());
+        assertEquals(3, request.size());
 
-    public static void validateJsonRequestStructure(JsonObject request, String expectedCommand, String expectedRobotName, String[] expectedArguments) {
-        validateRequiredFields(request);
-        validateFieldValues(request, expectedCommand, expectedRobotName);
-        validateArguments(request, expectedArguments);
-        validateJsonStructure(request);
+        assertEquals(expected.getCommand(), request.get(JsonFields.COMMAND).getAsString());
+        assertEquals(expected.getRobotName(), request.get(JsonFields.ROBOT).getAsString());
+
+        JsonArray args = request.get(JsonFields.ARGUMENTS).getAsJsonArray();
+        assertEquals(expected.getArguments().length, args.size());
+
+        for (int i = 0; i < expected.getArguments().length; i++) {
+            validateArgument(args.get(i), expected.getArguments()[i]);
+        }
     }
-
-    /**
-     * Validates that all required fields are present in the JSON
-     */
 
     public static void validateRequiredFields(JsonObject request) {
-        assertTrue(request.has("robot"), "JSON should contain 'robot' field");
-        assertTrue(request.has("command"), "JSON should contain 'command' field");
-        assertTrue(request.has("arguments"), "JSON should contain 'arguments' field");
-        assertTrue(request.get("arguments").isJsonArray(), "Arguments should be a JSON array");
+        for (String field : JsonFields.getRequiredFields()) {
+            assertTrue(request.has(field));
+        }
+        assertTrue(request.get(JsonFields.ARGUMENTS).isJsonArray());
     }
-
-    /**
-     * Validates the values of command and robot name fields
-     */
 
     public static void validateFieldValues(JsonObject request, String expectedCommand, String expectedRobotName) {
-        assertEquals(expectedCommand, request.get("command").getAsString(), "Command should match");
-        assertEquals(expectedRobotName, request.get("robot").getAsString(), "Robot name should match");
+        assertEquals(expectedCommand, request.get(JsonFields.COMMAND).getAsString());
+        assertEquals(expectedRobotName, request.get(JsonFields.ROBOT).getAsString());
     }
-
-    /**
-     * Validates the arguments array in the JSON request
-     */
 
     public static void validateArguments(JsonObject request, String[] expectedArguments) {
-        JsonArray args = request.get("arguments").getAsJsonArray();
-        assertEquals(expectedArguments.length, args.size(), "Number of arguments should match");
+        JsonArray args = request.get(JsonFields.ARGUMENTS).getAsJsonArray();
+        assertEquals(expectedArguments.length, args.size());
         for (int i = 0; i < expectedArguments.length; i++) {
-            validateSingleArgument(args.get(i), expectedArguments[i], i);
+            validateArgument(args.get(i), expectedArguments[i]);
         }
     }
 
-    /**
-     * Validates a single argument, handling both string and numeric types
-     */
-
-    public static void validateSingleArgument(JsonElement arg, String expectedArgument, int index) {
+    private static void validateArgument(JsonElement arg, String expectedArgument) {
         try {
             int expectedInt = Integer.parseInt(expectedArgument);
-            assertEquals(expectedInt, arg.getAsInt(), "Argument " + index + " should match");
+            assertEquals(expectedInt, arg.getAsInt());
         } catch (NumberFormatException e) {
-            assertEquals(expectedArgument, arg.getAsString(), "Argument " + index + " should match");
+            assertEquals(expectedArgument, arg.getAsString());
         }
     }
 
-    /**
-     * Validates the overall JSON structure has exactly 3 fields
-     */
+    public static void validateSingleArgument(JsonElement arg, String expectedArgument, int index) {
+        validateArgument(arg, expectedArgument);
+    }
 
     public static void validateJsonStructure(JsonObject request) {
-        assertEquals(3, request.size(), "JSON should have 3 fields: robot, command, arguments");
+        assertEquals(3, request.size());
     }
 }
