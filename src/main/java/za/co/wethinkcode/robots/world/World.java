@@ -30,6 +30,14 @@ public class World {
     private WorldGUI gui;
     private final boolean GUI;
 
+    public WorldGUI getGui() {
+        return gui;
+    }
+
+    public void setGui(WorldGUI gui) {
+        this.gui = gui;
+    }
+
     public Position getTOP_LEFT() {
         return TOP_LEFT;
     }
