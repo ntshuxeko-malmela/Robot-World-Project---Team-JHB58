@@ -26,7 +26,7 @@ public class FireCommand extends Command{
 
     /**
      * Gets the singleton instance of FireCommand.
-     * 
+     *
      * @return The singleton instance of FireCommand
      */
     public static synchronized FireCommand getInstance() {

@@ -20,7 +20,7 @@ public class MultiServers {
 
     /**
      * Gets the server instance.
-     * 
+     *
      * @return The server instance
      *
      */
@@ -37,51 +37,61 @@ public class MultiServers {
         Config.loadConfig("config.properties");
         World worldInstance;
         if (args.length > 0){
-                worldInstance = new World(false);
+            worldInstance = new World(false);
         }
         else {
             worldInstance = new World(true);
         }
         server = new MultiServerEngine(worldInstance);
 
-
+        // ====== START OF MINIMAL CHANGE: allow port override from args ======
+        int port = Config.PORT;
+        if (args.length > 0) {
             try {
-                server.start(Config.PORT);
-            } catch (IOException e) {
-                System.err.println("Failed to bind to port: " + e.getMessage());
-                return;
-            }
-
-            Scanner scanner = new Scanner(System.in);
-            while (true) {
-                System.out.print("Server Command> ");
-                String command = scanner.nextLine().toLowerCase().trim();
-
-                switch (command) {
-                    case "quit":
-                    case "shutdown":
-                        System.out.println("Shutting down server...");
-                        server.broadcastMessage("quit");
-                        try {
-                            server.shutdown();
-                        } catch (IOException e) {
-                            System.out.println("Error shutting down: " + e.getMessage());
-                        }
-                        System.exit(0);
-                        break;
-                    case "dump":
-                        DumpCommand.getInstance().dump(worldInstance); 
-                        break;
-                    case "robots":
-                        RobotsCommand.getInstance().printRobots(worldInstance);  
-                        break;
-                    default:
-                        System.out.println("Unknown command: " + command);
-                        break;
-                }
-
+                port = Integer.parseInt(args[0]);
+            } catch (NumberFormatException e) {
+                System.err.println("Invalid port argument, using default from config: " + Config.PORT);
             }
         }
+
+
+        try {
+            server.start(port);
+        } catch (IOException e) {
+            System.err.println("Failed to bind to port: " + e.getMessage());
+            return;
+        }
+
+        Scanner scanner = new Scanner(System.in);
+        while (true) {
+            System.out.print("Server Command> ");
+            String command = scanner.nextLine().toLowerCase().trim();
+
+            switch (command) {
+                case "quit":
+                case "shutdown":
+                    System.out.println("Shutting down server...");
+                    server.broadcastMessage("quit");
+                    try {
+                        server.shutdown();
+                    } catch (IOException e) {
+                        System.out.println("Error shutting down: " + e.getMessage());
+                    }
+                    System.exit(0);
+                    break;
+                case "dump":
+                    DumpCommand.getInstance().dump(worldInstance);
+                    break;
+                case "robots":
+                    RobotsCommand.getInstance().printRobots(worldInstance);
+                    break;
+                default:
+                    System.out.println("Unknown command: " + command);
+                    break;
+            }
+
+        }
+    }
 
 
     static {
@@ -94,4 +104,4 @@ public class MultiServers {
     public static void printServerPrompt() {
         System.out.print("\nServer Command> ");
     }
-    }
+}
