@@ -22,6 +22,7 @@ public class MultiServers {
      * Gets the server instance.
      * 
      * @return The server instance
+     *
      */
     public static MultiServerEngine getServer() {
         return server;
