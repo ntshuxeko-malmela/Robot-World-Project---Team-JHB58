@@ -15,6 +15,8 @@ import static za.co.wethinkcode.robots.config.Config.*;
 public class AsciiWorld {
     private StringBuilder content = new StringBuilder();
     private World world ;
+    int width = WIDTH;  // Use WIDTH from Config
+    int height = HEIGHT;
 
 
     /**
@@ -36,32 +38,36 @@ public class AsciiWorld {
     public StringBuilder getContent() {
         return content;
     }
+//    public StringBuilder createImage(){
+
+
 
     /**
      * Generates an ASCII representation of the world and writes it to a text file.
      */
-    public void printToTxt(){
-        int width = WIDTH;  // Use WIDTH from Config
-        int height = HEIGHT;  // Use HEIGHT from Config
+    public String[][] printToTxt() {
+         // Use HEIGHT from Config
 
         String[][] grid = new String[height][width];
-
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                grid[y][x] = " ";
+        // created an array of string of both the world height and world width
+        // looping through rows and columns
+        for (int y = 0; y < height; y++) {// looping through the row
+            for (int x = 0; x < width; x++) {//looping through the column
+                grid[y][x] = " ";//this is a space
             }
         }
+        // this for loop seems to be assigning the grid empty spacex
 
-        for (Obstacle obstacle : world.getObstacles()) {
+
+        for (Obstacle obstacle : world.getObstacles()) { // this one is looping through eac obstacles
             Position topLeft = obstacle.getTopLeft();
             Position bottomRight = obstacle.getBottomRight();
-            String chr = switch (obstacle.getType()){
+            String chr = switch (obstacle.getType()) {
                 case MOUNTAIN -> "^";
                 case LAKE -> "~";
                 case BOTTOMLESS_PIT -> "■";
-            };
-
-            for (int y = topLeft.getY(); y <= bottomRight.getY(); y++) {
+            };//this for loop essentially just checks the type of obstacle an assigning it to its proper ascii
+            for (int y = topLeft.getY(); y <= bottomRight.getY(); y++) {// top left is 0,0
                 for (int x = topLeft.getX(); x <= bottomRight.getX(); x++) {
                     if (isInsideGrid(x, y, width, height)) {
                         grid[y][x] = chr;
@@ -76,18 +82,17 @@ public class AsciiWorld {
             grid[pos.getY()][pos.getX()] = String.valueOf(firstLetter);
 
         }
+        return grid;
+    }
 
-
-
-
+    public void buildAscii(){
         content.append(" ");
         content.append("_".repeat(width));
         content.append("\n");
-
         for (int y = 0; y < height; y++) {
             content.append("|");
             for (int x = 0; x < width; x++) {
-                content.append(grid[y][x]);
+                content.append(printToTxt()[y][x]);
             }
             content.append("|\n");
         }
