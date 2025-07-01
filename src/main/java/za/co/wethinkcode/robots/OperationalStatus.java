@@ -5,5 +5,5 @@ package za.co.wethinkcode.robots;
  * It is used to indicate the current state of a robot in the world.
  */
 public enum OperationalStatus {
-    NORMAL, DEAD, REPAIR, RELOAD
+    NORMAL, DEAD, REPAIR, RELOAD, ACTIVE
 }

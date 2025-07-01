@@ -14,6 +14,10 @@ import java.util.List;
  * displaying robots, obstacles, and other game elements using a Swing-based interface.
  */
 public class WorldGUI {
+    private String title; // Updated to store frame title
+    private boolean isVisible; // Updated to store frame visibility
+    private String avatar;
+
     /** 2D array representing the grid cells of the world */
     private final JPanel[][] gridCells;
 
@@ -42,6 +46,8 @@ public class WorldGUI {
 
     /** Reference to the World object representing the simulation */
     private final World world;
+
+    private final JFrame frame; // Added to access title and visibility
 
     /**
      * Constructs the WorldGUI, initializing the grid and loading robots/obstacles.
@@ -112,7 +118,7 @@ public class WorldGUI {
         controlPanel.add(new JButton("Quit Server"));
 
         // Main frame setup
-        JFrame frame = new JFrame();
+        frame = new JFrame(); // Updated to store frame
         frame.setLayout(new BorderLayout());
         frame.add(statusPanel, BorderLayout.NORTH);
         frame.add(worldGridPanel, BorderLayout.CENTER);
@@ -219,5 +225,54 @@ public class WorldGUI {
         ImageIcon imageIcon = new ImageIcon(Objects.requireNonNull(WorldGUI.class.getResource(filepath)));
         Image originalImage = imageIcon.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH);
         return new ImageIcon(originalImage);
+    }
+
+    public String getTitle() {
+        return frame.getTitle(); // Updated to use frame
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public boolean isVisible() {
+        return frame.isVisible(); // Updated to use frame
+    }
+
+    public void setVisible(boolean visible) {
+        isVisible = visible;
+    }
+
+    public String getAvatar(String robotName) {
+        ImageIcon icon = robotSprites.get(robotName); // Updated to use robotSprites
+        return icon != null ? icon.getDescription() : null;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
+    }
+
+    public JLabel getRobotList() {
+        return robotList;
+    }
+
+    // Added to support test requirements
+    public List<String> getRobotNames() {
+        List<String> robotNames = new ArrayList<>();
+        for (Robot r : world.getRobots()) {
+            robotNames.add(r.getName());
+        }
+        return robotNames;
+    }
+
+    // Added to support test requirements
+    public String getTooltip(String robotName) {
+        for (Robot r : world.getRobots()) {
+            if (r.getName().equals(robotName)) {
+                Position pos = r.getPosition();
+                return cellLabels[pos.getY()][pos.getX()].getToolTipText();
+            }
+        }
+        return null;
     }
 }

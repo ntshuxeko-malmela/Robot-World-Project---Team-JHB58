@@ -1,6 +1,5 @@
 package za.co.wethinkcode.robots.world;
 
-
 import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.Position;
 import za.co.wethinkcode.robots.UpdateResponse;
@@ -13,7 +12,6 @@ import java.util.List;
 import static za.co.wethinkcode.robots.Direction.*;
 import static za.co.wethinkcode.robots.config.Config.*;
 import static za.co.wethinkcode.robots.UpdateResponse.*;
-
 
 /**
  * The World class represents the game world where robots and obstacles exist.
@@ -29,6 +27,7 @@ public class World {
     private final List<Obstacle> obstacleList;
     private WorldGUI gui;
     private final boolean GUI;
+    private static final int MAX_ROBOTS = WIDTH * HEIGHT; // Maximum robots based on world size
 
     public WorldGUI getGui() {
         return gui;
@@ -111,6 +110,7 @@ public class World {
      */
     public void addRobot(Robot robot) {
         robots.add(robot);
+        if (GUI) gui.update(); // Ensure GUI updates on robot addition
     }
 
     /**
@@ -119,30 +119,16 @@ public class World {
      * @return true if the new position is allowed, false otherwise.
      */
     public boolean isNewPositionAllowed(Position newPosition) {
+        if (!newPosition.isIn(TOP_LEFT, BOTTOM_RIGHT)) return false; // Added boundary check
+
         for (Robot robot : robots) {
             if (robot.getName().equals(currentRobot.getName())) continue;
             if (robot.getPosition().equals(newPosition)) return false;
-
-            if (robot.getPosition().getY() == currentRobot.getPosition().getY()) {
-                if (currentRobot.getPosition().getX() > robot.getPosition().getX()) {
-                    if (currentRobot.getCurrentDirection() == WEST)
-                        return newPosition.getX() > robot.getPosition().getX();
-                }
-                else if (currentRobot.getCurrentDirection() == EAST)
-                    return newPosition.getX() < robot.getPosition().getX();
-            } else if (robot.getPosition().getX() == currentRobot.getPosition().getX()) {
-                if (currentRobot.getPosition().getY() > robot.getPosition().getY()) {
-                    if (currentRobot.getCurrentDirection() == SOUTH)
-                        return newPosition.getY() > robot.getPosition().getY();
-                } else if (currentRobot.getCurrentDirection() == NORTH)
-                    return newPosition.getY() < robot.getPosition().getY();
-            }
         }
 
         for (Obstacle obstacle : obstacleList) {
-            if ((newPosition.isIn(obstacle.getTopLeft(), obstacle.getBottomRight())
-                    || obstacle.blocksPath(currentRobot.getPosition(), newPosition))
-                    && obstacle.getType()!= ObstacleType.BOTTOMLESS_PIT) return false;
+            if ((obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition))
+                    && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT) return false;
         }
         return true;
     }
@@ -153,29 +139,33 @@ public class World {
      * @return true if the new position is allowed, false otherwise.
      */
     public boolean isLaunchAllowed(Position newPosition) {
+        if (robots.size() >= MAX_ROBOTS) {
+            return false; // No more space in the world
+        }
         for (Robot robot : robots) {
-            if (robot.getName().equals(currentRobot.getName())) continue;
+            if (currentRobot != null && robot.getName().equals(currentRobot.getName())) continue;
             if (robot.getPosition().equals(newPosition)) return false;
         }
         for (Obstacle obstacle : obstacleList) {
-            if (newPosition.isIn(obstacle.getTopLeft(), obstacle.getBottomRight())) return false;
+            if (obstacle.blocksPosition(newPosition)) return false;
         }
         return true;
     }
 
-
     /**
-     *checks if robot can move from current position to the new without being obstructed
+     * checks if robot can move from current position to the new without being obstructed
      * @param newPos - new position that the bot is attempting to move to
      * @return boolean that states if bot can move or not.
      */
-    public boolean isMovementObstructed(Position newPos){
-        for(Obstacle o : obstacleList){
-            if (o.getType() == ObstacleType.MOUNTAIN){
-                return newPos.isIn(o.getTopLeft(), o.getBottomRight());
+    public boolean isMovementObstructed(Position newPos) {
+        for (Obstacle o : obstacleList) {
+            if (o.getType() == ObstacleType.MOUNTAIN) {
+                if (o.blocksPosition(newPos)) {
+                    return true; // Blocked by mountain
+                }
             }
         }
-        return true;
+        return false; // Not obstructed
     }
 
     /**
@@ -184,35 +174,33 @@ public class World {
      * @return An UpdateResponse indicating the result of the update.
      */
     public UpdateResponse updatePosition(int nrSteps) {
-
         Position oldPos = getCurrentRobot().getPosition();
         Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
 
-        if(pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos)){
+        if (pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos)) {
             getCurrentRobot().setPosition(pos);
             if (GUI) gui.update();
-            for (Obstacle o : getObstacles()){
-                if (o.getType() == ObstacleType.BOTTOMLESS_PIT && (o.blocksPosition(pos) || o.blocksPath(oldPos, pos))){
+            for (Obstacle o : getObstacles()) {
+                if (o.getType() == ObstacleType.BOTTOMLESS_PIT && (o.blocksPosition(pos) || o.blocksPath(oldPos, pos))) {
                     getCurrentRobot().setStatus(OperationalStatus.DEAD);
-
+                    if (GUI) gui.update();
                     return DIED_FELL_IN_PIT;
                 }
             }
             return SUCCESS;
-        } else if (!pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos)) {
+        } else if (!pos.isIn(TOP_LEFT, BOTTOM_RIGHT)) {
             getCurrentRobot().setStatus(OperationalStatus.DEAD);
-            if (GUI)gui.update();
+            if (GUI) gui.update();
             return FAILURE_OUT_OF_BOUNDS;
         }
         if (GUI) gui.update();
         return FAILURE_OBSTRUCTED;
-
     }
 
     /**
      * deletes robots with a DEAD status
      */
-    public void deleteDeadBots(){
+    public void deleteDeadBots() {
         robots.removeIf(r -> r.getStatus() == OperationalStatus.DEAD);
         if (GUI) gui.update();
     }
@@ -221,7 +209,7 @@ public class World {
      * Returns the maze object.
      * @return The maze object.
      */
-    public List<Robot> getRobots(){
+    public List<Robot> getRobots() {
         return robots;
     }
 }
