@@ -70,7 +70,7 @@ public class DumpCommand extends Command {
         new RobotsCommand().printRobots(world);
         listObstacles(world.getObstacles());
         AsciiWorld txtWorld = new AsciiWorld(world);
-        txtWorld.printToTxt();
+        txtWorld.buildAscii();
         System.out.println(txtWorld.getContent().toString());
     }
 
