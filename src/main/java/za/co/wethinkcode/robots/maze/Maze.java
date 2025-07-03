@@ -31,7 +31,29 @@ public class Maze {
         } else if (isInt(mode)) {
             randomize(Integer.parseInt(mode));
         } else if (mode.contains(",")) {
-            Config.OBSTACLE_MODE = mode;
+            try {
+                String [] obs = mode.split(" ");
+                String [] parts;
+                for(String o : obs){
+                    String oType = o.split("-")[0];
+                    parts = o.split("-")[1].split(":");
+                    int topLeftX = Integer.parseInt(parts[0].split(",")[0]);
+                    int topLeftY = Integer.parseInt(parts[0].split(",")[1]);
+                    int bottomRightX = Integer.parseInt(parts[1].split(",")[0]);
+                    int bottomRightY = Integer.parseInt(parts[1].split(",")[1]);
+                    ObstacleType type = switch (oType){
+                        case "BP"-> ObstacleType.BOTTOMLESS_PIT;
+                        case "M"-> ObstacleType.MOUNTAIN;
+                        case "L"-> ObstacleType.LAKE;
+                        default -> throw new IllegalStateException("Unexpected value: " + oType);
+                    };
+
+                    obstacleList.add(new Obstacle(topLeftX,topLeftY,bottomRightX,bottomRightY,type));
+                }
+            }catch (Exception e){
+                System.out.println("Cannot get Obstacles from Config " + e.getMessage());
+                obstacleList = new ArrayList<>();
+            }
         }
     }
 

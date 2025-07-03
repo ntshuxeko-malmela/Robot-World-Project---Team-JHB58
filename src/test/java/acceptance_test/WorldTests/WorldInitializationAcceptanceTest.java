@@ -70,9 +70,7 @@ public class WorldInitializationAcceptanceTest {
         for (String obstacle : obstacles) {
             if (obstacle.startsWith("BP") && obstacleType.equals("BP")) {
                 return "BOTTOMLESS_PIT";
-            } else if (obstacle.startsWith("M") && obstacleType.equals("M")) {
-                return "MOUNTAIN";
-            } else return  "LAKE";
+            }
         }
         return "Not found!";
     }
