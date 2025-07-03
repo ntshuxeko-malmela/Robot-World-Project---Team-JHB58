@@ -8,6 +8,7 @@ public class LaunchTestConstants {
     public static final String SOLDIER_TYPE = "soldier";
     public static final String SNIPER_TYPE = "sniper";
     public static final String HITBOT_TYPE = "hitbot";
+    public static final String WALKER_TYPE = "walker";  // Added this line
 
     public static final String TEST_ROBOT_NAME = "LaunchTestBot";
     public static final String LAUNCH_SUCCESS_MESSAGE_FORMAT = "Robot '%s' of type '%s' launched.";
@@ -26,7 +27,6 @@ public class LaunchTestConstants {
     public static final String DEFAULT_ROBOT_STATUS = "NORMAL";
     public static final String DEFAULT_ROBOT_DIRECTION = "NORTH";
 
-
     public static final String ROBOT_FIELD = "robot";
     public static final String COMMAND_FIELD = "command";
     public static final String ARGUMENTS_FIELD = "arguments";
@@ -44,7 +44,5 @@ public class LaunchTestConstants {
     public static final String SUCCESS_RESULT = "OK";
     public static final String ERROR_RESULT = "ERROR";
     public static final String LAUNCH_COMMAND = "launch";
-
-
 
 }
