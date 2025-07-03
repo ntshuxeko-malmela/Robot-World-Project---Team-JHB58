@@ -46,6 +46,14 @@ public class World {
     }
 
     /**
+     * Gets the maze object.
+     * @return The maze object.
+     */
+    public Maze getMaze() {
+        return maze;
+    }
+
+    /**
      * Constructor for the World class.
      * Initializes the maze and sets the boundaries of the world.
      */
