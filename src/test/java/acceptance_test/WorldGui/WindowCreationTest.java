@@ -15,4 +15,11 @@ public class WindowCreationTest {
         WorldGUI guiworld=new WorldGUI(testworld);
         assertTrue(guiworld.isVisible());
     }
+
+    @Test
+    void checkTitle(){
+        World testworld=new World(true);
+        WorldGUI guiworld=new WorldGUI(testworld);
+        assertEquals("Toy Robot", guiworld.getTitle());
+    }
 }
