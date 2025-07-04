@@ -50,7 +50,7 @@ public class FireCommand extends Command {
         String message = "Miss";
         for (Robot robot : world.getBots()) {
             if (currentRobot.equals(robot)) continue;
-            message = processRobotHit(world, currentRobot, robot, data, message);
+            message = processRobotHit(currentRobot, robot, data, message);
             if ("Hit".equals(message)) {
                 break;
             }
@@ -58,17 +58,11 @@ public class FireCommand extends Command {
         return message;
     }
 
-    private String processRobotHit(World world, Robot currentRobot, Robot robot, JsonObject data, String message) {
+    private String processRobotHit(Robot currentRobot, Robot robot, JsonObject data, String message) {
         if (currentRobot.getShots() > 0) {
             if (currentRobot.hit(robot)) {
                 message = "Hit";
                 populateHitData(currentRobot, robot, data);
-
-                //  Death detection and handling
-                if (robot.isDead()) {
-                    data.addProperty("quit", "Robot " + robot.getName() + " has been destroyed.");
-                    world.removeRobot(robot);  // Ensure this method exists in your World class
-                }
             }
         } else {
             message = "Out of ammo.";

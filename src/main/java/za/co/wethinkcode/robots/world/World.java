@@ -47,6 +47,7 @@ public class World {
 
     /**
      * Gets the maze object.
+     *
      * @return The maze object.
      */
     public Maze getMaze() {
@@ -69,6 +70,7 @@ public class World {
 
     /**
      * Sets the current robot by its name.
+     *
      * @param name The name of the robot to set as current.
      */
     public void setCurrentRobotByName(String name) {
@@ -82,6 +84,7 @@ public class World {
 
     /**
      * Sets the current robot directly.
+     *
      * @param robot The robot to set as current.
      */
     public void setCurrentRobot(Robot robot) {
@@ -90,6 +93,7 @@ public class World {
 
     /**
      * Returns the list of obstacles in the maze.
+     *
      * @return A list of obstacles.
      */
     public List<Obstacle> getObstacles() {
@@ -98,6 +102,7 @@ public class World {
 
     /**
      * Returns the current robot.
+     *
      * @return The current robot.
      */
     public Robot getCurrentRobot() {
@@ -106,6 +111,7 @@ public class World {
 
     /**
      * Returns the list of robots in the world.
+     *
      * @return A list of robots.
      */
     public List<Robot> getBots() {
@@ -114,6 +120,7 @@ public class World {
 
     /**
      * Adds a robot to the world.
+     *
      * @param robot The robot to add.
      */
     public void addRobot(Robot robot) {
@@ -123,6 +130,7 @@ public class World {
 
     /**
      * Checks if a new position is allowed based on the current robot's position and obstacles.
+     *
      * @param newPosition The new position to check.
      * @return true if the new position is allowed, false otherwise.
      */
@@ -133,6 +141,7 @@ public class World {
 
         if (isObstacleBlocking(newPosition)) return false;
     }
+
 
 
     private boolean isOccupiedByOtherRobot(Position newPosition) {
