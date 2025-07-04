@@ -129,16 +129,26 @@ public class World {
     public boolean isNewPositionAllowed(Position newPosition) {
         if (!newPosition.isIn(TOP_LEFT, BOTTOM_RIGHT)) return false; // Added boundary check
 
+        if (isOccupiedByOtherRobot(newPosition)) return false;
+
+        if (isObstacleBlocking(newPosition)) return false;
+    }
+
+
+    private boolean isOccupiedByOtherRobot(Position newPosition) {
         for (Robot robot : robots) {
             if (robot.getName().equals(currentRobot.getName())) continue;
-            if (robot.getPosition().equals(newPosition)) return false;
+            if (robot.getPosition().equals(newPosition)) return true;
         }
+        return false;
+    }
 
+    private boolean isObstacleBlocking(Position newPosition) {
         for (Obstacle obstacle : obstacleList) {
             if ((obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition))
-                    && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT) return false;
+                    && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT) return true;
         }
-        return true;
+        return false;
     }
 
     /**
@@ -147,17 +157,30 @@ public class World {
      * @return true if the new position is allowed, false otherwise.
      */
     public boolean isLaunchAllowed(Position newPosition) {
-        if (robots.size() >= MAX_ROBOTS) {
+        if (isWorldFull()) {
             return false; // No more space in the world
         }
+        if (isPositionOccupiedByRobot(newPosition)) return false;
+        if (isObstacleBlockingByObstacle(newPosition)) return false;
+    }
+
+    private boolean isWorldFull() {
+        return robots.size() >= MAX_ROBOTS;
+    }
+
+    private boolean isPositionOccupiedByRobot(Position newPosition) {
         for (Robot robot : robots) {
             if (currentRobot != null && robot.getName().equals(currentRobot.getName())) continue;
-            if (robot.getPosition().equals(newPosition)) return false;
+            if (robot.getPosition().equals(newPosition)) return true;
         }
+        return false;
+    }
+
+    private boolean isObstacleBlockingByObstacle(Position newPosition) {
         for (Obstacle obstacle : obstacleList) {
-            if (obstacle.blocksPosition(newPosition)) return false;
+            if (obstacle.blocksPosition(newPosition)) return true;
         }
-        return true;
+        return false;
     }
 
     /**
@@ -185,26 +208,43 @@ public class World {
         Position oldPos = getCurrentRobot().getPosition();
         Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
 
-        if (pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos)) {
+        if (isPositionValid(oldPos,pos)) {
             getCurrentRobot().setPosition(pos);
             if (GUI) gui.update();
-            for (Obstacle o : getObstacles()) {
-                if (o.getType() == ObstacleType.BOTTOMLESS_PIT && (o.blocksPosition(pos) || o.blocksPath(oldPos, pos))) {
-                    getCurrentRobot().setStatus(OperationalStatus.DEAD);
-                    if (GUI) gui.update();
-                    return DIED_FELL_IN_PIT;
-                }
-            }
             return SUCCESS;
-        } else if (!pos.isIn(TOP_LEFT, BOTTOM_RIGHT)) {
-            getCurrentRobot().setStatus(OperationalStatus.DEAD);
+        } else if (!pos.isIn(TOP_LEFT,BOTTOM_RIGHT)) {
+            getCurrentRobot().setPosition(pos);
             if (GUI) gui.update();
             return FAILURE_OUT_OF_BOUNDS;
+
         }
         if (GUI) gui.update();
         return FAILURE_OBSTRUCTED;
     }
 
+    private boolean isPositionValid(Position oldPos, Position pos) {
+        if (isInValidAreaAndAllowed(pos)) return !handleObstaclesAndCheckBlocked(Position oldPos,pos);
+        return false;
+    }
+
+    private boolean isInValidAreaAndAllowed(Position oldPos, Position pos) {
+        return pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos);
+    }
+
+    private boolean handleObstaclesAndCheckBlocked(Position oldPos, Position pos) {
+        for (Obstacle o : getObstacles()) {
+            if (isBlockedByBottomlessPit(oldPos,pos,o)) {
+                getCurrentRobot().setStatus(OperationalStatus.DEAD);
+                if (GUI) gui.update();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isBlockedByBottomlessPit(Position oldPos, Position pos, Obstacle obstacle) {
+        return obstacle.getType() == ObstacleType.BOTTOMLESS_PIT && (obstacle.blocksPosition(pos) || obstacle.blocksPath(oldPos, pos));
+    }
     /**
      * deletes robots with a DEAD status
      */
