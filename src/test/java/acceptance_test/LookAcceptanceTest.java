@@ -17,6 +17,7 @@ import acceptance_test.clienthelpermethods.TestExecutor;
  */
 public class LookAcceptanceTest {
 
+
     // ========================================
     // Scenario 1: Robot looks around in empty world
     // ========================================
@@ -28,11 +29,11 @@ public class LookAcceptanceTest {
             System.out.println("Testing look command processing in an empty world...");
 
             // Launch HAL into the world
-            JsonObject launchRequest = createValidLaunchRequest(WALKER_TYPE, "HAL");
+            JsonObject launchRequest = createValidLaunchRequest(SOLDIER_TYPE, "HAL");
             validateLaunchRequestFormat(launchRequest);
 
-            JsonObject launchResponse = createExpectedLaunchSuccessResponse(WALKER_TYPE, "HAL");
-            validateRobotCreationResponse(launchResponse, WALKER_TYPE, "HAL");
+            JsonObject launchResponse = createExpectedLaunchSuccessResponse(SOLDIER_TYPE, "HAL");
+            validateRobotCreationResponse(launchResponse, SOLDIER_TYPE, "HAL");
 
             // Send look command
             JsonObject lookRequest = createLookRequest("HAL");
