@@ -6,7 +6,7 @@
 
     <groupId>za.co.wethinkcode</groupId>
     <artifactId>robot-world</artifactId>
-    <version>0.0.2</version>
+    <version>1.0.1</version>
     <packaging>jar</packaging>
 
     <properties>

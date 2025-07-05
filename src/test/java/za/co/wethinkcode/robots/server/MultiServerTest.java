@@ -27,6 +27,8 @@ class MultiServerTest {
         // Start server with the picked port
         serverThread = new Thread(() -> {
             try {
+                // Set test mode system property for this test
+                System.setProperty("test.mode", "true");
                 MultiServers.main(new String[]{String.valueOf(testPort)});
             } catch (Exception e) {
                 e.printStackTrace();

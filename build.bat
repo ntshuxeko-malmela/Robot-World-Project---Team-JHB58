@@ -27,6 +27,8 @@ if not exist %VERSION_FILE% (
     echo 1.0.0 > %VERSION_FILE%
 )
 set /p CURRENT_VERSION=<%VERSION_FILE%
+REM Remove any trailing spaces from version
+set CURRENT_VERSION=%CURRENT_VERSION: =%
 set DEV_VERSION=%CURRENT_VERSION%-SNAPSHOT
 
 if "%1"=="clean" goto clean
@@ -136,15 +138,16 @@ echo.
 echo ========================================
 echo Starting My codebase server...
 echo ========================================
-start /b mvn exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers"
+echo Starting server in background...
+start /b mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dtest.mode=true
 timeout /t 5 /nobreak >nul
 echo.
-echo Running ALL tests with detailed output...
-call mvn test -e -X
+echo Running all tests...
+echo n | call mvn test
 if errorlevel 1 (
     echo.
     echo ==========================================
-    echo ERROR: Some tests failed!
+    echo ERROR: Some tests failed
     echo ==========================================
     echo Check the detailed output above for error information.
     echo You can also check the test reports in target/surefire-reports/
@@ -157,22 +160,40 @@ if errorlevel 1 (
 echo.
 echo Killing My codebase server...
 taskkill /f /im java.exe 2>nul
+timeout /t 2 /nobreak >nul
+echo Tests completed
 goto :eof
 
 :release
-echo Switch to release version...
-powershell -Command "(Get-Content pom.xml) -replace '<version>%DEV_VERSION%</version>', '<version>%CURRENT_VERSION%</version>' | Set-Content pom.xml"
-mvn clean package -DskipTests
-echo Switch back to dev version...
-powershell -Command "(Get-Content pom.xml) -replace '<version>%CURRENT_VERSION%</version>', '<version>%DEV_VERSION%</version>' | Set-Content pom.xml"
-if exist target\robot-world-%CURRENT_VERSION%-jar-with-dependencies.jar (
-    copy target\robot-world-%CURRENT_VERSION%-jar-with-dependencies.jar libs\my-server-%CURRENT_VERSION%.jar
-    git add libs\my-server-%CURRENT_VERSION%.jar
-    echo Successfully created release jar: libs\my-server-%CURRENT_VERSION%.jar
-) else (
-    echo ERROR: Could not find release jar file
+echo Creating release build...
+echo Current version: %CURRENT_VERSION%
+echo Building release package...
+call mvn clean package -DskipTests
+echo Maven build completed with exit code: %errorlevel%
+if errorlevel 1 (
+    echo ERROR: Maven build failed
+    goto :eof
 )
-goto :eof
+echo Checking for release jar file...
+if exist target\robot-world-%CURRENT_VERSION%-jar-with-dependencies.jar (
+    echo Found release jar, copying to libs directory...
+    copy target\robot-world-%CURRENT_VERSION%-jar-with-dependencies.jar libs\my-server-%CURRENT_VERSION%.jar
+    if errorlevel 1 (
+        echo ERROR: Failed to copy release jar
+    ) else (
+        echo Successfully created release jar: libs\my-server-%CURRENT_VERSION%.jar
+        echo Adding to git...
+        git add libs\my-server-%CURRENT_VERSION%.jar 2>nul
+        echo Release build completed successfully!
+        exit /b 0
+    )
+) else (
+    echo ERROR: Could not find release jar file: target\robot-world-%CURRENT_VERSION%-jar-with-dependencies.jar
+    echo Listing target directory contents:
+    dir target\robot-world-*.jar
+    exit /b 1
+)
+exit /b 0
 
 :tag
 echo Tagging release...

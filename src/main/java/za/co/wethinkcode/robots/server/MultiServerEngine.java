@@ -79,6 +79,15 @@ public class MultiServerEngine {
 
 
     /**
+     * Checks if the server socket is closed.
+     *
+     * @return true if the server socket is closed or null, false otherwise
+     */
+    public boolean isClosed() {
+        return serverSocket == null || serverSocket.isClosed();
+    }
+
+    /**
      * Shuts down the server and closes all client connections.
      *
      * @throws IOException if an I/O error occurs when closing the socket

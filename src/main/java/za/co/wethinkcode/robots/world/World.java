@@ -9,7 +9,7 @@ import za.co.wethinkcode.robots.robot.Robot;
 import java.util.ArrayList;
 import java.util.List;
 
-import static za.co.wethinkcode.robots.Direction.*;
+
 import static za.co.wethinkcode.robots.config.Config.*;
 import static za.co.wethinkcode.robots.UpdateResponse.*;
 
@@ -27,7 +27,7 @@ public class World {
     private final List<Obstacle> obstacleList;
     private WorldGUI gui;
     private final boolean GUI;
-    private static final int MAX_ROBOTS = WIDTH * HEIGHT; // Maximum robots based on world size
+    private static final int MAX_ROBOTS = WIDTH * HEIGHT;
 
     public WorldGUI getGui() {
         return gui;
@@ -47,7 +47,6 @@ public class World {
 
     /**
      * Gets the maze object.
-     *
      * @return The maze object.
      */
     public Maze getMaze() {
@@ -59,9 +58,28 @@ public class World {
      * Initializes the maze and sets the boundaries of the world.
      */
     public World(boolean GUI) {
-        this.maze = new Maze("");
+        this(GUI, "");
+    }
+
+    /**
+     * Constructor for the World class with custom maze configuration.
+     * Initializes the maze with the provided configuration and sets the boundaries of the world.
+     * @param GUI Whether to enable GUI
+     * @param mazeConfig The maze configuration string (empty string uses config file)
+     */
+    public World(boolean GUI, String mazeConfig) {
+        int currentHeight = HEIGHT;
+        int currentWidth = WIDTH;
+
+        this.maze = new Maze(mazeConfig);
         this.TOP_LEFT = new Position(0, 0);
-        this.BOTTOM_RIGHT = new Position(HEIGHT - 1, WIDTH - 1);
+
+        if (currentHeight > 0 && currentWidth > 0) {
+            this.BOTTOM_RIGHT = new Position(currentHeight - 1, currentWidth - 1);
+        } else {
+            this.BOTTOM_RIGHT = new Position(HEIGHT - 1, WIDTH - 1);
+        }
+
         obstacleList = maze.getObstacles();
         this.GUI = GUI;
         robots = new ArrayList<>();
@@ -70,7 +88,6 @@ public class World {
 
     /**
      * Sets the current robot by its name.
-     *
      * @param name The name of the robot to set as current.
      */
     public void setCurrentRobotByName(String name) {
@@ -84,7 +101,6 @@ public class World {
 
     /**
      * Sets the current robot directly.
-     *
      * @param robot The robot to set as current.
      */
     public void setCurrentRobot(Robot robot) {
@@ -93,7 +109,6 @@ public class World {
 
     /**
      * Returns the list of obstacles in the maze.
-     *
      * @return A list of obstacles.
      */
     public List<Obstacle> getObstacles() {
@@ -102,7 +117,6 @@ public class World {
 
     /**
      * Returns the current robot.
-     *
      * @return The current robot.
      */
     public Robot getCurrentRobot() {
@@ -111,7 +125,6 @@ public class World {
 
     /**
      * Returns the list of robots in the world.
-     *
      * @return A list of robots.
      */
     public List<Robot> getBots() {
@@ -120,28 +133,27 @@ public class World {
 
     /**
      * Adds a robot to the world.
-     *
      * @param robot The robot to add.
      */
     public void addRobot(Robot robot) {
         robots.add(robot);
-        if (GUI) gui.update(); // Ensure GUI updates on robot addition
+        if (GUI) gui.update();
     }
 
     /**
      * Checks if a new position is allowed based on the current robot's position and obstacles.
-     *
      * @param newPosition The new position to check.
      * @return true if the new position is allowed, false otherwise.
      */
     public boolean isNewPositionAllowed(Position newPosition) {
-        if (!newPosition.isIn(TOP_LEFT, BOTTOM_RIGHT)) return false; // Added boundary check
+        if (!newPosition.isIn(TOP_LEFT, BOTTOM_RIGHT)) return false;
 
         if (isOccupiedByOtherRobot(newPosition)) return false;
 
         if (isObstacleBlocking(newPosition)) return false;
-    }
 
+        return true;
+    }
 
 
     private boolean isOccupiedByOtherRobot(Position newPosition) {
@@ -167,10 +179,12 @@ public class World {
      */
     public boolean isLaunchAllowed(Position newPosition) {
         if (isWorldFull()) {
-            return false; // No more space in the world
+            return false;
         }
         if (isPositionOccupiedByRobot(newPosition)) return false;
         if (isObstacleBlockingByObstacle(newPosition)) return false;
+
+        return true;
     }
 
     private boolean isWorldFull() {
@@ -201,11 +215,11 @@ public class World {
         for (Obstacle o : obstacleList) {
             if (o.getType() == ObstacleType.MOUNTAIN) {
                 if (o.blocksPosition(newPos)) {
-                    return true; // Blocked by mountain
+                    return true;
                 }
             }
         }
-        return false; // Not obstructed
+        return false;
     }
 
     /**
@@ -217,12 +231,23 @@ public class World {
         Position oldPos = getCurrentRobot().getPosition();
         Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
 
+
+        for (Obstacle o : getObstacles()) {
+            if (isBlockedByBottomlessPit(oldPos, pos, o)) {
+                getCurrentRobot().setPosition(pos);
+                getCurrentRobot().setStatus(OperationalStatus.DEAD);
+                if (GUI) gui.update();
+                return UpdateResponse.DIED_FELL_IN_PIT;
+            }
+        }
+
         if (isPositionValid(oldPos,pos)) {
             getCurrentRobot().setPosition(pos);
             if (GUI) gui.update();
             return SUCCESS;
         } else if (!pos.isIn(TOP_LEFT,BOTTOM_RIGHT)) {
             getCurrentRobot().setPosition(pos);
+            getCurrentRobot().setStatus(OperationalStatus.DEAD);
             if (GUI) gui.update();
             return FAILURE_OUT_OF_BOUNDS;
 
@@ -232,23 +257,11 @@ public class World {
     }
 
     private boolean isPositionValid(Position oldPos, Position pos) {
-        if (isInValidAreaAndAllowed(pos)) return !handleObstaclesAndCheckBlocked(Position oldPos,pos);
-        return false;
+        return isInValidAreaAndAllowed(pos);
     }
 
-    private boolean isInValidAreaAndAllowed(Position oldPos, Position pos) {
+    private boolean isInValidAreaAndAllowed(Position pos) {
         return pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos);
-    }
-
-    private boolean handleObstaclesAndCheckBlocked(Position oldPos, Position pos) {
-        for (Obstacle o : getObstacles()) {
-            if (isBlockedByBottomlessPit(oldPos,pos,o)) {
-                getCurrentRobot().setStatus(OperationalStatus.DEAD);
-                if (GUI) gui.update();
-                return true;
-            }
-        }
-        return false;
     }
 
     private boolean isBlockedByBottomlessPit(Position oldPos, Position pos, Obstacle obstacle) {

@@ -1,5 +1,6 @@
 package acceptance_test.WorldTests;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,22 +20,43 @@ import static org.junit.jupiter.api.Assertions.*;
 public class WorldInitializationAcceptanceTest {
 
     private World world;
+    private String originalObstacleMode;
+    private int originalHeight;
+    private int originalWidth;
 
     // Setup method to initialize the world with consistent configuration
     @BeforeEach
     void setUp() throws Exception {
-        // Set configuration before World init
+        // Save original config values to restore later
+        originalObstacleMode = Config.OBSTACLE_MODE;
+        originalHeight = Config.HEIGHT;
+        originalWidth = Config.WIDTH;
+
+        // Force reload config to ensure clean state
+        Config.loadConfig("config.properties");
+
+        // Override with test-specific values
         setConfigField("HEIGHT", 20);
         setConfigField("WIDTH", 20);
-        setConfigField("OBSTACLE_MODE", "BP-10,10:11,11"); // Single bottomless pit
+        setConfigField("OBSTACLE_MODE", "BP-10,10:11,11");
 
-        // Initialize world with GUI enabled
-        world = new World(true);
+        // Initialize world with GUI enabled and specific maze configuration
+        world = new World(true, "BP-10,10:11,11");
+    }
 
-        // Set test-specific Maze to ensure single obstacle
-        Maze testMaze = new Maze("BP-10,10:11,11");
-        setField(world, "maze", testMaze);
-        setField(world, "obstacleList", testMaze.getObstacles());
+    // Cleanup method to restore original configuration
+    @AfterEach
+    void tearDown() throws Exception {
+        // Restore original config values to prevent affecting other tests
+        try {
+            setConfigField("OBSTACLE_MODE", originalObstacleMode);
+            setConfigField("HEIGHT", originalHeight);
+            setConfigField("WIDTH", originalWidth);
+        } catch (Exception e) {
+            // If restoration fails, reload the original config
+            Config.loadConfig("config.properties");
+        }
+        world = null;
     }
 
     // Helper method to set Config fields using reflection
@@ -42,13 +64,6 @@ public class WorldInitializationAcceptanceTest {
         Field field = Config.class.getDeclaredField(fieldName);
         field.setAccessible(true);
         field.set(null, value);
-    }
-
-    // Helper method to set World fields using reflection
-    private void setField(Object target, String fieldName, Object value) throws Exception {
-        Field field = World.class.getDeclaredField(fieldName);
-        field.setAccessible(true);
-        field.set(target, value);
     }
 
     // Helper method to count bottomless pit obstacles in OBSTACLE_MODE
