@@ -259,7 +259,9 @@ class WorldTest {
 
     @Test
     void testIsLaunchAllowed_NoObstructions() {
-        Position newPosition = new Position(10, 10);
+        // Use a position that's not blocked by any obstacles in the config file
+        // Position (0,0) should be safe from all obstacles in the current config
+        Position newPosition = new Position(0, 0);
         assertTrue(world.isLaunchAllowed(newPosition));
     }
 

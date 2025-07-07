@@ -14,6 +14,10 @@ import java.util.List;
  * displaying robots, obstacles, and other game elements using a Swing-based interface.
  */
 public class WorldGUI {
+    private String title; // Updated to store frame title
+    private boolean isVisible; // Updated to store frame visibility
+    private String avatar;
+
     /** 2D array representing the grid cells of the world */
     private final JPanel[][] gridCells;
 
@@ -42,6 +46,8 @@ public class WorldGUI {
 
     /** Reference to the World object representing the simulation */
     private final World world;
+
+    private final JFrame frame; // Added to access title and visibility
 
     /**
      * Constructs the WorldGUI, initializing the grid and loading robots/obstacles.
@@ -77,22 +83,8 @@ public class WorldGUI {
         gridCells = new JPanel[height][width];
         cellLabels = new JLabel[height][width];
 
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                gridCells[y][x] = new JPanel(new BorderLayout());
-                gridCells[y][x].setPreferredSize(new Dimension(20, 20));
-                gridCells[y][x].setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-                gridCells[y][x].setBackground(Color.WHITE);
+        createPanel(height,width,worldGridPanel);
 
-                JLabel label = new JLabel();
-                cellLabels[y][x] = label;
-                gridCells[y][x].add(label);
-
-                worldGridPanel.add(gridCells[y][x]);
-            }
-        }
-
-        // Assign initial robot avatars and store positions
         int avatarIndex = 0;
         for (Robot r : world.getRobots()) {
             String name = r.getName();
@@ -112,7 +104,7 @@ public class WorldGUI {
         controlPanel.add(new JButton("Quit Server"));
 
         // Main frame setup
-        JFrame frame = new JFrame();
+        frame = new JFrame(); // Updated to store frame
         frame.setLayout(new BorderLayout());
         frame.add(statusPanel, BorderLayout.NORTH);
         frame.add(worldGridPanel, BorderLayout.CENTER);
@@ -121,6 +113,23 @@ public class WorldGUI {
         frame.setSize(400, 560);
         frame.setAlwaysOnTop(true);
         frame.setVisible(true);
+        }
+
+    public void createPanel(int height,int width,JPanel worldGrid){
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                gridCells[y][x] = new JPanel(new BorderLayout());
+                gridCells[y][x].setPreferredSize(new Dimension(20, 20));
+                gridCells[y][x].setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+                gridCells[y][x].setBackground(Color.WHITE);
+
+                JLabel label = new JLabel();
+                cellLabels[y][x] = label;
+                gridCells[y][x].add(label);
+
+                worldGrid.add(gridCells[y][x]);
+            }
+        }
     }
 
     /**
@@ -149,6 +158,15 @@ public class WorldGUI {
         }
 
         // Clear icons of dead robots
+        removeDeadBots();
+
+        // Draw robot icons at new positions
+        randomiseBots();
+
+        drawObstacles(); // Ensure obstacles appear above background
+    }
+
+    public void removeDeadBots(){
         for (String name : botPreviousPos.keySet()) {
             boolean isDeadBot = true;
             for (Robot r : world.getRobots()) {
@@ -163,8 +181,9 @@ public class WorldGUI {
                 cellLabels[y][x].setIcon(null);
             }
         }
+    }
 
-        // Draw robot icons at new positions
+    public void randomiseBots(){
         for (Robot r : world.getRobots()) {
             String name = r.getName();
             Position pos = r.getPosition();
@@ -176,8 +195,6 @@ public class WorldGUI {
 
             botPreviousPos.put(name, pos); // Update last known position
         }
-
-        drawObstacles(); // Ensure obstacles appear above background
     }
 
     /**
@@ -185,15 +202,31 @@ public class WorldGUI {
      */
     private void drawObstacles() {
         for (Obstacle o : world.getObstacles()) {
-            for (int y = o.getTopLeft().getY(); y <= o.getBottomRight().getY(); y++) {
-                for (int x = o.getTopLeft().getX(); x <= o.getBottomRight().getX(); x++) {
-                    switch (o.getType()) {
-                        case MOUNTAIN -> cellLabels[y][x].setIcon(mountainIcon);
-                        case BOTTOMLESS_PIT -> cellLabels[y][x].setIcon(pitIcon);
-                        case LAKE -> cellLabels[y][x].setIcon(waterIcon);
-                    }
-                    gridCells[y][x].setBorder(BorderFactory.createEmptyBorder());
+            creatingObstaclesIcon(o);
+        }
+    }
+//            for (int y = o.getTopLeft().getY(); y <= o.getBottomRight().getY(); y++) {
+//                for (int x = o.getTopLeft().getX(); x <= o.getBottomRight().getX(); x++) {
+//                    switch (o.getType()) {
+//                        case MOUNTAIN -> cellLabels[y][x].setIcon(mountainIcon);
+//                        case BOTTOMLESS_PIT -> cellLabels[y][x].setIcon(pitIcon);
+//                        case LAKE -> cellLabels[y][x].setIcon(waterIcon);
+//                    }
+//                    gridCells[y][x].setBorder(BorderFactory.createEmptyBorder());
+//                }
+//            }
+//        }
+
+
+    public void creatingObstaclesIcon(Obstacle ob) {
+        for (int y = ob.getTopLeft().getY(); y <= ob.getBottomRight().getY(); y++) {
+            for (int x = ob.getTopLeft().getX(); x <= ob.getBottomRight().getX(); x++) {
+                switch (ob.getType()) {
+                    case MOUNTAIN -> cellLabels[y][x].setIcon(mountainIcon);
+                    case BOTTOMLESS_PIT -> cellLabels[y][x].setIcon(pitIcon);
+                    case LAKE -> cellLabels[y][x].setIcon(waterIcon);
                 }
+                gridCells[y][x].setBorder(BorderFactory.createEmptyBorder());
             }
         }
     }
@@ -219,5 +252,54 @@ public class WorldGUI {
         ImageIcon imageIcon = new ImageIcon(Objects.requireNonNull(WorldGUI.class.getResource(filepath)));
         Image originalImage = imageIcon.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH);
         return new ImageIcon(originalImage);
+    }
+
+    public String getTitle() {
+        return frame.getTitle(); // Updated to use frame
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public boolean isVisible() {
+        return frame.isVisible(); // Updated to use frame
+    }
+
+    public void setVisible(boolean visible) {
+        isVisible = visible;
+    }
+
+    public String getAvatar(String robotName) {
+        ImageIcon icon = robotSprites.get(robotName); // Updated to use robotSprites
+        return icon != null ? icon.getDescription() : null;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
+    }
+
+    public JLabel getRobotList() {
+        return robotList;
+    }
+
+    // Added to support test requirements
+    public List<String> getRobotNames() {
+        List<String> robotNames = new ArrayList<>();
+        for (Robot r : world.getRobots()) {
+            robotNames.add(r.getName());
+        }
+        return robotNames;
+    }
+
+    // Added to support test requirements
+    public String getTooltip(String robotName) {
+        for (Robot r : world.getRobots()) {
+            if (r.getName().equals(robotName)) {
+                Position pos = r.getPosition();
+                return cellLabels[pos.getY()][pos.getX()].getToolTipText();
+            }
+        }
+        return null;
     }
 }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.*;
 import java.net.*;
 import za.co.wethinkcode.robots.client.Client;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.*;
 import static acceptance_test.clienthelpermethods.JsonResponseFactory.*;
 import static acceptance_test.clienthelpermethods.JsonValidator.*;
 import static acceptance_test.clienthelpermethods.OutputValidator.*;
@@ -17,6 +18,18 @@ import static acceptance_test.clienthelpermethods.TestConstants.*;
  */
 public class ClientAcceptanceTest {
     private Socket currentSocket;
+
+    // Check if server is available before running tests
+    @BeforeEach
+    void checkServerAvailability() {
+        try (Socket testSocket = new Socket()) {
+            testSocket.connect(new InetSocketAddress(TEST_HOST, TEST_PORT), 1000);
+        } catch (Exception e) {
+            // Server not available, skip these tests
+            Assumptions.assumeTrue(false, "Server not available on " + TEST_HOST + ":" + TEST_PORT +
+                                  ". These tests require a running server.");
+        }
+    }
 
     // Command constants using helper class constants
     private static final String LAUNCH_COMMAND = "launch soldier " + TEST_ROBOT_NAME;

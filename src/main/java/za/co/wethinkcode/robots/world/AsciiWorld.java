@@ -17,7 +17,6 @@ public class AsciiWorld {
     private World world ;
     int width = WIDTH;  // Use WIDTH from Config
     int height = HEIGHT;
-    String[][] grid = new String[height][width];
 
 
     /**
@@ -27,9 +26,9 @@ public class AsciiWorld {
     public AsciiWorld(World world) {
         this.world =world;
         content.append("\n------Legend-------\n" +
-                       "MOUNTAIN :      '^'\n" +
-                       "LAKE :          '~'\n" +
-                       "BOTTOMLESS_PIT :'■'\n");
+                "MOUNTAIN :      '^'\n" +
+                "LAKE :          '~'\n" +
+                "BOTTOMLESS_PIT :'■'\n");
     }
 
     /**
@@ -39,33 +38,28 @@ public class AsciiWorld {
     public StringBuilder getContent() {
         return content;
     }
+
     /**
      * Generates an ASCII representation of the world and writes it to a text file.
      */
-    public String creatingObsacleAscii() {
-        String chr = null;
-        for (Obstacle obstacle : world.getObstacles()) {
-//            Position topLeft = obstacle.getTopLeft();
-//            Position bottomRight = obstacle.getBottomRight();
-            chr = switch (obstacle.getType()) {
-                case MOUNTAIN -> "^";
-                case LAKE -> "~";
-                case BOTTOMLESS_PIT -> "■";
-            };
-        }
-        return chr;
-    }
     public String[][] printToTxt() {
+        String[][] grid = initializeGrid();
+        fillObstaclesInGrid(grid);
+        fillRobotsInGrid(grid);
+        return grid;
+    }
 
+    private String[][] initializeGrid() {
+        String[][] grid = new String[height][width];
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 grid[y][x] = " ";
             }
         }
+        return grid;
+    }
 
-//        Obstacle obstacle= (Obstacle) world.getObstacles();
-//        Position bottomRight = obstacle.getBottomRight();
-//        Position topLeft = obstacle.getBottomRight();
+    private void fillObstaclesInGrid(String[][] grid) {
         for (Obstacle obstacle : world.getObstacles()) {
             Position topLeft = obstacle.getTopLeft();
             Position bottomRight = obstacle.getBottomRight();
@@ -74,39 +68,46 @@ public class AsciiWorld {
                 case LAKE -> "~";
                 case BOTTOMLESS_PIT -> "■";
             };
-            for (int y = topLeft.getY(); y <= bottomRight.getY(); y++) {
-                for (int x = topLeft.getX(); x <= bottomRight.getX(); x++) {
-                    if (isInsideGrid(x, y, width, height)) {
-                        grid[y][x] = chr;
-                    }
+            fillObstacleAreaInGrid(grid, topLeft, bottomRight, chr);
+        }
+    }
+
+    private void fillObstacleAreaInGrid(String[][] grid, Position topLeft, Position bottomRight, String chr) {
+        for (int y = topLeft.getY(); y <= bottomRight.getY(); y++) {
+            for (int x = topLeft.getX(); x <= bottomRight.getX(); x++) {
+                if (isInsideGrid(x, y, width, height)) {
+                    grid[y][x] = chr;
                 }
             }
         }
-
-
-        for (Robot robot : world.getBots()) {
-            Position pos = robot.getPosition();
-            grid[pos.getY()][pos.getX()] = robot.getName().substring(0,1).toUpperCase();
-        }
-        return grid;
     }
 
-    public void creatingBoundaries(){
-        content.append(" ");
-        content.append("_".repeat(width));
-        content.append("\n");
+    private void fillRobotsInGrid(String[][] grid) {
+        for (Robot robot : world.getBots()) {
+            Position pos = robot.getPosition();
+            char firstLetter = Character.toUpperCase(robot.getName().charAt(0));
+            grid[pos.getY()][pos.getX()] = String.valueOf(firstLetter);
+        }
     }
 
     public void buildAscii(){
-        creatingBoundaries();
+        String[][] grid = printToTxt();
+
+        content.append(" ");
+        content.append("_".repeat(width));
+        content.append("\n");
         for (int y = 0; y < height; y++) {
             content.append("|");
             for (int x = 0; x < width; x++) {
-                content.append(printToTxt()[y][x]);
+                content.append(grid[y][x]);
             }
             content.append("|\n");
         }
-        creatingBoundaries();
+
+        content.append(" ");
+        content.append("-".repeat(width));
+        content.append("\n");
+
 
         try (FileWriter writer = new FileWriter("Ascii-World.txt")) {
             writer.write(content.toString());
