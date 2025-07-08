@@ -148,14 +148,9 @@ public class WorldGUI {
         }
 
         // Clear icons at old positions if robot moved
-        for (Robot r : world.getRobots()) {
-            String name = r.getName();
-            Position newPos = r.getPosition();
-            Position oldPos = botPreviousPos.get(name);
-            if (oldPos != null && !oldPos.equals(newPos)) {
-                cellLabels[oldPos.getY()][oldPos.getX()].setIcon(null);
-            }
-        }
+       movedBots();
+
+
 
         // Clear icons of dead robots
         removeDeadBots();
@@ -164,6 +159,17 @@ public class WorldGUI {
         randomiseBots();
 
         drawObstacles(); // Ensure obstacles appear above background
+    }
+
+    public void movedBots() {
+        for (Robot r : world.getRobots()) {
+            String name = r.getName();
+            Position newPos = r.getPosition();
+            Position oldPos = botPreviousPos.get(name);
+            if (oldPos != null && !oldPos.equals(newPos)) {
+                cellLabels[oldPos.getY()][oldPos.getX()].setIcon(null);
+            }
+        }
     }
 
     public void removeDeadBots(){
