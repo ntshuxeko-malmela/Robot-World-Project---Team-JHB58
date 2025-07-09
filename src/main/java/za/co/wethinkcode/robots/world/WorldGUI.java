@@ -1,305 +1,272 @@
 package za.co.wethinkcode.robots.world;
 
+import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
+import za.co.wethinkcode.robots.UpdateResponse;
+import za.co.wethinkcode.robots.maze.Maze;
+import za.co.wethinkcode.robots.obstacle.*;
 import za.co.wethinkcode.robots.robot.Robot;
-
-import javax.swing.*;
-import java.awt.*;
-import java.util.*;
+import java.util.ArrayList;
 import java.util.List;
 
+import static za.co.wethinkcode.robots.Direction.*;
+import static za.co.wethinkcode.robots.config.Config.*;
+import static za.co.wethinkcode.robots.UpdateResponse.*;
+
 /**
- * WorldGUI provides a visual representation of the robot world,
- * displaying robots, obstacles, and other game elements using a Swing-based interface.
+ * The World class represents the game world where robots and obstacles exist.
+ * It contains methods to manage robots, check positions, and update their states.
  */
-public class WorldGUI {
-    private String title; // Updated to store frame title
-    private boolean isVisible; // Updated to store frame visibility
-    private String avatar;
+public class World {
 
-    /** 2D array representing the grid cells of the world */
-    private final JPanel[][] gridCells;
+    private final Position TOP_LEFT;
+    private final Position BOTTOM_RIGHT;
+    private final Maze maze;
+    private final List<Robot> robots;
+    private Robot currentRobot;
+    private final List<Obstacle> obstacleList;
+    private WorldGUI gui;
+    private final boolean GUI;
+    private static final int MAX_ROBOTS = WIDTH * HEIGHT; // Maximum robots based on world size
 
-    /** Labels used to show images/icons on each grid cell */
-    private final JLabel[][] cellLabels;
+    public WorldGUI getGui() {
+        return gui;
+    }
 
-    /** Displays the list of robots in the GUI */
-    private final JLabel robotList = new JLabel();
+    public void setGui(WorldGUI gui) {
+        this.gui = gui;
+    }
 
-    /** Stores previous positions of robots for icon cleanup */
-    private final Map<String, Position> botPreviousPos = new HashMap<>();
+    public Position getTOP_LEFT() {
+        return TOP_LEFT;
+    }
 
-    /** Maps robot names to their assigned avatar icons */
-    private final Map<String, ImageIcon> robotSprites = new HashMap<>();
-
-    /** Array of available robot avatar images */
-    private final ImageIcon[] botAvatar = {
-            getImage("/robot_2.png"),
-            getImage("/robot_3.png"),
-            getImage("/robot_4.png"),
-            getImage("/robot_5.png")
-    };
-
-    /** Icons for different obstacle types */
-    private final ImageIcon waterIcon, mountainIcon, pitIcon;
-
-    /** Reference to the World object representing the simulation */
-    private final World world;
-
-    private final JFrame frame; // Added to access title and visibility
+    public Position getBOTTOM_RIGHT() {
+        return BOTTOM_RIGHT;
+    }
 
     /**
-     * Constructs the WorldGUI, initializing the grid and loading robots/obstacles.
+     * Gets the maze object.
      *
-     * @param world the world instance to visualize
+     * @return The maze object.
      */
-    public WorldGUI(World world) {
-        this.world = world;
+    public Maze getMaze() {
+        return maze;
+    }
 
-        // Load obstacle icons
-        waterIcon = getImage("/water.png");
-        mountainIcon = getImage("/mountain.png");
-        pitIcon = getImage("/pit.png");
+    /**
+     * Constructor for the World class.
+     * Initializes the maze and sets the boundaries of the world.
+     */
+    public World(boolean GUI) {
+        this.maze = new Maze("");
+        this.TOP_LEFT = new Position(0, 0);
+        this.BOTTOM_RIGHT = new Position(HEIGHT - 1, WIDTH - 1);
+        obstacleList = maze.getObstacles();
+        this.GUI = GUI;
+        robots = new ArrayList<>();
+        if (GUI) gui = new WorldGUI(this);
+    }
 
-        // Create obstacle legend labels
-        JLabel legendPic1 = new JLabel("- Lake", waterIcon, JLabel.LEFT);
-        JLabel legendPic2 = new JLabel("- Mountain", mountainIcon, JLabel.LEFT);
-        JLabel legendPic3 = new JLabel("- Bottomless Pit", pitIcon, JLabel.LEFT);
-
-        int height = world.getBOTTOM_RIGHT().getY() + 1;
-        int width = world.getBOTTOM_RIGHT().getX() + 1;
-
-        // Setup the top status panel
-        JPanel statusPanel = new JPanel(new GridLayout(5, 1));
-        statusPanel.add(new JLabel("World Size: " + width + "x" + height));
-        statusPanel.add(robotList);
-        statusPanel.add(legendPic1);
-        statusPanel.add(legendPic2);
-        statusPanel.add(legendPic3);
-
-        // Setup grid layout to represent the world
-        JPanel worldGridPanel = new JPanel(new GridLayout(height, width));
-        gridCells = new JPanel[height][width];
-        cellLabels = new JLabel[height][width];
-
-        createPanel(height,width,worldGridPanel);
-
-        int avatarIndex = 0;
-        for (Robot r : world.getRobots()) {
-            String name = r.getName();
-            Position pos = r.getPosition();
-            if (!robotSprites.containsKey(name)) {
-                robotSprites.put(name, botAvatar[avatarIndex % botAvatar.length]);
-                avatarIndex++;
-            }
-            botPreviousPos.put(name, pos);
-        }
-
-        drawObstacles(); // Initial obstacle rendering
-        update();        // Initial robot rendering
-
-        // Bottom control panel
-        JPanel controlPanel = new JPanel();
-        controlPanel.add(new JButton("Quit Server"));
-
-        // Main frame setup
-        frame = new JFrame(); // Updated to store frame
-        frame.setLayout(new BorderLayout());
-        frame.add(statusPanel, BorderLayout.NORTH);
-        frame.add(worldGridPanel, BorderLayout.CENTER);
-        frame.add(controlPanel, BorderLayout.SOUTH);
-        frame.setTitle("Toy Robot");
-        frame.setSize(400, 560);
-        frame.setAlwaysOnTop(true);
-        frame.setVisible(true);
-        }
-
-    public void createPanel(int height,int width,JPanel worldGrid){
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                gridCells[y][x] = new JPanel(new BorderLayout());
-                gridCells[y][x].setPreferredSize(new Dimension(20, 20));
-                gridCells[y][x].setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
-                gridCells[y][x].setBackground(Color.WHITE);
-
-                JLabel label = new JLabel();
-                cellLabels[y][x] = label;
-                gridCells[y][x].add(label);
-
-                worldGrid.add(gridCells[y][x]);
+    /**
+     * Sets the current robot by its name.
+     *
+     * @param name The name of the robot to set as current.
+     */
+    public void setCurrentRobotByName(String name) {
+        for (Robot robot : robots) {
+            if (robot.getName().equals(name)) {
+                currentRobot = robot;
+                break;
             }
         }
     }
 
     /**
-     * Updates the GUI by redrawing robot positions and removing icons of dead or moved robots.
+     * Sets the current robot directly.
+     *
+     * @param robot The robot to set as current.
      */
-    public void update() {
-        robotListLoad();
-
-        // Assign avatars to newly added robots
-        int index = robotSprites.size();
-        for (Robot r : world.getRobots()) {
-            if (!robotSprites.containsKey(r.getName())) {
-                robotSprites.put(r.getName(), botAvatar[index % botAvatar.length]);
-                index++;
-            }
-        }
-
-        // Clear icons at old positions if robot moved
-        for (Robot r : world.getRobots()) {
-            String name = r.getName();
-            Position newPos = r.getPosition();
-            Position oldPos = botPreviousPos.get(name);
-            if (oldPos != null && !oldPos.equals(newPos)) {
-                cellLabels[oldPos.getY()][oldPos.getX()].setIcon(null);
-            }
-        }
-
-        // Clear icons of dead robots
-        removeDeadBots();
-
-        // Draw robot icons at new positions
-        randomiseBots();
-
-        drawObstacles(); // Ensure obstacles appear above background
+    public void setCurrentRobot(Robot robot) {
+        currentRobot = robot;
     }
 
-    public void removeDeadBots(){
-        for (String name : botPreviousPos.keySet()) {
-            boolean isDeadBot = true;
-            for (Robot r : world.getRobots()) {
-                if (r.getName().equals(name)) {
-                    isDeadBot = false;
-                    break;
+    /**
+     * Returns the list of obstacles in the maze.
+     *
+     * @return A list of obstacles.
+     */
+    public List<Obstacle> getObstacles() {
+        return maze.getObstacles();
+    }
+
+    /**
+     * Returns the current robot.
+     *
+     * @return The current robot.
+     */
+    public Robot getCurrentRobot() {
+        return currentRobot;
+    }
+
+    /**
+     * Returns the list of robots in the world.
+     *
+     * @return A list of robots.
+     */
+    public List<Robot> getBots() {
+        return robots;
+    }
+
+    /**
+     * Adds a robot to the world.
+     *
+     * @param robot The robot to add.
+     */
+    public void addRobot(Robot robot) {
+        robots.add(robot);
+        if (GUI) gui.update(); // Ensure GUI updates on robot addition
+    }
+
+    /**
+     * Checks if a new position is allowed based on the current robot's position and obstacles.
+     *
+     * @param newPosition The new position to check.
+     * @return true if the new position is allowed, false otherwise.
+     */
+    public boolean isNewPositionAllowed(Position newPosition) {
+        if (!newPosition.isIn(TOP_LEFT, BOTTOM_RIGHT)) return false; // Added boundary check
+
+        if (isOccupiedByOtherRobot(newPosition)) return false;
+
+        if (isObstacleBlocking(newPosition)) return false;
+    }
+
+
+
+    private boolean isOccupiedByOtherRobot(Position newPosition) {
+        for (Robot robot : robots) {
+            if (robot.getName().equals(currentRobot.getName())) continue;
+            if (robot.getPosition().equals(newPosition)) return true;
+        }
+        return false;
+    }
+
+    private boolean isObstacleBlocking(Position newPosition) {
+        for (Obstacle obstacle : obstacleList) {
+            if ((obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition))
+                    && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Checks if a new position is allowed for launching based on the current robot's positions and obstacles.
+     * @param newPosition The new position to check.
+     * @return true if the new position is allowed, false otherwise.
+     */
+    public boolean isLaunchAllowed(Position newPosition) {
+        if (isWorldFull()) {
+            return false; // No more space in the world
+        }
+        if (isPositionOccupiedByRobot(newPosition)) return false;
+        if (isObstacleBlockingByObstacle(newPosition)) return false;
+    }
+
+    private boolean isWorldFull() {
+        return robots.size() >= MAX_ROBOTS;
+    }
+
+    private boolean isPositionOccupiedByRobot(Position newPosition) {
+        for (Robot robot : robots) {
+            if (currentRobot != null && robot.getName().equals(currentRobot.getName())) continue;
+            if (robot.getPosition().equals(newPosition)) return true;
+        }
+        return false;
+    }
+
+    private boolean isObstacleBlockingByObstacle(Position newPosition) {
+        for (Obstacle obstacle : obstacleList) {
+            if (obstacle.blocksPosition(newPosition)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * checks if robot can move from current position to the new without being obstructed
+     * @param newPos - new position that the bot is attempting to move to
+     * @return boolean that states if bot can move or not.
+     */
+    public boolean isMovementObstructed(Position newPos) {
+        for (Obstacle o : obstacleList) {
+            if (o.getType() == ObstacleType.MOUNTAIN) {
+                if (o.blocksPosition(newPos)) {
+                    return true; // Blocked by mountain
                 }
             }
-            if (isDeadBot) {
-                int y = botPreviousPos.get(name).getY();
-                int x = botPreviousPos.get(name).getX();
-                cellLabels[y][x].setIcon(null);
-            }
         }
-    }
-
-    public void randomiseBots(){
-        for (Robot r : world.getRobots()) {
-            String name = r.getName();
-            Position pos = r.getPosition();
-            ImageIcon sprite = robotSprites.get(name);
-
-            JLabel cellLabel = cellLabels[pos.getY()][pos.getX()];
-            cellLabel.setIcon(sprite);
-            cellLabel.setToolTipText(name); // Show robot name on hover
-
-            botPreviousPos.put(name, pos); // Update last known position
-        }
+        return false; // Not obstructed
     }
 
     /**
-     * Draws all obstacles in the world using their associated icons.
+     * Updates the position of the current robot based on the number of steps.
+     * @param nrSteps The number of steps to move.
+     * @return An UpdateResponse indicating the result of the update.
      */
-    private void drawObstacles() {
-        for (Obstacle o : world.getObstacles()) {
-            creatingObstaclesIcon(o);
+    public UpdateResponse updatePosition(int nrSteps) {
+        Position oldPos = getCurrentRobot().getPosition();
+        Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
+
+        if (isPositionValid(oldPos,pos)) {
+            getCurrentRobot().setPosition(pos);
+            if (GUI) gui.update();
+            return SUCCESS;
+        } else if (!pos.isIn(TOP_LEFT,BOTTOM_RIGHT)) {
+            getCurrentRobot().setPosition(pos);
+            if (GUI) gui.update();
+            return FAILURE_OUT_OF_BOUNDS;
+
         }
+        if (GUI) gui.update();
+        return FAILURE_OBSTRUCTED;
     }
-//            for (int y = o.getTopLeft().getY(); y <= o.getBottomRight().getY(); y++) {
-//                for (int x = o.getTopLeft().getX(); x <= o.getBottomRight().getX(); x++) {
-//                    switch (o.getType()) {
-//                        case MOUNTAIN -> cellLabels[y][x].setIcon(mountainIcon);
-//                        case BOTTOMLESS_PIT -> cellLabels[y][x].setIcon(pitIcon);
-//                        case LAKE -> cellLabels[y][x].setIcon(waterIcon);
-//                    }
-//                    gridCells[y][x].setBorder(BorderFactory.createEmptyBorder());
-//                }
-//            }
-//        }
 
+    private boolean isPositionValid(Position oldPos, Position pos) {
+        if (isInValidAreaAndAllowed(pos)) return !handleObstaclesAndCheckBlocked(Position oldPos,pos);
+        return false;
+    }
 
-    public void creatingObstaclesIcon(Obstacle ob) {
-        for (int y = ob.getTopLeft().getY(); y <= ob.getBottomRight().getY(); y++) {
-            for (int x = ob.getTopLeft().getX(); x <= ob.getBottomRight().getX(); x++) {
-                switch (ob.getType()) {
-                    case MOUNTAIN -> cellLabels[y][x].setIcon(mountainIcon);
-                    case BOTTOMLESS_PIT -> cellLabels[y][x].setIcon(pitIcon);
-                    case LAKE -> cellLabels[y][x].setIcon(waterIcon);
-                }
-                gridCells[y][x].setBorder(BorderFactory.createEmptyBorder());
+    private boolean isInValidAreaAndAllowed(Position oldPos, Position pos) {
+        return pos.isIn(TOP_LEFT, BOTTOM_RIGHT) && isNewPositionAllowed(pos);
+    }
+
+    private boolean handleObstaclesAndCheckBlocked(Position oldPos, Position pos) {
+        for (Obstacle o : getObstacles()) {
+            if (isBlockedByBottomlessPit(oldPos,pos,o)) {
+                getCurrentRobot().setStatus(OperationalStatus.DEAD);
+                if (GUI) gui.update();
+                return true;
             }
         }
+        return false;
+    }
+
+    private boolean isBlockedByBottomlessPit(Position oldPos, Position pos, Obstacle obstacle) {
+        return obstacle.getType() == ObstacleType.BOTTOMLESS_PIT && (obstacle.blocksPosition(pos) || obstacle.blocksPath(oldPos, pos));
+    }
+    /**
+     * deletes robots with a DEAD status
+     */
+    public void deleteDeadBots() {
+        robots.removeIf(r -> r.getStatus() == OperationalStatus.DEAD);
+        if (GUI) gui.update();
     }
 
     /**
-     * Loads the robot names into the top panel's robot list label.
+     * Returns the maze object.
+     * @return The maze object.
      */
-    private void robotListLoad() {
-        StringBuilder robotsStr = new StringBuilder("Robots (" + world.getRobots().size() + "): ");
-        for (Robot r : world.getRobots()) {
-            robotsStr.append(r.getName()).append(" ,");
-        }
-        robotList.setText(robotsStr.toString());
-    }
-
-    /**
-     * Loads an image from the resources folder and scales it to fit grid cells.
-     *
-     * @param filepath the path to the image file
-     * @return a scaled ImageIcon
-     */
-    private ImageIcon getImage(String filepath) {
-        ImageIcon imageIcon = new ImageIcon(Objects.requireNonNull(WorldGUI.class.getResource(filepath)));
-        Image originalImage = imageIcon.getImage().getScaledInstance(20, 20, Image.SCALE_SMOOTH);
-        return new ImageIcon(originalImage);
-    }
-
-    public String getTitle() {
-        return frame.getTitle(); // Updated to use frame
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public boolean isVisible() {
-        return frame.isVisible(); // Updated to use frame
-    }
-
-    public void setVisible(boolean visible) {
-        isVisible = visible;
-    }
-
-    public String getAvatar(String robotName) {
-        ImageIcon icon = robotSprites.get(robotName); // Updated to use robotSprites
-        return icon != null ? icon.getDescription() : null;
-    }
-
-    public void setAvatar(String avatar) {
-        this.avatar = avatar;
-    }
-
-    public JLabel getRobotList() {
-        return robotList;
-    }
-
-    // Added to support test requirements
-    public List<String> getRobotNames() {
-        List<String> robotNames = new ArrayList<>();
-        for (Robot r : world.getRobots()) {
-            robotNames.add(r.getName());
-        }
-        return robotNames;
-    }
-
-    // Added to support test requirements
-    public String getTooltip(String robotName) {
-        for (Robot r : world.getRobots()) {
-            if (r.getName().equals(robotName)) {
-                Position pos = r.getPosition();
-                return cellLabels[pos.getY()][pos.getX()].getToolTipText();
-            }
-        }
-        return null;
+    public List<Robot> getRobots() {
+        return robots;
     }
 }
