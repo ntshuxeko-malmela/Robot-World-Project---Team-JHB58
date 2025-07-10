@@ -215,11 +215,11 @@ public class World {
         for (Obstacle o : obstacleList) {
             if (o.getType() == ObstacleType.MOUNTAIN) {
                 if (o.blocksPosition(newPos)) {
-                    return true;
+                    return true; // Blocked by mountain
                 }
             }
         }
-        return false;
+        return false; // Not obstructed
     }
 
     /**
@@ -250,8 +250,8 @@ public class World {
             getCurrentRobot().setStatus(OperationalStatus.DEAD);
             if (GUI) gui.update();
             return FAILURE_OUT_OF_BOUNDS;
-
         }
+
         if (GUI) gui.update();
         return FAILURE_OBSTRUCTED;
     }
