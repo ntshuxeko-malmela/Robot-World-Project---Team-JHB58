@@ -211,3 +211,21 @@
 - **And** "Target" status should be set to DEAD
 - **And** the server should send a quit message to "Target"
 - **And** the response should indicate "Hit" with target's final state
+
+### Story 9: Look
+
+## Scenario a: Seeing an obstacle
+-**Given** a world of size 2x2
+-**and** the world has an obstacle at coordinate [0,1]
+-**and** I have successfully launched a robot into the world
+-**When** I ask the robot to look
+-**Then** I should get an response back with an object of type OBSTACLE at a distance of 1 step in its direction
+
+## Scenario b: Seeing robots and an obstacle
+-**Given** a world of size 2x2
+-**and** the world has an obstacle at coordinate [0,1]
+-**and** I have successfully launched multiple robots into the world
+-**When** I ask the first robot to look
+-**Then** I should get a response back with
+-**one** object being an OBSTACLE that is one step away
+-**and** three objects should be ROBOTs that is one step away
