@@ -40,5 +40,16 @@ public class RobotTypeValidator {
         System.out.println("Capacity error response format validated");
     }
 
+    /**
+     * Validates robot creation response for new protocol with custom shields and shots
+     */
+    public static void validateRobotCreationResponseProtocol(JsonObject response, String expectedRobotType, String expectedRobotName, int expectedShields, int expectedShots) {
+        LaunchResponseValidator.validateLaunchSuccessResponse(response, expectedRobotType, expectedRobotName);
+        JsonObject state = response.getAsJsonObject(STATE_FIELD);
+
+        assertEquals(expectedRobotType, state.get(MAKE_FIELD).getAsString());
+        assertEquals(expectedShields, state.get(SHIELDS_FIELD).getAsInt());
+        assertEquals(expectedShots, state.get(SHOTS_FIELD).getAsInt());
+    }
 
 }
