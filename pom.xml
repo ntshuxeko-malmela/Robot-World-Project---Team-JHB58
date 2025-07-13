@@ -51,6 +51,11 @@
             <artifactId>picocli</artifactId>
             <version>${version.picocli}</version>
         </dependency>
+        <dependency>
+            <groupId>org.json</groupId>
+            <artifactId>json</artifactId>
+            <version>20250517</version>
+        </dependency>
         <!-- The following 2 dependencies are REQUIRED to enable `flow`. -->
         <!-- DO NOT REMOVE THEM. -->
         <dependency>
