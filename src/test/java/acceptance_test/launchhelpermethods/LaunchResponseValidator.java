@@ -58,6 +58,21 @@ public class LaunchResponseValidator {
         assertTrue(robotType.isValid());
     }
 
+    public static void validateLaunchRequestFormatProtocol(JsonObject request) {
+        assertTrue(request.has(ROBOT_FIELD) && request.has(COMMAND_FIELD) && request.has(ARGUMENTS_FIELD));
+        assertEquals(LAUNCH_COMMAND, request.get(COMMAND_FIELD).getAsString());
+        assertFalse(request.get(ROBOT_FIELD).getAsString().isEmpty());
+
+        JsonArray args = request.getAsJsonArray(ARGUMENTS_FIELD);
+
+        assertEquals(3, args.size());
+        assertFalse(args.get(0).getAsString().isEmpty());
+        RobotType robotType = new RobotType(args.get(0).getAsString());
+        assertTrue(robotType.isValid());
+        assertTrue(args.get(1).getAsInt() > 0, "Shield strength must be positive");
+        assertTrue(args.get(2).getAsInt() > 0, "Shot count must be positive");
+    }
+
     public static void validateLaunchSuccessResponse(JsonObject response, String expectedRobotType, String expectedRobotName) {
         assertTrue(response.has(RESULT_FIELD) && response.has(DATA_FIELD) && response.has(STATE_FIELD));
         assertEquals(SUCCESS_RESULT, response.get(RESULT_FIELD).getAsString());
@@ -85,10 +100,6 @@ public class LaunchResponseValidator {
         assertEquals(props.getShots(), state.get(SHOTS_FIELD).getAsInt());
     }
 
-    public static void validateRobotTypeProperties(JsonObject state, String expectedRobotType) {
-        validateRobotState(state, new RobotType(expectedRobotType));
-    }
-
     public static void validateDuplicateNameError(JsonObject response, String expectedRobotName) {
         assertEquals(ERROR_RESULT, response.get(RESULT_FIELD).getAsString());
         JsonObject data = response.getAsJsonObject(DATA_FIELD);
@@ -103,22 +114,46 @@ public class LaunchResponseValidator {
     }
 
     public static void validateInvalidLaunchRequest(JsonObject request) {
-        boolean hasStructure = request.has(ROBOT_FIELD) && request.has(COMMAND_FIELD) && request.has(ARGUMENTS_FIELD);
-        boolean hasValidName = request.has(ROBOT_FIELD) && !request.get(ROBOT_FIELD).getAsString().isEmpty();
-        boolean hasValidType = false;
-        boolean hasValidArgs = false;
+        boolean hasValidStructure = hasValidRequestStructure(request);
+        boolean hasValidName = hasValidRobotName(request);
+        boolean hasValidArguments = hasValidArgumentsArray(request);
+        boolean hasValidRobotType = hasValidRobotType(request);
 
-        if (request.has(ARGUMENTS_FIELD)) {
-            JsonArray args = request.getAsJsonArray(ARGUMENTS_FIELD);
-            hasValidArgs = args.size() > 0;
-            if (hasValidArgs) {
-                RobotType robotType = new RobotType(args.get(0).getAsString());
-                hasValidType = robotType.isValid();
-            }
+        boolean isCompletelyValid = hasValidStructure && hasValidName && hasValidArguments && hasValidRobotType;
+        assertFalse(isCompletelyValid, "Request should be invalid but appears to be valid");
+    }
+
+    private static boolean hasValidRequestStructure(JsonObject request) {
+        return request.has(ROBOT_FIELD) &&
+               request.has(COMMAND_FIELD) &&
+               request.has(ARGUMENTS_FIELD);
+    }
+
+    private static boolean hasValidRobotName(JsonObject request) {
+        return request.has(ROBOT_FIELD) &&
+               !request.get(ROBOT_FIELD).getAsString().isEmpty();
+    }
+
+    private static boolean hasValidArgumentsArray(JsonObject request) {
+        if (!request.has(ARGUMENTS_FIELD)) {
+            return false;
+        }
+        JsonArray args = request.getAsJsonArray(ARGUMENTS_FIELD);
+        return args.size() > 0;
+    }
+
+    private static boolean hasValidRobotType(JsonObject request) {
+        if (!hasValidArgumentsArray(request)) {
+            return false;
         }
 
-        boolean isValid = hasStructure && hasValidName && hasValidType && hasValidArgs;
-        assertFalse(isValid);
+        JsonArray args = request.getAsJsonArray(ARGUMENTS_FIELD);
+        if (args.size() == 0 || args.get(0).getAsString().isEmpty()) {
+            return false;
+        }
+
+        RobotType robotType = new RobotType(args.get(0).getAsString());
+        return robotType.isValid();
     }
 
     public static void validateLaunchCommandOutput(String output, String expectedMessage) {
@@ -166,5 +201,19 @@ public class LaunchResponseValidator {
         } catch (Exception e) {
             System.out.println("Invalid format properly rejected with exception: " + e.getMessage());
         }
+    }
+
+    public static void validateObstacleAvoidanceOutput(String output, String expectedMessage) {
+        assertTrue(output.contains(expectedMessage));
+        assertTrue(output.contains("Robot avoids all obstacles"));
+        assertTrue(output.contains("Robot position:"));
+    }
+
+    public static void validateObstacleWorldCapacityOutput(String output, String expectedMessage) {
+        assertTrue(output.contains(expectedMessage));
+        assertTrue(output.contains("World with obstacles is full and error message is correct"));
+        assertTrue(output.contains("All valid positions occupied"));
+        assertTrue(output.contains("Obstacles and existing robots remain unaffected"));
+        assertTrue(output.contains("No more space in this world"));
     }
 }

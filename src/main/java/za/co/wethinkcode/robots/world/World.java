@@ -1,5 +1,6 @@
 package za.co.wethinkcode.robots.world;
 
+import org.json.JSONObject;
 import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.Position;
 import za.co.wethinkcode.robots.UpdateResponse;
@@ -215,11 +216,11 @@ public class World {
         for (Obstacle o : obstacleList) {
             if (o.getType() == ObstacleType.MOUNTAIN) {
                 if (o.blocksPosition(newPos)) {
-                    return true;
+                    return true; // Blocked by mountain
                 }
             }
         }
-        return false;
+        return false; // Not obstructed
     }
 
     /**
@@ -250,8 +251,8 @@ public class World {
             getCurrentRobot().setStatus(OperationalStatus.DEAD);
             if (GUI) gui.update();
             return FAILURE_OUT_OF_BOUNDS;
-
         }
+
         if (GUI) gui.update();
         return FAILURE_OBSTRUCTED;
     }
@@ -282,4 +283,78 @@ public class World {
     public List<Robot> getRobots() {
         return robots;
     }
+
+    public String handleCommand(String commandJson) {
+        try {
+            JSONObject command = new JSONObject(commandJson);
+            String commandType = command.getString("command");
+            String robotName = command.getString("robot");
+
+            // Verify robot exists and is current
+            if (currentRobot == null || !currentRobot.getName().equals(robotName)) {
+                return new JSONObject()
+                        .put("result", "ERROR")
+                        .put("data", new JSONObject())
+                        .put("message", "Robot not found or not set as current")
+                        .toString();
+            }
+
+            if (commandType.equals("forward")) {
+                int steps = command.getInt("steps");
+                if (steps <= 0) {
+                    return new JSONObject()
+                            .put("result", "ERROR")
+                            .put("data", new JSONObject())
+                            .put("message", "Invalid number of steps")
+                            .toString();
+                }
+
+                // Assume robot is facing north (y+1 per step)
+                Position currentPosition = currentRobot.getPosition();
+                int newY = currentPosition.getY() + steps;
+                Position newPosition = new Position(currentPosition.getX(), newY);
+
+                JSONObject response = new JSONObject();
+                JSONObject data = new JSONObject()
+                        .put("x", currentPosition.getX())
+                        .put("y", currentPosition.getY());
+
+                // Check if new position is allowed
+                if (!isNewPositionAllowed(newPosition)) {
+                    // Check if at north edge
+                    if (newY > TOP_LEFT.getY()) {
+                        response.put("result", "OK")
+                                .put("data", data)
+                                .put("message", "At the NORTH edge");
+                    } else {
+                        response.put("result", "ERROR")
+                                .put("data", data)
+                                .put("message", "Blocked by obstacle or robot");
+                    }
+                } else {
+                    // Update robot position
+                    currentRobot.setPosition(newPosition);
+                    data.put("x", newPosition.getX())
+                            .put("y", newPosition.getY());
+                    response.put("result", "OK")
+                            .put("data", data)
+                            .put("message", "Moved forward " + steps + " steps");
+                }
+                return response.toString();
+            } else {
+                return new JSONObject()
+                        .put("result", "ERROR")
+                        .put("data", new JSONObject())
+                        .put("message", "Unsupported command")
+                        .toString();
+            }
+        } catch (Exception e) {
+            return new JSONObject()
+                    .put("result", "ERROR")
+                    .put("data", new JSONObject())
+                    .put("message", "Invalid command format")
+                    .toString();
+        }
+    }
+
 }

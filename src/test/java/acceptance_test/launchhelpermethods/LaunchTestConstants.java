@@ -8,7 +8,6 @@ public class LaunchTestConstants {
     public static final String SOLDIER_TYPE = "soldier";
     public static final String SNIPER_TYPE = "sniper";
     public static final String HITBOT_TYPE = "hitbot";
-    public static final String WALKER_TYPE = "walker";  // Added this line
 
     public static final String TEST_ROBOT_NAME = "LaunchTestBot";
     public static final String LAUNCH_SUCCESS_MESSAGE_FORMAT = "Robot '%s' of type '%s' launched.";
