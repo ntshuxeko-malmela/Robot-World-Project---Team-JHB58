@@ -75,19 +75,11 @@ public class LaunchCommand extends Command {
         JsonObject data = new JsonObject();
         String robotType = getArguments().get(0).getAsString();
         if (world.getBots().stream().noneMatch(r -> r.getName().equals(getArgument()))) {
-            Robot newRobot = new Robot(getArgument(), robotType);
+            Robot newRobot = createNewRobot(robotType);
+
             world.setCurrentRobot(newRobot);
             world.addRobot(newRobot);
-            Position randPos;
-            Random rand = new Random();
-            while (true){
-                randPos = new Position(rand.nextInt(HEIGHT), rand.nextInt(WIDTH));
-                if (world.isLaunchAllowed(randPos)){
-                    newRobot.setPosition(randPos);
-                    break;
-                }
-
-            }
+            launchRobotIntoRandomPosition(world, newRobot);
             System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + ResponseFormatter.showState(newRobot.state()));
 
             response.addProperty("result", "OK");
@@ -95,5 +87,30 @@ public class LaunchCommand extends Command {
         }
         response.add("data", data);
         return response;
+    }
+
+    private Robot createNewRobot(String robotType) {
+        Robot newRobot;
+        if (getArguments().size() == 3){
+            int maxShields = getArguments().get(1).getAsInt();
+            int maxShots = getArguments().get(2).getAsInt();
+            newRobot = new Robot(getArgument(), robotType,maxShields,maxShots);
+        }else {
+            newRobot = new Robot(getArgument(), robotType);
+        }
+        return newRobot;
+    }
+
+    private void launchRobotIntoRandomPosition(World world, Robot newRobot) {
+        Position randPos;
+        Random rand = new Random();
+        while (true){
+            randPos = new Position(rand.nextInt(HEIGHT), rand.nextInt(WIDTH));
+            if (world.isLaunchAllowed(randPos)){
+                newRobot.setPosition(randPos);
+                break;
+            }
+
+        }
     }
 }

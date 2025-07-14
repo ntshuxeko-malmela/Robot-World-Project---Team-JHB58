@@ -55,6 +55,30 @@ public class Robot {
     }
 
     /**
+     *  Constructor for the Robot class.
+     *  Initializes the robot's name, type, direction, status, shield, and shots.
+     *
+     * @param name The name of the robot.
+     * @param type The type of the robot.
+     * @param shield The number of shields the robot has.
+     * @param shots The number of shots the robot has.
+     */
+    public Robot(String name,String type, int shield, int shots){
+        super();
+        this.position = new Position(0,0);
+        this.name = name;
+        this.currentDirection = NORTH;
+        this.status = NORMAL;
+        this.type = type;
+
+        this.maxShields = shield;
+        this.maxShots = shots;
+        this.shield = shield;
+        this.shots = shots;
+        this.bulletDistance = 6 - maxShots;
+    }
+
+    /**
      * Default constructor for the Robot class.
      * Initializes the robot's name, type, direction, status, shield, and shots.
      */
@@ -119,14 +143,17 @@ public class Robot {
      * @param turnRight True if the robot turns right, false if it turns left.
      */
     public void updateDirection(boolean turnRight) {
-        this.currentDirection = switch (getCurrentDirection()) {
-            case NORTH -> turnRight? EAST: WEST;
-            case EAST -> turnRight? SOUTH: NORTH;
-            case SOUTH -> turnRight? WEST: EAST;
-            case WEST -> turnRight? NORTH: SOUTH;
-        };
+        this.currentDirection = calculateDirection(turnRight);
     }
 
+    private Direction calculateDirection(boolean turnRight) {
+        return switch (getCurrentDirection()){
+            case NORTH -> turnRight? Direction.EAST: Direction.WEST;
+            case EAST -> turnRight? Direction.SOUTH: Direction.NORTH;
+            case SOUTH -> turnRight? Direction.WEST: Direction.EAST;
+            case WEST -> turnRight? Direction.NORTH: Direction.SOUTH;
+        };
+    }
 
     /**
      * Returns a string representation of the robot's current state.
