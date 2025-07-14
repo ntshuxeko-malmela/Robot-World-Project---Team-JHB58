@@ -1,3 +1,4 @@
+
 .PHONY: clean build test release tag all bump-patch bump-minor bump-major commit-and-push
 
 # File Paths
