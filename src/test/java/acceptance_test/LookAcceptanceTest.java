@@ -5,10 +5,10 @@ import org.junit.jupiter.api.*;
 
 import static acceptance_test.launchhelpermethods.LaunchTestConstants.*;
 import static acceptance_test.launchhelpermethods.LaunchRequestFactory.*;
-import static acceptance_test.launchhelpermethods.LaunchResponseValidator.*;
-import static acceptance_test.launchhelpermethods.RobotTypeValidator.*;
 import static acceptance_test.lookhelpermethods.LookRequestFactory.*;
 import static acceptance_test.lookhelpermethods.LookResponseValidator.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import acceptance_test.clienthelpermethods.TestExecutor;
 
@@ -30,10 +30,9 @@ public class LookAcceptanceTest {
 
             // Launch HAL into the world
             JsonObject launchRequest = createValidLaunchRequest(SOLDIER_TYPE, "HAL");
-            validateLaunchRequestFormat(launchRequest);
-
-            JsonObject launchResponse = createExpectedLaunchSuccessResponse(SOLDIER_TYPE, "HAL");
-            validateRobotCreationResponse(launchResponse, SOLDIER_TYPE, "HAL");
+            assertEquals("HAL", launchRequest.get("robot").getAsString());
+            assertEquals("launch", launchRequest.get("command").getAsString());
+            assertTrue(launchRequest.has("arguments"));
 
             // Send look command
             JsonObject lookRequest = createLookRequest("HAL");
