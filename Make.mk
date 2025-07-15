@@ -23,9 +23,9 @@ build:
 	@mvn clean install -DskipTests
 
 # Test
-test:
-	@echo "Starting reference server..."
-	@java -jar ./libs/reference-server-0.1.0.jar > /dev/null 2>&1 & \
+test-itearation1:
+	@echo "Starting reference server with 1x1 world..."
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > /dev/null 2>&1 & \
 		echo $$! > ref_server.pid
 	@sleep 5
 	@echo "Running acceptance tests..."
@@ -39,9 +39,23 @@ test:
 	@echo "Killing reference server..."
 	@kill -9 `cat ref_server.pid` || true
 	@rm -f ref_server.pid
+
+test-iteration2:
+	@echo "Starting reference server with 2x2 world..."
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 > /dev/null 2>&1 & \
+		echo $$! > ref_server.pid
+	@sleep 5
+	@mvn -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
+	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
+	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
+	@echo "Killing reference server..."
+	@kill -9 `cat ref_server.pid` || true
+	@rm -f ref_server.pid
+
+test-unittest:
 	@sleep 5
 	@echo "Starting My codebase server..."
-	@mvn exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" > /dev/null 2>&1 & \
+	@mvn exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000  -s2" > /dev/null 2>&1 & \
 		echo $$! > my_server.pid
 	@sleep 5
 	@echo "Running all tests..."
@@ -110,7 +124,7 @@ commit-and-push:
 	@echo "Pushing changes..."
 	@git push
 
-all: clean test build release
+all: clean test-itearation1 test-iteration2 test-unittest build release
 
 publish-patch: bump-patch release tag commit-and-push
 publish-minor: bump-minor release tag commit-and-push
