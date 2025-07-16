@@ -29,6 +29,7 @@ public class World {
     private WorldGUI gui;
     private final boolean GUI;
     private static final int MAX_ROBOTS = WIDTH * HEIGHT;
+    public int worldSize;
 
     public WorldGUI getGui() {
         return gui;
@@ -44,6 +45,10 @@ public class World {
 
     public Position getBOTTOM_RIGHT() {
         return BOTTOM_RIGHT;
+    }
+
+    public void setWorldSize(int size){
+        this.worldSize=size;
     }
 
     /**

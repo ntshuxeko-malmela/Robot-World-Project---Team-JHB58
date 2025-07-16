@@ -108,4 +108,8 @@ public class Maze {
             return false;
         }
     }
+
+    public List<Obstacle> getObstacleList() {
+        return obstacleList;
+    }
 }

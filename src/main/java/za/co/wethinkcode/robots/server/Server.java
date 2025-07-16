@@ -4,18 +4,20 @@ import com.google.gson.*;
 import java.io.*;
 import java.net.*;
 
+import picocli.*;
 import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.command.*;
 import za.co.wethinkcode.robots.command.look.LookCommand;
 import za.co.wethinkcode.robots.robot.Robot;
 import za.co.wethinkcode.robots.world.World;
 import za.co.wethinkcode.robots.client.ResponseFormatter;
-
+import za.co.wethinkcode.robots.server.MultiServers;
 /**
  * Server class to handle client connections and process commands.
  */
-public class Server implements Runnable {
 
+
+public class Server implements Runnable{
     private static World world;
     private String robotName;
     private final Socket socket;
@@ -27,6 +29,7 @@ public class Server implements Runnable {
      * @param worldInstance The world instance to interact with.
      * @throws IOException If an I/O error occurs when creating the input/output streams.
      */
+
     public Server(Socket socket, World worldInstance) throws IOException {
         String clientMachine = socket.getInetAddress().getHostName();
         System.out.println("Connection from " + clientMachine);
