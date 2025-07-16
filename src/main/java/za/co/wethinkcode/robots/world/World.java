@@ -303,4 +303,16 @@ public class World {
         if (newPosition.getX() < TOP_LEFT.getX()) return "At the WEST edge";
         return null;
     }
+
+    private Position calculateNewPosition(Position current, int steps, String direction) {
+        int x = current.getX();
+        int y = current.getY();
+        return switch (direction) {
+            case "NORTH" -> new Position(x, y + steps);
+            case "SOUTH" -> new Position(x, y - steps);
+            case "EAST" -> new Position(x + steps, y);
+            case "WEST" -> new Position(x - steps, y);
+            default -> current; // Fallback, no movement
+        };
+    }
 }
