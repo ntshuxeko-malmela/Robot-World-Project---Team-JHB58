@@ -315,4 +315,37 @@ public class World {
             default -> current; // Fallback, no movement
         };
     }
+
+    private String handleForwardCommand(JSONObject command) {
+        if (!command.has("steps")) {
+            return createResponse("ERROR", new JSONObject(), "Missing steps").toString();
+        }
+
+        int steps;
+        try {
+            steps = command.getInt("steps");
+            if (steps <= 0) {
+                return createResponse("ERROR", new JSONObject(), "Invalid number of steps").toString();
+            }
+        } catch (Exception e) {
+            return createResponse("ERROR", new JSONObject(), "Invalid steps format").toString();
+        }
+
+        Position currentPosition = getCurrentRobot().getPosition();
+        Position newPosition = calculateNewPosition(currentPosition, steps, getCurrentRobot().getCurrentDirection().toString());
+
+        JSONObject data = new JSONObject()
+                .put("x", currentPosition.getX())
+                .put("y", currentPosition.getY());
+
+        if (!isNewPositionAllowed(newPosition)) {
+            String edgeMessage = getEdgeMessage(newPosition);
+            return createResponse("OK", data, edgeMessage != null ? edgeMessage : "Blocked by obstacle or robot").toString();
+        }
+
+        getCurrentRobot().setPosition(newPosition);
+        data.put("x", newPosition.getX()).put("y", newPosition.getY());
+        return createResponse("OK", data, "Moved forward " + steps + " steps").toString();
+    }
+
 }
