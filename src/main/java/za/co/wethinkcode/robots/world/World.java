@@ -9,6 +9,7 @@ import za.co.wethinkcode.robots.obstacle.*;
 import za.co.wethinkcode.robots.robot.Robot;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 
 import static za.co.wethinkcode.robots.config.Config.*;
@@ -30,6 +31,7 @@ public class World {
     private final boolean GUI;
     private static final int MAX_ROBOTS = WIDTH * HEIGHT;
     public int worldSize;
+    private static final Logger LOGGER = Logger.getLogger(World.class.getName());
 
     public WorldGUI getGui() {
         return gui;
@@ -346,6 +348,34 @@ public class World {
         getCurrentRobot().setPosition(newPosition);
         data.put("x", newPosition.getX()).put("y", newPosition.getY());
         return createResponse("OK", data, "Moved forward " + steps + " steps").toString();
+    }
+
+    public String handleCommand(String commandJson) {
+        if (commandJson == null || commandJson.trim().isEmpty()) {
+            return createResponse("ERROR", new JSONObject(), "Empty command").toString();
+        }
+
+        try {
+            JSONObject command = new JSONObject(commandJson);
+            if (!command.has("command") || !command.has("robot")) {
+                return createResponse("ERROR", new JSONObject(), "Missing command or robot name").toString();
+            }
+
+            String commandType = command.getString("command");
+            String robotName = command.getString("robot");
+
+            if (currentRobot == null || !currentRobot.getName().equals(robotName)) {
+                return createResponse("ERROR", new JSONObject(), "Robot not found or not current").toString();
+            }
+
+            if (commandType.equals("forward")) {
+                return handleForwardCommand(command);
+            }
+            return createResponse("ERROR", new JSONObject(), "Unsupported command: " + commandType).toString();
+        } catch (Exception e) {
+            LOGGER.warning("Invalid command format: " + commandJson + ", Error: " + e.getMessage());
+            return createResponse("ERROR", new JSONObject(), "Invalid command format").toString();
+        }
     }
 
 }
