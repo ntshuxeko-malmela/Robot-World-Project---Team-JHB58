@@ -295,4 +295,12 @@ public class World {
                 .put("data", data)
                 .put("message", message);
     }
+
+    private String getEdgeMessage(Position newPosition) {
+        if (newPosition.getY() > TOP_LEFT.getY()) return "At the NORTH edge";
+        if (newPosition.getY() < BOTTOM_RIGHT.getY()) return "At the SOUTH edge";
+        if (newPosition.getX() > BOTTOM_RIGHT.getX()) return "At the EAST edge";
+        if (newPosition.getX() < TOP_LEFT.getX()) return "At the WEST edge";
+        return null;
+    }
 }
