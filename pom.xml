@@ -105,7 +105,7 @@
                             <archive>
                                 <manifest>
                                     <mainClass>
-                                        za.co.wethinkcode.robots.server.MultiServer
+                                        za.co.wethinkcode.robots.server.MultiServers
                                     </mainClass>
                                 </manifest>
                             </archive>
@@ -115,6 +115,14 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>za.co.wethinkcode.robots.server.MultiServers</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>

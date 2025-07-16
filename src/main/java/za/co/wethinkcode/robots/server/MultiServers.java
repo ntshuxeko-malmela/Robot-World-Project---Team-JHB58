@@ -30,17 +30,14 @@ public class MultiServers implements Runnable {
     }
 
 
-    @CommandLine.Option(names = {"-p", "--port"}, description = "port number to connect to", required = true, defaultValue = "5000")
+    @CommandLine.Option(names = {"-p", "--port"}, description = "port number to connect to", required = false, defaultValue = "5000")
     private int port;
 
-    @CommandLine.Option(names = {"-s", "--size"}, description = "world size", required = true, defaultValue = "1")
+    @CommandLine.Option(names = {"-s", "--size"}, description = "world size", required = false, defaultValue = "-1")
     private int size;
 
     @CommandLine.Option(names = {"-o", "--obstacle"}, description = "position of obstacle in the world or none", defaultValue = "none")
     private String obstacle;
-
-    @CommandLine.Option(names = {"-pi", "--pits"}, description = "position pits or none")
-    private String pits;
 
     public int getPort() {
         return port;
@@ -54,16 +51,16 @@ public class MultiServers implements Runnable {
         return obstacle;
     }
 
-    public String getPits() {
-        return pits;
-    }
+
 
     @Override
     public void run() {
         ObstacleType type = ObstacleType.MOUNTAIN;
-        Maze maze = new Maze(" ");
 
         Config.loadConfig("config.properties");
+        ConfigOverrideHelper.OverRideConfigProperties(this);
+
+        Maze maze = new Maze(" ");
 
         World worldInstance = WorldInstanceHelper.createInstance(this, maze, type);
         server = new MultiServerEngine(worldInstance);
