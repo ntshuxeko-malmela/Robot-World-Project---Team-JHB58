@@ -29,7 +29,7 @@ class MultiServerTest {
             try {
                 // Set test mode system property for this test
                 System.setProperty("test.mode", "true");
-                MultiServers.main(new String[]{String.valueOf(testPort)});
+                MultiServers.main(new String[]{"-p", String.valueOf(testPort)});
             } catch (Exception e) {
                 e.printStackTrace();
             }

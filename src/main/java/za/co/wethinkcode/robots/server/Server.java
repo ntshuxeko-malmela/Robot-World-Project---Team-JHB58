@@ -46,20 +46,32 @@ public class Server implements Runnable{
             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             String messageFromClient;
             while((messageFromClient = in.readLine()) != null) {
-                JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject();
-                robotName = request.get("robot").getAsString();
-                if (!MultiServers.clientHandlerMap.containsKey(robotName)) {
-                    MultiServers.clientHandlerMap.put(robotName, this);
+                // Handle simple quit command
+                if ("quit".equalsIgnoreCase(messageFromClient.trim())) {
+                    sendQuit();
+                    break;
                 }
-                String commandName = request.get("command").getAsString();
-                JsonArray args = request.get("arguments").getAsJsonArray();
 
-                world.setCurrentRobotByName(robotName);
-                JsonObject response = handleCommand(commandName, args);
-                MultiServers.printServerPrompt();
-                world.deleteDeadBots();
-                System.out.println(ResponseFormatter.formatServerResponse(response));
-                out.println(response);
+                try {
+                    JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject();
+                    robotName = request.get("robot").getAsString();
+                    if (!MultiServers.clientHandlerMap.containsKey(robotName)) {
+                        MultiServers.clientHandlerMap.put(robotName, this);
+                    }
+                    String commandName = request.get("command").getAsString();
+                    JsonArray args = request.get("arguments").getAsJsonArray();
+
+                    world.setCurrentRobotByName(robotName);
+                    JsonObject response = handleCommand(commandName, args);
+                    MultiServers.printServerPrompt();
+                    world.deleteDeadBots();
+                    System.out.println(ResponseFormatter.formatServerResponse(response));
+                    out.println(response);
+                } catch (Exception e) {
+                    // Handle malformed JSON or other parsing errors
+                    System.out.println("Error parsing client message: " + messageFromClient + " - " + e.getMessage());
+                    break;
+                }
             }
         } catch (SocketException e){
             System.out.println("Client Socket has been closed " + e.getMessage());

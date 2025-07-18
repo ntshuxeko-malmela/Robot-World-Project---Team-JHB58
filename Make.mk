@@ -1,5 +1,5 @@
 
-.PHONY: clean build test release tag all bump-patch bump-minor bump-major commit-and-push
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest release tag all bump-patch bump-minor bump-major commit-and-push
 
 # File Paths
 version_file = VERSION
@@ -23,7 +23,13 @@ build:
 	@mvn clean install -DskipTests
 
 # Test
-test-itearation1:
+test:
+	@echo "Running all tests (iteration1, iteration2, unittest)..."
+	@$(MAKE) test-iteration1
+	@$(MAKE) test-iteration2
+	@$(MAKE) test-unittest
+
+test-iteration1:
 	@echo "Starting reference server with 1x1 world..."
 	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > /dev/null 2>&1 & \
 		echo $$! > ref_server.pid
@@ -124,7 +130,7 @@ commit-and-push:
 	@echo "Pushing changes..."
 	@git push
 
-all: clean test-itearation1 test-iteration2 test-unittest build release
+all: clean test-iteration1 test-iteration2 test-unittest build release
 
 publish-patch: bump-patch release tag commit-and-push
 publish-minor: bump-minor release tag commit-and-push

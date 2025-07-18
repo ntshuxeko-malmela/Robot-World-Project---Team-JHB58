@@ -8,7 +8,7 @@ public class UnitTestModeHandler {
         setUnitTestMode.run();
         Thread timeoutThread = new Thread(() -> {
             try {
-                Thread.sleep(2000);
+                Thread.sleep(60000); // Increased timeout to 60 seconds for tests
                 System.out.println("Timeout thread interrupted, normal shutdown");
             } catch (InterruptedException e) {
                 System.out.println("Timeout thread interrupted, normal shutdown");
@@ -19,7 +19,7 @@ public class UnitTestModeHandler {
 
         try {
             while (!Thread.currentThread().isInterrupted() && !server.isClosed()) {
-                Thread.sleep(50);
+                Thread.sleep(100); // Slightly longer sleep to reduce CPU usage
             }
         } catch (InterruptedException e) {
             timeoutThread.interrupt();
