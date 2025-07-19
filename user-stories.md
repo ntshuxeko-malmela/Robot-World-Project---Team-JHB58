@@ -229,3 +229,4 @@
 -**Then** I should get a response back with
 -**one** object being an OBSTACLE that is one step away
 -**and** three objects should be ROBOTs that is one step away
+
