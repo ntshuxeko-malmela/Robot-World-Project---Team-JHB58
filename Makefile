@@ -31,7 +31,7 @@ test:
 
 test-iteration1:
 	@echo "Starting reference server with 1x1 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > /dev/null 2>&1 & \
+	@java -jar ./libs/reference-server-0.1.0.jar -p 5000 -s 1 > /dev/null 2>&1 & \
 		echo $$! > ref_server.pid
 	@sleep 5
 	@echo "Running acceptance tests..."
@@ -48,7 +48,7 @@ test-iteration1:
 
 test-iteration2:
 	@echo "Starting reference server with 2x2 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 > /dev/null 2>&1 & \
+	@java -jar ./libs/reference-server-0.1.0.jar -p 5000 -s 2 > /dev/null 2>&1 & \
 		echo $$! > ref_server.pid
 	@sleep 5
 	@mvn -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
