@@ -11,7 +11,7 @@ WORKDIR /app
 COPY . .
 
 # Build using Makefile
-RUN make build
+RUN make build && ls -l target/
 
 # Copy the built JAR (based on Makefile release output)
 COPY target/robot-world-*.jar app.jar

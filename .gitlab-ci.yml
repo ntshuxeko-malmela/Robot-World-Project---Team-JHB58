@@ -1,19 +1,22 @@
 stages:
   - build
   - test
+  - docker
+  - release
+  - deploy
 
 cache:
   paths:
     - .m2/repository
 
+# -------------------------------
+#  BUILD
+# -------------------------------
 build:
   stage: build
   image: openjdk:23-jdk-slim
   before_script:
-    - apt-get update && apt-get install -y make wget
-    - wget https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
-    - tar -xzf apache-maven-3.9.9-bin.tar.gz -C /opt
-    - ln -s /opt/apache-maven-3.9.9/bin/mvn /usr/bin/mvn
+    - apt-get update && apt-get install -y maven make
   script:
     - make build
   artifacts:
@@ -21,16 +24,149 @@ build:
       - target/*.jar
     expire_in: 1 week
 
-test:
+# -------------------------------
+#  TESTS
+# -------------------------------
+test_iteration1:
   stage: test
   image: openjdk:23-jdk-slim
   before_script:
-    - apt-get update && apt-get install -y make wget
-    - wget https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
-    - tar -xzf apache-maven-3.9.9-bin.tar.gz -C /opt
-    - ln -s /opt/apache-maven-3.9.9/bin/mvn /usr/bin/mvn
+    - apt-get update && apt-get install -y maven make
   script:
-    - mvn test
+    - make test-iteration1
   artifacts:
     reports:
       junit: target/surefire-reports/TEST-*.xml
+
+test_iteration2:
+  stage: test
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make
+  script:
+    - make test-iteration2
+  artifacts:
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+test_unittest:
+  stage: test
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make
+  script:
+    - make test-unittest
+  artifacts:
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+
+# -------------------------------
+#  DOCKER BUILD + PUSH
+# -------------------------------
+docker_build:
+  stage: docker
+  image: docker:27.1
+  services:
+    - docker:27.1-dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_DRIVER: overlay2
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:latest" .
+    - docker push "$CI_REGISTRY_IMAGE:latest"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -------------------------------
+#  RELEASE
+# -------------------------------
+release:
+  stage: release
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+  script:
+    - make release
+    - git add libs/my-server-$(cat VERSION).jar VERSION pom.xml
+    - git commit -m "Add release JAR for v$(cat VERSION)" || echo "Nothing to commit"
+    - git push origin HEAD:$CI_COMMIT_REF_NAME
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+tag:
+  stage: release
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+  script:
+    - make tag
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -------------------------------
+#  VERSION BUMPS (manual)
+# -------------------------------
+bump_patch:
+  stage: release
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+  script:
+    - make bump-patch
+    - git add VERSION pom.xml
+    - git commit -m "Bump patch version to $(cat VERSION)"
+    - git push origin HEAD:$CI_COMMIT_REF_NAME
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+bump_minor:
+  stage: release
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+  script:
+    - make bump-minor
+    - git add VERSION pom.xml
+    - git commit -m "Bump minor version to $(cat VERSION)"
+    - git push origin HEAD:$CI_COMMIT_REF_NAME
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+bump_major:
+  stage: release
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y maven make git
+    - git config --global user.email "ci@gitlab.com"
+    - git config --global user.name "GitLab CI"
+  script:
+    - make bump-major
+    - git add VERSION pom.xml
+    - git commit -m "Bump major version to $(cat VERSION)"
+    - git push origin HEAD:$CI_COMMIT_REF_NAME
+  when: manual
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# -------------------------------
+#  DEPLOY (placeholder)
+# -------------------------------
+deploy:
+  stage: deploy
+  image: docker:27.1
+  script:
+    - echo "🟡 Deploy stage placeholder. Implement SSH/k8s/remote Docker for real deployment."
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
