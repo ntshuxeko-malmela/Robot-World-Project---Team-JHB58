@@ -1,0 +1,36 @@
+stages:
+  - build
+  - test
+
+cache:
+  paths:
+    - .m2/repository
+
+build:
+  stage: build
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y make wget
+    - wget https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
+    - tar -xzf apache-maven-3.9.9-bin.tar.gz -C /opt
+    - ln -s /opt/apache-maven-3.9.9/bin/mvn /usr/bin/mvn
+  script:
+    - make build
+  artifacts:
+    paths:
+      - target/*.jar
+    expire_in: 1 week
+
+test:
+  stage: test
+  image: openjdk:23-jdk-slim
+  before_script:
+    - apt-get update && apt-get install -y make wget
+    - wget https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz
+    - tar -xzf apache-maven-3.9.9-bin.tar.gz -C /opt
+    - ln -s /opt/apache-maven-3.9.9/bin/mvn /usr/bin/mvn
+  script:
+    - mvn test
+  artifacts:
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
