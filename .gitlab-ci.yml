@@ -1,172 +1,317 @@
+# Global settings
+image: openjdk:21-jdk-slim
+
+# Define stages
 stages:
   - build
-  - test
-  - docker
+  - test-unit
+  - package
+  - test-acceptance
+  - docker-build
+  - docker-test
   - release
-  - deploy
+  - docker-publish
 
+# Cache Maven dependencies
 cache:
   paths:
     - .m2/repository
+
+# variables:
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+
+# Only run on main branch
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
 
 # -------------------------------
 #  BUILD
 # -------------------------------
 build:
   stage: build
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make
   script:
-    - make build
+    - echo "Compiling Robot Worlds Server"
+    - mvn $MAVEN_CLI_OPTS clean compile
+  artifacts:
+    paths:
+      - target/
+    expire_in: 1 week
+  only:
+    - main
+
+# -------------------------------
+#  Unit TESTS
+# -------------------------------
+test-unit:
+  stage: test-unit
+  script:
+    - echo "Starting MultiServer for unit tests"
+    - mvn $MAVEN_CLI_OPTS exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000 -s 2" -Dtest.mode=true &
+    - SERVER_PID=$!
+    - sleep 5
+    - echo "Running unit tests"
+    - mvn $MAVEN_CLI_OPTS test
+    - kill $SERVER_PID || true
+    - sleep 2
+  artifacts:
+    reports:
+      junit:
+      - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 week
+  dependencies:
+    - build
+  only:
+    - main
+
+# Package Stage
+package:
+  stage: package
+  script:
+    - echo "Packaging Robot Worlds Server"
+    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
   artifacts:
     paths:
       - target/*.jar
     expire_in: 1 week
+  dependencies:
+    - build
+  only:
+    - main
 
 # -------------------------------
-#  TESTS
+#  ACCEPTANCE TESTS
 # -------------------------------
-test_iteration1:
-  stage: test
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make
+test-iteration1:
+  stage: test-acceptance
   script:
-    - make test-iteration1
+    - echo "Running Iteration 1 acceptance tests against reference server"
+    - java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 &
+    - REF_SERVER_PID=$!
+    - sleep 5
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.ClientAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.LaunchAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.LookAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
+    - kill $REF_SERVER_PID || true
+    - sleep 2
   artifacts:
     reports:
-      junit: target/surefire-reports/TEST-*.xml
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 week
+  dependencies:
+    - package
+  only:
+    - main
 
-test_iteration2:
-  stage: test
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make
+test-iteration2:
+  stage: test-acceptance
   script:
-    - make test-iteration2
+    - echo "Running Iteration 2 acceptance tests against reference server"
+    - java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 &
+    - REF_SERVER_PID=$!
+    - sleep 5
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
+    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
+    - kill $REF_SERVER_PID || true
+    - sleep 2
   artifacts:
     reports:
-      junit: target/surefire-reports/TEST-*.xml
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 week
+  dependencies:
+    - package
+  only:
+    - main
 
-test_unittest:
-  stage: test
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make
+test-acceptance-multiserver:
+  stage: test-acceptance
   script:
-    - make test-unittest
+    - echo "Running acceptance tests against our own MultiServer"
+    - mvn $MAVEN_CLI_OPTS exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000 -s 2" -Dtest.mode=true &
+    - MULTI_SERVER_PID=$!
+    - sleep 5
+    - echo "n" | mvn $MAVEN_CLI_OPTS test
+    - kill $MULTI_SERVER_PID || true
+    - sleep 2
   artifacts:
     reports:
-      junit: target/surefire-reports/TEST-*.xml
-
-# -------------------------------
-#  DOCKER BUILD + PUSH
-# -------------------------------
-docker_build:
-  stage: docker
-  image: docker:27.1
-  services:
-    - docker:27.1-dind
-  variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_DRIVER: overlay2
-  before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" $CI_REGISTRY
-  script:
-    - docker build -t "$CI_REGISTRY_IMAGE:latest" .
-    - docker push "$CI_REGISTRY_IMAGE:latest"
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 week
+  dependencies:
+    - package
+  only:
+    - main
 
 # -------------------------------
 #  RELEASE
 # -------------------------------
 release:
   stage: release
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make git
-    - git config --global user.email "ci@gitlab.com"
-    - git config --global user.name "GitLab CI"
   script:
-    - make release
-    - git add libs/my-server-$(cat VERSION).jar VERSION pom.xml
-    - git commit -m "Add release JAR for v$(cat VERSION)" || echo "Nothing to commit"
-    - git push origin HEAD:$CI_COMMIT_REF_NAME
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - echo "Creating release JAR"
+    - |
+      if [ -f "VERSION" ]; then
+        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
+      else
+        CURRENT_VERSION="1.0.0"
+        echo $CURRENT_VERSION > VERSION
+      fi
+    - echo "Current Version: $CURRENT_VERSION"
+    - sed -i "s/<version>.*-SNAPSHOT<\/version>/<version>$CURRENT_VERSION<\/version>/" pom.xml
+    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
+    - cp target/robot-world-$CURRENT_VERSION-jar-with-dependencies.jar libs/my-server-$CURRENT_VERSION.jar
+    - echo "Release JAR created: libs/my-server-$CURRENT_VERSION.jar"
+  artifacts:
+    paths:
+      - libs/my-server-*.jar
+      - target/robot-world-*-jar-with-dependencies.jar
+    expire_in: 1 month
+  dependencies:
+    - test-iteration1
+    - test-iteration2
+    - test-acceptance-multiserver
+  only:
+    - main
 
+# -------------------------------
+#  DOCKER BUILD + PUSH
+# -------------------------------
+docker_build:
+  stage: docker-build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  before_script:
+    - docker info
+  script:
+    - echo "Building Docker image"
+    - |
+      if [ -f "VERSION" ]; then
+        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
+      else
+        CURRENT_VERSION="2.0.0"
+      fi
+    - echo "Building version: $CURRENT_VERSION"
+    - docker build -t robot-worlds-server:$CURRENT_VERSION .
+    - docker tag robot-worlds-server:$CURRENT_VERSION robot-worlds-server:latest
+    - docker save robot-worlds-server:$CURRENT_VERSION > robot-worlds-server-$CURRENT_VERSION.tar
+  artifacts:
+    paths:
+      - robot-worlds-server-$CURRENT_VERSION.tar
+    expire_in: 1 month
+  dependencies:
+    - package
+  only:
+    - main
+
+# -------------------------------
+#  DOCKER TEST
+# -------------------------------
+docker-test:
+  stage: docker-test
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  before_script:
+    - docker info
+    - |
+      if [ -f "VERSION" ]; then
+        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
+      else
+        CURRENT_VERSION="2.0.0"
+      fi
+    - docker load < robot-worlds-server.tar
+  script:
+    - echo "Running Docker container for testing"
+    - docker run -d --name robot-worlds-test -p 5050:5000 robot-worlds-server:$CURRENT_VERSION
+    - sleep 5
+    - docker ps
+    - docker logs robot-worlds-test
+    - docker stop robot-worlds-test
+    - docker rm robot-worlds-test
+    - echo "Docker container completed successfully"
+  dependencies:
+    - docker_build
+  only:
+    - main
+
+# -------------------------------
+#  Docker Publish
+# -------------------------------
+docker-publish:
+  stage: docker-publish
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  before_script:
+    - docker info
+    - |
+      if [ -f "VERSION" ]; then
+        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
+      else
+        CURRENT_VERSION="2.0.0"
+      fi
+    - docker load < robot-worlds-server.tar
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+  script:
+    - echo "Publishing Docker image to GitLab Container Registry"
+    - echo "Publishing version: $CURRENT_VERSION"
+    - docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:$CURRENT_VERSION
+    - docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:latest
+    - docker push $CI_REGISTRY_IMAGE:$CURRENT_VERSION
+    - docker push $CI_REGISTRY_IMAGE:latest
+  dependencies:
+    - docker_build
+    - docker_test
+  only:
+    - main
+
+# -------------------------------
+#  TAG
+# -------------------------------
 tag:
   stage: release
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y git
-    - git config --global user.email "ci@gitlab.com"
-    - git config --global user.name "GitLab CI"
   script:
-    - make tag
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-
-# -------------------------------
-#  VERSION BUMPS (manual)
-# -------------------------------
-bump_patch:
-  stage: release
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make git
-    - git config --global user.email "ci@gitlab.com"
-    - git config --global user.name "GitLab CI"
-  script:
-    - make bump-patch
-    - git add VERSION pom.xml
-    - git commit -m "Bump patch version to $(cat VERSION)"
-    - git push origin HEAD:$CI_COMMIT_REF_NAME
+    - |
+      if [ -f "VERSION" ]; then
+        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
+      else
+        CURRENT_VERSION="1.0.0"
+      fi
+    - echo "Tagging release: v$CURRENT_VERSION"
+    - git config --global user.email "$GITLAB_USER_EMAIL"
+    - git config --global user.name "$GITLAB_USER_NAME"
+    - |
+      if git tag -l | grep -q "v$CURRENT_VERSION" ; then
+        echo "ERROR: Tag v$CURRENT_VERSION already exists"
+        git tag -l | grep "^v"
+        exit 1
+      fi
+    - git tag -a v$CURRENT_VERSION -m "Release v$CURRENT_VERSION"
+    - git push origin v$CURRENT_VERSION
+  dependencies:
+    - release
+  only:
+    - main
   when: manual
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
 
-bump_minor:
-  stage: release
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make git
-    - git config --global user.email "ci@gitlab.com"
-    - git config --global user.name "GitLab CI"
-  script:
-    - make bump-minor
-    - git add VERSION pom.xml
-    - git commit -m "Bump minor version to $(cat VERSION)"
-    - git push origin HEAD:$CI_COMMIT_REF_NAME
-  when: manual
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-
-bump_major:
-  stage: release
-  image: openjdk:23-jdk-slim
-  before_script:
-    - apt-get update && apt-get install -y maven make git
-    - git config --global user.email "ci@gitlab.com"
-    - git config --global user.name "GitLab CI"
-  script:
-    - make bump-major
-    - git add VERSION pom.xml
-    - git commit -m "Bump major version to $(cat VERSION)"
-    - git push origin HEAD:$CI_COMMIT_REF_NAME
-  when: manual
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-
-# -------------------------------
-#  DEPLOY (placeholder)
-# -------------------------------
-deploy:
-  stage: deploy
-  image: docker:27.1
-  script:
-    - echo "🟡 Deploy stage placeholder. Implement SSH/k8s/remote Docker for real deployment."
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'

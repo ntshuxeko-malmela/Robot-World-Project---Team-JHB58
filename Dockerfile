@@ -1,23 +1,23 @@
 # Use OpenJDK 23 base image
-FROM openjdk:23-jdk-slim
-
-# Install Maven and Make
-RUN apt-get update && apt-get install -y maven make
+FROM openjdk:21-jre-slim
 
 # Set working directory
 WORKDIR /app
 
-# Copy project files
-COPY . .
-
 # Build using Makefile
-RUN make build && ls -l target/
+RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
 
 # Copy the built JAR (based on Makefile release output)
-COPY target/robot-world-*.jar app.jar
+COPY target/robot-world-*-jar-with-dependencies.jar app.jar
+
+# Change ownership
+RUN chown -R robotworld:robotworld /app
+
+# Switch to non-root user
+USER robotworld
 
 # Expose the port (5000 based on test commands)
-EXPOSE 5000
+EXPOSE 5050
 
 # Run the application
-ENTRYPOINT ["java", "-jar", "app.jar", "-p", "5000", "-s", "2"]
+ENTRYPOINT ["java", "-jar", "app.jar", "-p", "5050"]
