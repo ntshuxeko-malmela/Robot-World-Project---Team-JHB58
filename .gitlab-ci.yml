@@ -233,8 +233,8 @@ docker-test:
   services:
     - docker:24.0.5-dind
   before_script:
-    - docker info
     - |
+      docker info
       if [ -f "VERSION" ]; then
         CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
       else
@@ -265,8 +265,8 @@ docker-publish:
   services:
     - docker:24.0.5-dind
   before_script:
-    - docker info
     - |
+      docker info
       if [ -f "VERSION" ]; then
         CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
       else
