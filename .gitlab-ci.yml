@@ -176,11 +176,11 @@ release:
         CURRENT_VERSION="1.0.0"
         echo $CURRENT_VERSION > VERSION
       fi
-    - echo "Current Version: $CURRENT_VERSION"
-    - sed -i "s/<version>.*-SNAPSHOT<\/version>/<version>$CURRENT_VERSION<\/version>/" pom.xml
-    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
-    - cp target/robot-world-$CURRENT_VERSION-jar-with-dependencies.jar libs/my-server-$CURRENT_VERSION.jar
-    - echo "Release JAR created: libs/my-server-$CURRENT_VERSION.jar"
+      echo "Current Version: $CURRENT_VERSION"
+      sed -i "s/<version>.*-SNAPSHOT<\/version>/<version>$CURRENT_VERSION<\/version>/" pom.xml
+      mvn $MAVEN_CLI_OPTS clean package -DskipTests
+      cp target/robot-world-$CURRENT_VERSION-jar-with-dependencies.jar libs/my-server-$CURRENT_VERSION.jar
+      echo "Release JAR created: libs/my-server-$CURRENT_VERSION.jar"
   artifacts:
     paths:
       - libs/my-server-*.jar
@@ -211,10 +211,10 @@ docker_build:
       else
         CURRENT_VERSION="2.0.0"
       fi
-    - echo "Building version: $CURRENT_VERSION"
-    - docker build -t robot-worlds-server:$CURRENT_VERSION .
-    - docker tag robot-worlds-server:$CURRENT_VERSION robot-worlds-server:latest
-    - docker save robot-worlds-server:$CURRENT_VERSION > robot-worlds-server-$CURRENT_VERSION.tar
+      echo "Building version: $CURRENT_VERSION"
+      docker build -t robot-worlds-server:$CURRENT_VERSION .
+      docker tag robot-worlds-server:$CURRENT_VERSION robot-worlds-server:latest
+      docker save robot-worlds-server:$CURRENT_VERSION > robot-worlds-server-$CURRENT_VERSION.tar
   artifacts:
     paths:
       - robot-worlds-server-$CURRENT_VERSION.tar
@@ -240,7 +240,7 @@ docker-test:
       else
         CURRENT_VERSION="2.0.0"
       fi
-    - docker load < robot-worlds-server.tar
+      docker load < robot-worlds-server-$CURRENT_VERSION.tar
   script:
     - echo "Running Docker container for testing"
     - docker run -d --name robot-worlds-test -p 5050:5000 robot-worlds-server:$CURRENT_VERSION
@@ -271,8 +271,8 @@ docker-publish:
       else
         CURRENT_VERSION="2.0.0"
       fi
-    - docker load < robot-worlds-server.tar
-    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+      docker load < robot-worlds-server-$CURRENT_VERSION.tar
+      echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
     - echo "Publishing Docker image to GitLab Container Registry"
     - echo "Publishing version: $CURRENT_VERSION"
@@ -298,10 +298,9 @@ tag:
       else
         CURRENT_VERSION="1.0.0"
       fi
-    - echo "Tagging release: v$CURRENT_VERSION"
-    - git config --global user.email "$GITLAB_USER_EMAIL"
-    - git config --global user.name "$GITLAB_USER_NAME"
-    - |
+      echo "Tagging release: v$CURRENT_VERSION"
+      git config --global user.email "$GITLAB_USER_EMAIL"
+      git config --global user.name "$GITLAB_USER_NAME"
       if git tag -l | grep -q "v$CURRENT_VERSION" ; then
         echo "ERROR: Tag v$CURRENT_VERSION already exists"
         git tag -l | grep "^v"
