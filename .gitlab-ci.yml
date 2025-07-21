@@ -240,6 +240,7 @@ docker-test:
       else
         CURRENT_VERSION="2.0.0"
       fi
+      export CURRENT_VERSION
       docker load < robot-worlds-server-$CURRENT_VERSION.tar
   script:
     - echo "Running Docker container for testing"
@@ -271,6 +272,7 @@ docker-publish:
       else
         CURRENT_VERSION="2.0.0"
       fi
+      export CURRENT_VERSION
       docker load < robot-worlds-server-$CURRENT_VERSION.tar
       echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
@@ -306,6 +308,7 @@ tag:
         git tag -l | grep "^v"
         exit 1
       fi
+      export CURRENT_VERSION
     - git tag -a v$CURRENT_VERSION -m "Release v$CURRENT_VERSION"
     - git push origin v$CURRENT_VERSION
   dependencies:
