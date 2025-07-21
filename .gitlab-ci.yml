@@ -17,7 +17,6 @@ cache:
   paths:
     - .m2/repository
 
-# variables:
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
@@ -61,7 +60,7 @@ test-unit:
   artifacts:
     reports:
       junit:
-      - target/surefire-reports/TEST-*.xml
+        - target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports/
     expire_in: 1 week
@@ -217,7 +216,7 @@ docker_build:
       docker save robot-worlds-server:$CURRENT_VERSION > robot-worlds-server-$CURRENT_VERSION.tar
   artifacts:
     paths:
-      - robot-worlds-server-$CURRENT_VERSION.tar
+      - "robot-worlds-server-*.tar"
     expire_in: 1 month
   dependencies:
     - package
@@ -241,7 +240,7 @@ docker-test:
         CURRENT_VERSION="2.0.0"
       fi
       export CURRENT_VERSION
-      docker load < robot-worlds-server-$CURRENT_VERSION.tar
+      docker load < robot-worlds-server-*.tar
   script:
     - echo "Running Docker container for testing"
     - docker run -d --name robot-worlds-test -p 5050:5000 robot-worlds-server:$CURRENT_VERSION
@@ -273,15 +272,16 @@ docker-publish:
         CURRENT_VERSION="2.0.0"
       fi
       export CURRENT_VERSION
-      docker load < robot-worlds-server-$CURRENT_VERSION.tar
+      docker load < robot-worlds-server-*.tar
       echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
-    - echo "Publishing Docker image to GitLab Container Registry"
-    - echo "Publishing version: $CURRENT_VERSION"
-    - docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:$CURRENT_VERSION
-    - docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:latest
-    - docker push $CI_REGISTRY_IMAGE:$CURRENT_VERSION
-    - docker push $CI_REGISTRY_IMAGE:latest
+    - |
+      echo "Publishing Docker image to GitLab Container Registry"
+      echo "Publishing version: $CURRENT_VERSION"
+      docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:$CURRENT_VERSION
+      docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:latest
+      docker push $CI_REGISTRY_IMAGE:$CURRENT_VERSION
+      docker push $CI_REGISTRY_IMAGE:latest
   dependencies:
     - docker_build
     - docker_test
