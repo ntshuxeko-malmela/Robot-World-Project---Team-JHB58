@@ -195,7 +195,7 @@ release:
 # -------------------------------
 #  DOCKER BUILD + PUSH
 # -------------------------------
-docker_build:
+docker-build:
   stage: docker-build
   image: docker:24.0.5
   services:
@@ -251,7 +251,7 @@ docker-test:
     - docker rm robot-worlds-test
     - echo "Docker container completed successfully"
   dependencies:
-    - docker_build
+    - docker-build
   only:
     - main
 
@@ -283,8 +283,8 @@ docker-publish:
       docker push $CI_REGISTRY_IMAGE:$CURRENT_VERSION
       docker push $CI_REGISTRY_IMAGE:latest
   dependencies:
-    - docker_build
-    - docker_test
+    - docker-build
+    - docker-test
   only:
     - main
 
