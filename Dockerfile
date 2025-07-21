@@ -1,23 +1,23 @@
-# Use OpenJDK 23 base image
-FROM openjdk:21-jre-slim
+# Use OpenJDK 21 slim base image
+FROM openjdk:21-jdk-slim
 
-# Set working directory
-WORKDIR /app
-
-# Build using Makefile
+# Create a non-root user/group to run the app securely
 RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
 
-# Copy the built JAR (based on Makefile release output)
-COPY target/robot-world-*-jar-with-dependencies.jar app.jar
+# Set working directory inside container
+WORKDIR /app
 
-# Change ownership
+# Copy the JAR built by your pipeline into the container
+COPY . .
+
+# Change ownership so the non-root user can access files
 RUN chown -R robotworld:robotworld /app
 
 # Switch to non-root user
 USER robotworld
 
-# Expose the port (5000 based on test commands)
+# Expose port 5050 (matches your test & run commands)
 EXPOSE 5050
 
-# Run the application
+# Run the application with specified port argument
 ENTRYPOINT ["java", "-jar", "app.jar", "-p", "5050"]
