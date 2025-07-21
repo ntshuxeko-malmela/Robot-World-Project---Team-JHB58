@@ -1,5 +1,5 @@
 # Global settings
-image: openjdk:21-jdk-slim
+image: maven:3.9.5-openjdk-21-slim
 
 # Define stages
 stages:
@@ -201,6 +201,7 @@ docker-build:
   services:
     - docker:24.0.5-dind
   before_script:
+    - apk add --no-cache openjdk21-jre
     - docker info
   script:
     - echo "Building Docker image"
@@ -232,6 +233,7 @@ docker-test:
   services:
     - docker:24.0.5-dind
   before_script:
+    - apk add --no-cache openjdk21-jre
     - |
       docker info
       if [ -f "VERSION" ]; then
@@ -264,6 +266,7 @@ docker-publish:
   services:
     - docker:24.0.5-dind
   before_script:
+    - apk add --no-cache openjdk21-jre
     - |
       docker info
       if [ -f "VERSION" ]; then
@@ -316,4 +319,3 @@ tag:
   only:
     - main
   when: manual
-
