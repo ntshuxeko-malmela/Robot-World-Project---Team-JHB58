@@ -1,23 +1,34 @@
-# Use OpenJDK 21 slim base image
-FROM openjdk:21-jdk-slim
+# Use Eclipse Temurin 21 JRE base image
+FROM eclipse-temurin:21-jre
 
-# Create a non-root user/group to run the app securely
-RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
+# Install git to satisfy flow library requirements
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
 
-# Set working directory inside container
+# Set working directory
 WORKDIR /app
 
-# Copy the JAR built by your pipeline into the container
-COPY . .
+# Create user and group first
+RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
 
-# Change ownership so the non-root user can access files
+# Copy the built JAR (based on Makefile release output)
+COPY target/robot-world-*-jar-with-dependencies.jar app.jar
+
+# Change ownership first
 RUN chown -R robotworld:robotworld /app
 
-# Switch to non-root user
+# Switch to robotworld user to initialize git repository
 USER robotworld
 
-# Expose port 5050 (matches your test & run commands)
+# Initialize a minimal git repository to satisfy flow library as robotworld user
+RUN git init && \
+    git config user.email "docker@robot-worlds.com" && \
+    git config user.name "Docker Container"
+
+
+# User is already switched above
+
+# Expose the port (5000 based on test commands)
 EXPOSE 5050
 
-# Run the application with specified port argument
-ENTRYPOINT ["java", "-jar", "app.jar", "-p", "5050"]
+# Run the application with working directory explicitly set
+ENTRYPOINT ["sh", "-c", "cd /app && java -Duser.dir=/app -jar app.jar -p 5050"]

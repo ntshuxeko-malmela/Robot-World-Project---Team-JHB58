@@ -1,5 +1,5 @@
 
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest release tag all bump-patch bump-minor bump-major commit-and-push
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest release tag all bump-patch bump-minor bump-major commit-and-push docker-build docker-run docker-test docker-publish docker-clean
 
 # File Paths
 version_file = VERSION
@@ -52,6 +52,7 @@ test-iteration2:
 		echo $$! > ref_server.pid
 	@sleep 5
 	@mvn -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
+	@mvn -Dtest=acceptance_test.LookAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 	@echo "Killing reference server..."
@@ -135,3 +136,47 @@ all: clean test-iteration1 test-iteration2 test-unittest build release
 publish-patch: bump-patch release tag commit-and-push
 publish-minor: bump-minor release tag commit-and-push
 publish-major: bump-major release tag commit-and-push
+
+# Docker targets
+docker-build: build
+	@echo "Building Docker image..."
+	@docker build -t robot-worlds-server:$(current_version) .
+	@docker tag robot-worlds-server:$(current_version) robot-worlds-server:latest
+	@echo "Docker image built: robot-worlds-server:$(current_version)"
+
+docker-run:
+	@echo "Running Docker container on port 5050..."
+	@docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:latest
+	@echo "Container started. Server available at http://localhost:5050"
+	@echo "To stop: make docker-stop"
+
+docker-stop:
+	@echo "Stopping Docker container..."
+	@docker stop robot-worlds-server || true
+	@docker rm robot-worlds-server || true
+
+docker-test: docker-build
+	@echo "Testing Docker container..."
+	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
+	@sleep 5
+	@echo "Running acceptance tests against Docker container on port 5051..."
+	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5051 test || true
+	@mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5051 test || true
+	@echo "Stopping test container..."
+	@docker stop robot-worlds-test || true
+	@docker rm robot-worlds-test || true
+
+docker-publish: docker-build
+	@echo "Publishing Docker image to GitLab Container Registry..."
+	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
+	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
+	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+	@echo "Docker image published to GitLab Container Registry"
+
+docker-clean:
+	@echo "Cleaning up Docker images and containers..."
+	@docker stop robot-worlds-server robot-worlds-test 2>/dev/null || true
+	@docker rm robot-worlds-server robot-worlds-test 2>/dev/null || true
+	@docker rmi robot-worlds-server:$(current_version) robot-worlds-server:latest 2>/dev/null || true
+	@echo "Docker cleanup completed"

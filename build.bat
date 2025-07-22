@@ -30,8 +30,14 @@ if "%1"=="all" goto all
 if "%1"=="publish-patch" goto publish_patch
 if "%1"=="publish-minor" goto publish_minor
 if "%1"=="publish-major" goto publish_major
+if "%1"=="docker-build" goto docker_build
+if "%1"=="docker-run" goto docker_run
+if "%1"=="docker-stop" goto docker_stop
+if "%1"=="docker-test" goto docker_test
+if "%1"=="docker-publish" goto docker_publish
+if "%1"=="docker-clean" goto docker_clean
 
-echo Usage: build.bat [clean^|build^|test^|test-iteration1^|test-iteration2^|test-unittest^|test_iteration1^|test_iteration2^|test_unittest^|release^|tag^|bump-patch^|bump-minor^|bump-major^|commit-and-push^|all^|publish-patch^|publish-minor^|publish-major]
+echo Usage: build.bat [clean^|build^|test^|test-iteration1^|test-iteration2^|test-unittest^|test_iteration1^|test_iteration2^|test_unittest^|release^|tag^|bump-patch^|bump-minor^|bump-major^|commit-and-push^|all^|publish-patch^|publish-minor^|publish-major^|docker-build^|docker-run^|docker-stop^|docker-test^|docker-publish^|docker-clean]
 exit /b 1
 
 REM Clean
@@ -192,6 +198,64 @@ call build.bat bump-major
 call build.bat release
 call build.bat tag
 call build.bat commit-and-push
+goto :eof
+
+REM Docker Build
+:docker_build
+echo Building Docker image...
+call build.bat build
+docker build -t robot-worlds-server:%CURRENT_VERSION% .
+docker tag robot-worlds-server:%CURRENT_VERSION% robot-worlds-server:latest
+echo Docker image built: robot-worlds-server:%CURRENT_VERSION%
+goto :eof
+
+REM Docker Run
+:docker_run
+echo Running Docker container on port 5050...
+docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:latest
+echo Container started. Server available at http://localhost:5050
+echo To stop: build.bat docker-stop
+goto :eof
+
+REM Docker Stop
+:docker_stop
+echo Stopping Docker container...
+docker stop robot-worlds-server 2>nul
+docker rm robot-worlds-server 2>nul
+goto :eof
+
+REM Docker Test
+:docker_test
+echo Testing Docker container...
+call build.bat docker_build
+docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:%CURRENT_VERSION%
+timeout /t 5 /nobreak >nul
+echo Running acceptance tests against Docker container on port 5050...
+mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5050 test
+mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5050 test
+echo Stopping test container...
+docker stop robot-worlds-test 2>nul
+docker rm robot-worlds-test 2>nul
+goto :eof
+
+REM Docker Publish
+:docker_publish
+echo Publishing Docker image to GitLab Container Registry...
+call build.bat docker_build
+docker tag robot-worlds-server:%CURRENT_VERSION% registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:%CURRENT_VERSION%
+docker tag robot-worlds-server:%CURRENT_VERSION% registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:%CURRENT_VERSION%
+docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+echo Docker image published to GitLab Container Registry
+goto :eof
+
+REM Docker Clean
+:docker_clean
+echo Cleaning up Docker images and containers...
+docker stop robot-worlds-server robot-worlds-test 2>nul
+docker rm robot-worlds-server robot-worlds-test 2>nul
+docker rmi robot-worlds-server:%CURRENT_VERSION% robot-worlds-server:latest 2>nul
+echo Docker cleanup completed
 goto :eof
 
 :parse_version
