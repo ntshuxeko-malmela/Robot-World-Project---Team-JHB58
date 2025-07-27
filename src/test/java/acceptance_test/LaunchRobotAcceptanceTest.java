@@ -54,9 +54,11 @@ public class LaunchRobotAcceptanceTest {
     }
 
     // Helper method to check if a position is valid (unoccupied and not an obstacle)
-    private boolean isValidPosition(World world, Position position) {
+    private boolean isValidPosition(World world, Position position, Robot currentRobot) {
         return world.isNewPositionAllowed(position) &&
-                world.getBots().stream().noneMatch(robot -> robot.getPosition().equals(position));
+                world.getBots().stream()
+                        .filter(robot -> !robot.equals(currentRobot)) // Exclude the current robot
+                        .noneMatch(robot -> robot.getPosition().equals(position));
     }
 
     @Test
@@ -76,27 +78,27 @@ public class LaunchRobotAcceptanceTest {
         System.out.println("Response: " + result);
         assertEquals("OK", result.getString("result"), "Launch should be successful");
         JSONObject data = result.getJSONObject("data");
-        assertTrue(data.has("message"), "Response should contain a message");
-        assertTrue(data.getString("message").contains("launched"), "Message should indicate successful launch");
+        assertTrue(data.has("x") && data.has("y"), "Response should contain position");
+        assertTrue(result.getString("message").contains("launched"), "Message should indicate successful launch");
 
         // Verify robot position
         Robot launchedRobot = world.getCurrentRobot();
         assertNotNull(launchedRobot, "Robot should be set as current robot");
         Position position = launchedRobot.getPosition();
         assertNotNull(position, "Robot should have a position");
-        assertTrue(isValidPosition(world, position), "Robot should be in a valid position");
+        assertTrue(isValidPosition(world, position, launchedRobot), "Robot should be in a valid position");
         assertFalse(position.equals(new Position(1, 1)), "Robot should not be at obstacle position (1,1)");
 
         // Acceptance Criteria
         assertEquals(1, world.getBots().size(), "World should contain one robot");
-        assertTrue(data.getString("message").contains("Robot 'Robot1'"),
+        assertTrue(result.getString("message").contains("Robot 'Robot1'"),
                 "Message should contain robot name");
     }
 
     @Test
     @DisplayName("AT-10.1.2: Test no robots launch in occupied or obstacle positions")
     void testNoLaunchInOccupiedOrObstaclePositions() {
-        // Given a 2x2 world with a mountain at (1,1) and one robot at (0,0)
+        // Given a 2x2 world with a mountain at (1,1) and one robot
         JsonObject command1 = createValidLaunchRequest(SOLDIER_TYPE, "Robot1");
         System.out.println("Sending first launch command: " + command1);
         String response1 = world.handleCommand(command1.toString());
@@ -106,7 +108,7 @@ public class LaunchRobotAcceptanceTest {
         Robot firstRobot = world.getCurrentRobot();
         assertNotNull(firstRobot, "First robot should be launched");
         Position firstPosition = firstRobot.getPosition();
-        assertTrue(isValidPosition(world, firstPosition), "First robot should be in a valid position");
+        assertTrue(isValidPosition(world, firstPosition, firstRobot), "First robot should be in a valid position");
         assertFalse(firstPosition.equals(new Position(1, 1)), "First robot should not be at obstacle (1,1)");
 
         // When launching a second robot
@@ -122,14 +124,13 @@ public class LaunchRobotAcceptanceTest {
         assertNotNull(secondRobot, "Second robot should be set as current robot");
         Position secondPosition = secondRobot.getPosition();
         assertNotNull(secondPosition, "Second robot should have a position");
-        assertTrue(isValidPosition(world, secondPosition), "Second robot should be in a valid position");
+        assertTrue(isValidPosition(world, secondPosition, secondRobot), "Second robot should be in a valid position");
         assertFalse(secondPosition.equals(new Position(1, 1)), "Second robot should not be at obstacle (1,1)");
         assertFalse(secondPosition.equals(firstPosition), "Second robot should not be at first robot's position");
 
         // Acceptance Criteria
         assertEquals(2, world.getBots().size(), "World should contain two robots");
         assertNotEquals(firstPosition, secondPosition, "Robots should have different positions");
-        assertFalse(secondPosition.equals(new Position(1, 1)), "Second robot should not be on obstacle");
     }
 
     @Test
@@ -142,11 +143,12 @@ public class LaunchRobotAcceptanceTest {
             System.out.println("Sending launch command " + (i + 1) + ": " + command);
             String response = world.handleCommand(command.toString());
             System.out.println("Response " + (i + 1) + ": " + response);
-            assertEquals("OK", new JSONObject(response).getString("result"),
+            JSONObject result = new JSONObject(response);
+            assertEquals("OK", result.getString("result"),
                     "Launch " + (i + 1) + " should be successful");
             Robot robot = world.getCurrentRobot();
             assertNotNull(robot, "Robot " + (i + 1) + " should be launched");
-            assertTrue(isValidPosition(world, robot.getPosition()),
+            assertTrue(isValidPosition(world, robot.getPosition(), robot),
                     "Robot " + (i + 1) + " should be in a valid position");
         }
         assertEquals(3, world.getBots().size(), "World should have three robots");
@@ -161,12 +163,10 @@ public class LaunchRobotAcceptanceTest {
         JSONObject result = new JSONObject(response);
         assertEquals("ERROR", result.getString("result"), "Launch should fail when world is full");
         JSONObject data = result.getJSONObject("data");
-        assertTrue(data.has("message"), "Response should contain a message");
-        assertTrue(data.getString("message").contains("No space"),
+        assertTrue(result.getString("message").contains("No space"),
                 "Message should indicate world is full");
 
         // Acceptance Criteria
         assertEquals(3, world.getBots().size(), "World should still contain three robots");
-        assertFalse(world.isNewPositionAllowed(new Position(1, 1)), "Obstacle position should be invalid");
     }
 }

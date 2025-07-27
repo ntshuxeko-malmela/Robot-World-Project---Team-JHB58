@@ -178,10 +178,18 @@ public class World {
      */
     public boolean isLaunchAllowed(Position newPosition) {
         if (isWorldFull()) {
+            LOGGER.info("World full check: robots.size=" + robots.size() + ", MAX_ROBOTS=" + MAX_ROBOTS);
             return false;
         }
-        if (isPositionOccupiedByRobot(newPosition)) return false;
-        if (isObstacleBlockingByObstacle(newPosition)) return false;
+        if (isPositionOccupiedByRobot(newPosition)) {
+            LOGGER.info("Position occupied by robot: " + newPosition);
+            return false;
+        }
+        if (isObstacleBlockingByObstacle(newPosition)) {
+            LOGGER.info("Position blocked by obstacle: " + newPosition);
+            return false;
+        }
+        LOGGER.info("Position allowed: " + newPosition);
         return true;
     }
 
@@ -191,7 +199,6 @@ public class World {
 
     private boolean isPositionOccupiedByRobot(Position newPosition) {
         for (Robot robot : robots) {
-            if (currentRobot != null && robot.getName().equals(currentRobot.getName())) continue;
             if (robot.getPosition().equals(newPosition)) return true;
         }
         return false;
@@ -351,6 +358,10 @@ public class World {
                 }
             }
 
+            // Log world boundaries and obstacles
+            LOGGER.info("World boundaries: TOP_LEFT=" + TOP_LEFT + ", BOTTOM_RIGHT=" + BOTTOM_RIGHT);
+            LOGGER.info("Obstacles: " + obstacleList);
+
             // Find a random valid position
             List<Position> validPositions = new ArrayList<>();
             for (int x = TOP_LEFT.getX(); x <= BOTTOM_RIGHT.getX(); x++) {
@@ -361,6 +372,8 @@ public class World {
                     }
                 }
             }
+
+            LOGGER.info("Valid positions: " + validPositions);
 
             if (validPositions.isEmpty()) {
                 return createResponse("ERROR", new JSONObject(), "No space available in world").toString();
