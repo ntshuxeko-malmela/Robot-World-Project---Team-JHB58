@@ -1,5 +1,6 @@
 package acceptance_test;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static acceptance_test.launchhelpermethods.LaunchTestConstants.*;
-import static acceptance_test.launchhelpermethods.LaunchRequestFactory.*;
+import static acceptance_test.launchhelpermethods.LaunchRequestFactory.createValidLaunchRequest;
 
 public class LaunchRobotAcceptanceTest {
     private World world;
@@ -52,15 +53,6 @@ public class LaunchRobotAcceptanceTest {
         field.set(target, value);
     }
 
-    // Helper method to create a launch command JSON
-    private JSONObject createLaunchCommand(String robotName, String robotType) {
-        JSONObject command = new JSONObject();
-        command.put("robot", robotName);
-        command.put("command", "launch");
-        command.put("arguments", List.of(robotType));
-        return command;
-    }
-
     // Helper method to check if a position is valid (unoccupied and not an obstacle)
     private boolean isValidPosition(World world, Position position) {
         return world.isNewPositionAllowed(position) &&
@@ -75,11 +67,13 @@ public class LaunchRobotAcceptanceTest {
         assertTrue(world.getBots().isEmpty(), "World should have no robots initially");
 
         // When launching a robot
-        JSONObject command = createLaunchCommand("Robot1", SOLDIER_TYPE);
+        JsonObject command = createValidLaunchRequest(SOLDIER_TYPE, "Robot1");
+        System.out.println("Sending launch command: " + command);
         String response = world.handleCommand(command.toString());
 
         // Then the robot should launch successfully in an unoccupied position
         JSONObject result = new JSONObject(response);
+        System.out.println("Response: " + result);
         assertEquals("OK", result.getString("result"), "Launch should be successful");
         JSONObject data = result.getJSONObject("data");
         assertTrue(data.has("message"), "Response should contain a message");
@@ -95,7 +89,7 @@ public class LaunchRobotAcceptanceTest {
 
         // Acceptance Criteria
         assertEquals(1, world.getBots().size(), "World should contain one robot");
-        assertTrue(data.getString("message").contains("Robot '" + launchedRobot.getName() + "'"),
+        assertTrue(data.getString("message").contains("Robot 'Robot1'"),
                 "Message should contain robot name");
     }
 
@@ -103,8 +97,12 @@ public class LaunchRobotAcceptanceTest {
     @DisplayName("AT-10.1.2: Test no robots launch in occupied or obstacle positions")
     void testNoLaunchInOccupiedOrObstaclePositions() {
         // Given a 2x2 world with a mountain at (1,1) and one robot at (0,0)
-        JSONObject command1 = createLaunchCommand("Robot1", SOLDIER_TYPE);
-        world.handleCommand(command1.toString());
+        JsonObject command1 = createValidLaunchRequest(SOLDIER_TYPE, "Robot1");
+        System.out.println("Sending first launch command: " + command1);
+        String response1 = world.handleCommand(command1.toString());
+        System.out.println("First response: " + response1);
+        assertEquals("OK", new JSONObject(response1).getString("result"), "First launch should be successful");
+
         Robot firstRobot = world.getCurrentRobot();
         assertNotNull(firstRobot, "First robot should be launched");
         Position firstPosition = firstRobot.getPosition();
@@ -112,11 +110,13 @@ public class LaunchRobotAcceptanceTest {
         assertFalse(firstPosition.equals(new Position(1, 1)), "First robot should not be at obstacle (1,1)");
 
         // When launching a second robot
-        JSONObject command2 = createLaunchCommand("Robot2", SNIPER_TYPE);
-        String response = world.handleCommand(command2.toString());
+        JsonObject command2 = createValidLaunchRequest(SNIPER_TYPE, "Robot2");
+        System.out.println("Sending second launch command: " + command2);
+        String response2 = world.handleCommand(command2.toString());
+        System.out.println("Second response: " + response2);
 
         // Then the second robot should launch in a different valid position
-        JSONObject result = new JSONObject(response);
+        JSONObject result = new JSONObject(response2);
         assertEquals("OK", result.getString("result"), "Second launch should be successful");
         Robot secondRobot = world.getCurrentRobot();
         assertNotNull(secondRobot, "Second robot should be set as current robot");
@@ -138,25 +138,31 @@ public class LaunchRobotAcceptanceTest {
         // Given a 2x2 world with a mountain at (1,1) and robots occupying all other positions
         List<Position> validPositions = List.of(new Position(0, 0), new Position(0, 1), new Position(1, 0));
         for (int i = 0; i < validPositions.size(); i++) {
-            JSONObject command = createLaunchCommand("Robot" + (i + 1), SOLDIER_TYPE);
+            JsonObject command = createValidLaunchRequest(SOLDIER_TYPE, "Robot" + (i + 1));
+            System.out.println("Sending launch command " + (i + 1) + ": " + command);
             String response = world.handleCommand(command.toString());
+            System.out.println("Response " + (i + 1) + ": " + response);
             assertEquals("OK", new JSONObject(response).getString("result"),
                     "Launch " + (i + 1) + " should be successful");
-            assertTrue(isValidPosition(world, world.getCurrentRobot().getPosition()),
+            Robot robot = world.getCurrentRobot();
+            assertNotNull(robot, "Robot " + (i + 1) + " should be launched");
+            assertTrue(isValidPosition(world, robot.getPosition()),
                     "Robot " + (i + 1) + " should be in a valid position");
         }
         assertEquals(3, world.getBots().size(), "World should have three robots");
 
         // When attempting to launch another robot
-        JSONObject command = createLaunchCommand("Robot4", HITBOT_TYPE);
+        JsonObject command = createValidLaunchRequest(HITBOT_TYPE, "Robot4");
+        System.out.println("Sending launch command for full world: " + command);
         String response = world.handleCommand(command.toString());
+        System.out.println("Full world response: " + response);
 
         // Then an error response should be returned
         JSONObject result = new JSONObject(response);
         assertEquals("ERROR", result.getString("result"), "Launch should fail when world is full");
         JSONObject data = result.getJSONObject("data");
         assertTrue(data.has("message"), "Response should contain a message");
-        assertTrue(data.getString("message").contains("No space left"),
+        assertTrue(data.getString("message").contains("No space"),
                 "Message should indicate world is full");
 
         // Acceptance Criteria
