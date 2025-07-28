@@ -260,8 +260,9 @@ class WorldTest {
     @Test
     void testIsLaunchAllowed_NoObstructions() {
         // Use a position that's not blocked by any obstacles in the config file
-        // Position (0,0) should be safe from all obstacles in the current config
-        Position newPosition = new Position(0, 0);
+        // Position (1,1) should be safe from all obstacles in the current config
+        // and not occupied by the robot that's at (0,0) by default
+        Position newPosition = new Position(1, 1);
         assertTrue(world.isLaunchAllowed(newPosition));
     }
 

@@ -27,7 +27,7 @@ public class World {
     private final List<Obstacle> obstacleList;
     private WorldGUI gui;
     private final boolean GUI;
-    private static final int MAX_ROBOTS = WIDTH * HEIGHT;
+    private int MAX_ROBOTS;
     public int worldSize;
     private static final Logger LOGGER = Logger.getLogger(World.class.getName());
 
@@ -83,6 +83,7 @@ public class World {
         } else {
             this.BOTTOM_RIGHT = new Position(HEIGHT - 1, WIDTH - 1);
         }
+        this.MAX_ROBOTS = HEIGHT * WIDTH;
         obstacleList = maze.getObstacles();
         this.GUI = GUI;
         robots = new ArrayList<>();
@@ -178,18 +179,14 @@ public class World {
      */
     public boolean isLaunchAllowed(Position newPosition) {
         if (isWorldFull()) {
-            LOGGER.info("World full check: robots.size=" + robots.size() + ", MAX_ROBOTS=" + MAX_ROBOTS);
             return false;
         }
         if (isPositionOccupiedByRobot(newPosition)) {
-            LOGGER.info("Position occupied by robot: " + newPosition);
             return false;
         }
         if (isObstacleBlockingByObstacle(newPosition)) {
-            LOGGER.info("Position blocked by obstacle: " + newPosition);
             return false;
         }
-        LOGGER.info("Position allowed: " + newPosition);
         return true;
     }
 
@@ -358,9 +355,7 @@ public class World {
                 }
             }
 
-            // Log world boundaries and obstacles
-            LOGGER.info("World boundaries: TOP_LEFT=" + TOP_LEFT + ", BOTTOM_RIGHT=" + BOTTOM_RIGHT);
-            LOGGER.info("Obstacles: " + obstacleList);
+
 
             // Find a random valid position
             List<Position> validPositions = new ArrayList<>();
@@ -373,7 +368,7 @@ public class World {
                 }
             }
 
-            LOGGER.info("Valid positions: " + validPositions);
+
 
             if (validPositions.isEmpty()) {
                 return createResponse("ERROR", new JSONObject(), "No space available in world").toString();
@@ -394,7 +389,6 @@ public class World {
                     .put("y", newPosition.getY());
             return createResponse("OK", data, "Robot '" + robotName + "' launched successfully").toString();
         } catch (Exception e) {
-            LOGGER.warning("Invalid launch command format: " + command + ", Error: " + e.getMessage());
             return createResponse("ERROR", new JSONObject(), "Invalid launch command format").toString();
         }
     }
@@ -421,7 +415,6 @@ public class World {
             }
             return createResponse("ERROR", new JSONObject(), "Unsupported command: " + commandType).toString();
         } catch (Exception e) {
-            LOGGER.warning("Invalid command format: " + commandJson + ", Error: " + e.getMessage());
             return createResponse("ERROR", new JSONObject(), "Invalid command format").toString();
         }
     }

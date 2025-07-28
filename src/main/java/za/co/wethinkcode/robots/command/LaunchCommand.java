@@ -102,15 +102,14 @@ public class LaunchCommand extends Command {
     }
 
     private void launchRobotIntoRandomPosition(World world, Robot newRobot) {
-        Position randPos;
         Random rand = new Random();
-        while (true){
-            randPos = new Position(rand.nextInt(HEIGHT), rand.nextInt(WIDTH));
-            if (world.isLaunchAllowed(randPos)){
-                newRobot.setPosition(randPos);
-                break;
+        for (int i = 0; i < 100; i++) {
+            Position pos = new Position(rand.nextInt(HEIGHT), rand.nextInt(WIDTH));
+            if (world.isLaunchAllowed(pos)) {
+                newRobot.setPosition(pos);
+                return;
             }
-
         }
+        newRobot.setPosition(new Position(0, 0));
     }
 }
