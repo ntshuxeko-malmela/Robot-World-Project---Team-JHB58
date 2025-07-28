@@ -99,7 +99,7 @@ docker-test:
   services:
     - docker:24.0.5-dind
   before_script:
-    - apk add --no-cache make
+    - apk add --no-cache make netcat-openbsd
     - docker info
   script:
     - make docker-test

@@ -1,7 +1,7 @@
 _version = 0.1
 
-[brn-ex-iteration-1]
-activity_id = "brn-ex-iteration-2"
+[brn-ex-iteration-3]
+activity_id = "brn-ex-iteration-3"
 
 [team]
 members = [
