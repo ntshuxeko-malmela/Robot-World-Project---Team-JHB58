@@ -70,10 +70,9 @@ test_iteration2: test-iteration2
 
 test-unittest:
 	@echo "Cleaning up any existing servers..."
-	@pkill -f "MultiServers" 2>/dev/null || true
 	@sleep 3
 	@echo "Starting My codebase server..."
-	@nohup mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
+	mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
 	@echo $$! > server.pid
 	@sleep 5
 	@echo "Running all tests..."
