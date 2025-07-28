@@ -14,8 +14,12 @@ stages:
 variables:
   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
 
+cache:
+  paths:
+    - .m2/repository/
+
 before_script:
-  - apt-get update && apt-get install -y make docker.io
+  - apt-get update && apt-get install -y make
   - git config --global user.email "$GITLAB_USER_EMAIL"
   - git config --global user.name "$GITLAB_USER_NAME"
 
@@ -40,6 +44,8 @@ unit_tests:
       junit: target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports/
+  dependencies:
+    - compile
 
 package:
   stage: package
@@ -48,19 +54,24 @@ package:
   artifacts:
     paths:
       - target/*.jar
-
+  dependencies:
+    - compile
 
 acceptance_tests_ref:
   stage: acceptance-test-ref
   script:
     - make test-iteration1
   allow_failure: false
+  dependencies:
+    - package
 
 acceptance_tests_main:
   stage: acceptance-test-main
   script:
     - make test-iteration2
   allow_failure: false
+  dependencies:
+    - package
 
 
 release:
@@ -71,6 +82,7 @@ release:
     paths:
       - libs/my-server-*.jar
   dependencies:
+    - unit_tests
     - acceptance_tests_ref
     - acceptance_tests_main
 
@@ -99,7 +111,7 @@ docker-test:
   services:
     - docker:24.0.5-dind
   before_script:
-    - apk add --no-cache make netcat-openbsd
+    - apk add --no-cache make
     - docker info
   script:
     - make docker-test
@@ -130,4 +142,5 @@ tag:
   dependencies:
     - release
   when: manual
-
+  needs:
+    - release
