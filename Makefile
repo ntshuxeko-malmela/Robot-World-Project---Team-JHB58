@@ -76,7 +76,7 @@ test-unittest:
 	@echo "Running unit tests (excluding acceptance tests)..."
 	@echo "Starting tests with 60 second timeout protection..."
 	@(sleep 60 && echo "Timeout reached, killing processes..." && pkill -f "MultiServers" 2>/dev/null || true) &
-	@mvn test -Dtest="!acceptance_test.**"
+	@mvn test -Dtest=\!acceptance_test.LaunchAcceptanceTest,\!acceptance_test.LookAcceptanceTest,\!acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest,\!acceptance_test.WorldTests.WorldInitializationAcceptanceTest,\!acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest,\!acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest,\!acceptance_test.LaunchRobotAcceptanceTest,\!acceptance_test.Moveforward.MoveForwardAcceptanceTest,\!acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest,\!acceptance_test.ClientAcceptanceTest,\!acceptance_test.robotState.RobotStateAcceptanceTest,\!acceptance_test.robotState.RobotStateNonExistentAcceptanceTest
 	@echo "Killing My codebase server..."
 	@echo "timeout thread interrupted, normal shutdown"
 	@sleep 2
