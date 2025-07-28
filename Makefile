@@ -1,9 +1,13 @@
 
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest release tag all bump-patch bump-minor bump-major commit-and-push docker-build docker-run docker-test docker-publish docker-clean
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major docker-build docker-run docker-stop docker-test docker-publish docker-clean
 
 # File Paths
 version_file = VERSION
-current_version = $(shell cat $(version_file))
+
+# Ensure VERSION file exists with default value
+$(shell if [ ! -f $(version_file) ]; then echo "1.0.0" > $(version_file); fi)
+
+current_version = $(shell cat $(version_file) | tr -d ' ')
 dev_version = $(current_version)-SNAPSHOT
 
 define bump_version
@@ -30,56 +34,70 @@ test:
 	@$(MAKE) test-unittest
 
 test-iteration1:
+	@echo "Cleaning up any existing servers..."
+	@taskkill //f //im java.exe 2>/dev/null || true
+	@sleep 2
 	@echo "Starting reference server with 1x1 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > /dev/null 2>&1 & \
-		echo $$! > ref_server.pid
+	@start //b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1
 	@sleep 5
 	@echo "Running acceptance tests..."
-	@mvn -Dtest=acceptance_test.ClientAcceptanceTest test
 	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest test
 	@mvn -Dtest=acceptance_test.LookAcceptanceTest test
 	@mvn -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
 	@mvn -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
 	@mvn -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
 	@mvn -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
-	@echo "Killing reference server..."
-	@kill -9 `cat ref_server.pid` || true
-	@rm -f ref_server.pid
+	@echo "All tests completed. Now killing reference server..."
+	@taskkill //f //im java.exe //fi "WINDOWTITLE eq reference-server*" 2>/dev/null || true
+	@taskkill //f //im java.exe //fi "COMMANDLINE eq *reference-server*" 2>/dev/null || true
+
+test_iteration1: test-iteration1
 
 test-iteration2:
+	@echo "Cleaning up any existing servers..."
+	@taskkill //f //im java.exe 2>/dev/null || true
+	@sleep 2
 	@echo "Starting reference server with 2x2 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 > /dev/null 2>&1 & \
-		echo $$! > ref_server.pid
+	@start //b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1
 	@sleep 5
-	@mvn -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
-	@mvn -Dtest=acceptance_test.LookAcceptanceTest test
+	@echo "Running acceptance tests..."
+	@mvn -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 	@echo "Killing reference server..."
-	@kill -9 `cat ref_server.pid` || true
-	@rm -f ref_server.pid
+	@taskkill //f //im java.exe //fi "WINDOWTITLE eq reference-server*" 2>/dev/null || true
+	@taskkill //f //im java.exe //fi "COMMANDLINE eq *reference-server*" 2>/dev/null || true
+
+test_iteration2: test-iteration2
 
 test-unittest:
-	@sleep 5
+	@echo "Cleaning up any existing servers..."
+	@taskkill //f //im java.exe 2>/dev/null || true
+	@sleep 3
 	@echo "Starting My codebase server..."
-	@mvn exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000  -s2" > /dev/null 2>&1 & \
-		echo $$! > my_server.pid
+	@start //b mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2"
 	@sleep 5
 	@echo "Running all tests..."
+	@echo "Starting tests with 60 second timeout protection..."
+	@start //b cmd //c "timeout 60 //nobreak >nul && echo Timeout reached, killing processes... && taskkill //f //im java.exe 2>nul && taskkill //f //im cmd.exe //fi \"WINDOWTITLE eq *mvn*\" 2>nul"
 	@mvn test
 	@echo "Killing My codebase server..."
-	@kill -9 `cat my_server.pid` || true
-	@rm -f my_server.pid
+	@echo "timeout thread interrupted, normal shutdown"
+	@sleep 2
+	@taskkill //f //im java.exe //fi "COMMANDLINE eq *MultiServers*" 2>/dev/null || true
+	@taskkill //f //im java.exe //fi "COMMANDLINE eq *maven*" 2>/dev/null || true
+
+test_unittest: test-unittest
 
 # Release
 release:
 	@echo "Switch to release version..."
-	@sed -i "s/<version>$(dev_version)<\/version>/<version>$(current_version)<\/version>/" pom.xml
+	@powershell -Command "(Get-Content pom.xml) -replace '<version>$(dev_version)</version>', '<version>$(current_version)</version>' | Set-Content pom.xml"
 	@mvn clean package -DskipTests
 	@echo "Switch back to new version..."
-	@sed -i "s/<version>$(current_version)<\/version>/<version>$(dev_version)<\/version>/" pom.xml
-	@cp target/robot-world-$(current_version)-jar-with-dependencies.jar libs/my-server-$(current_version).jar
-	@git add libs/my-server-$(current_version).jar
+	@powershell -Command "(Get-Content pom.xml) -replace '<version>$(current_version)</version>', '<version>$(dev_version)</version>' | Set-Content pom.xml"
+	@copy target\\robot-world-$(current_version)-jar-with-dependencies.jar libs\\my-server-$(current_version).jar
+	@git add libs\\my-server-$(current_version).jar
 
 # Tag
 tag:
@@ -97,7 +115,7 @@ bump-patch:
 		NEW_VERSION=$$MAJOR.$$MINOR.$$((PATCH + 1)); \
 		echo "Bumping patch: $(current_version) → $$NEW_VERSION"; \
 		echo $$NEW_VERSION > $(version_file); \
-		sed -i "s/<version>$(current_version)-SNAPSHOT<\/version>/<version>$$NEW_VERSION-SNAPSHOT<\/version>/" pom.xml \
+		powershell -Command "(Get-Content pom.xml) -replace \"<version>$(current_version)-SNAPSHOT</version>\", \"<version>$$NEW_VERSION-SNAPSHOT</version>\" | Set-Content pom.xml" \
 	'
 
 # Bump Minor
@@ -109,7 +127,7 @@ bump-minor:
 		NEW_VERSION=$$MAJOR.$$((MINOR + 1)).0; \
 		echo "Bumping minor: $(current_version) → $$NEW_VERSION"; \
 		echo $$NEW_VERSION > $(version_file); \
-		sed -i "s/<version>$(current_version)-SNAPSHOT<\/version>/<version>$$NEW_VERSION-SNAPSHOT<\/version>/" pom.xml \
+		powershell -Command "(Get-Content pom.xml) -replace \"<version>$(current_version)-SNAPSHOT</version>\", \"<version>$$NEW_VERSION-SNAPSHOT</version>\" | Set-Content pom.xml" \
 	'
 
 # Bump Major
@@ -120,7 +138,7 @@ bump-major:
 		NEW_VERSION=$$((MAJOR + 1)).0.0; \
 		echo "Bumping major: $(current_version) → $$NEW_VERSION"; \
 		echo $$NEW_VERSION > $(version_file); \
-		sed -i "s/<version>$(current_version)-SNAPSHOT<\/version>/<version>$$NEW_VERSION-SNAPSHOT<\/version>/" pom.xml \
+		powershell -Command "(Get-Content pom.xml) -replace \"<version>$(current_version)-SNAPSHOT</version>\", \"<version>$$NEW_VERSION-SNAPSHOT</version>\" | Set-Content pom.xml" \
 	'
 
 # Commit and Push
@@ -131,11 +149,31 @@ commit-and-push:
 	@echo "Pushing changes..."
 	@git push
 
-all: clean test-iteration1 test-iteration2 test-unittest build release
+all:
+	@$(MAKE) clean
+	@$(MAKE) test_iteration1
+	@$(MAKE) test_iteration2
+	@$(MAKE) test_unittest
+	@$(MAKE) build
+	@$(MAKE) release
 
-publish-patch: bump-patch release tag commit-and-push
-publish-minor: bump-minor release tag commit-and-push
-publish-major: bump-major release tag commit-and-push
+publish-patch:
+	@$(MAKE) bump-patch
+	@$(MAKE) release
+	@$(MAKE) tag
+	@$(MAKE) commit-and-push
+
+publish-minor:
+	@$(MAKE) bump-minor
+	@$(MAKE) release
+	@$(MAKE) tag
+	@$(MAKE) commit-and-push
+
+publish-major:
+	@$(MAKE) bump-major
+	@$(MAKE) release
+	@$(MAKE) tag
+	@$(MAKE) commit-and-push
 
 # Docker targets
 docker-build: build
@@ -155,16 +193,17 @@ docker-stop:
 	@docker stop robot-worlds-server || true
 	@docker rm robot-worlds-server || true
 
-docker-test: docker-build
+docker-test:
 	@echo "Testing Docker container..."
+	@$(MAKE) docker-build
 	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
 	@sleep 5
-	@echo "Running acceptance tests against Docker container on port 5051..."
-	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5051 test || true
-	@mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5051 test || true
+	@echo "Running acceptance tests against Docker container on port 5050..."
+	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5050 test
+	@mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5050 test
 	@echo "Stopping test container..."
-	@docker stop robot-worlds-test || true
-	@docker rm robot-worlds-test || true
+	@docker stop robot-worlds-test 2>/dev/null || true
+	@docker rm robot-worlds-test 2>/dev/null || true
 
 docker-publish: docker-build
 	@echo "Publishing Docker image to GitLab Container Registry..."
