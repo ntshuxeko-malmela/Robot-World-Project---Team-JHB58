@@ -1,329 +1,133 @@
-# Global settings
-image: maven:3.9.5-openjdk-21-slim
+image: maven:3.9.6-eclipse-temurin-21
 
-# Define stages
 stages:
-  - build
-  - test-unit
+  - compile
+  - unit-test
   - package
-  - test-acceptance
+  - acceptance-test-ref
+  - acceptance-test-main
   - docker-build
   - docker-test
   - release
   - docker-publish
 
-# Cache Maven dependencies
-cache:
-  paths:
-    - .m2/repository
-
 variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
-  MAVEN_CLI_OPTS: "--batch-mode --errors --fail-at-end --show-version"
-  DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: "/certs"
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
 
-# Global before_script to handle flow library Git requirements
 before_script:
-  - |
-    if [ ! -d ".git" ]; then
-      echo "Initializing Git repository for flow library compatibility"
-      git config --global user.email "$GITLAB_USER_EMAIL"
-      git config --global user.name "$GITLAB_USER_NAME"
-      git init
-    fi
+  - apt-get update && apt-get install -y make docker.io
+  - git config --global user.email "$GITLAB_USER_EMAIL"
+  - git config --global user.name "$GITLAB_USER_NAME"
 
-# Only run on main branch
-workflow:
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
 
-# -------------------------------
-#  BUILD
-# -------------------------------
-build:
-  stage: build
+compile:
+  stage: compile
   script:
-    - echo "Compiling Robot Worlds Server"
-    - mvn $MAVEN_CLI_OPTS clean compile
+    - make clean
+    - make build
   artifacts:
     paths:
       - target/
-    expire_in: 1 week
-  only:
-    - main
 
-# -------------------------------
-#  Unit TESTS
-# -------------------------------
-test-unit:
-  stage: test-unit
+
+unit_tests:
+  stage: unit-test
   script:
-    - echo "Starting MultiServer for unit tests"
-    - timeout 30s mvn $MAVEN_CLI_OPTS exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000 -s 2" -Dtest.mode=true &
-    - SERVER_PID=$!
-    - sleep 5
-    - echo "Running unit tests"
-    - timeout 300 mvn $MAVEN_CLI_OPTS test -Dmaven.test.failure.ignore=true || echo "Tests completed with timeout or failures"
-    - kill $SERVER_PID || true
-    - sleep 2
+    - make test-unittest
   artifacts:
+    when: always
     reports:
-      junit:
-        - target/surefire-reports/TEST-*.xml
+      junit: target/surefire-reports/TEST-*.xml
     paths:
       - target/surefire-reports/
-    expire_in: 1 week
-  dependencies:
-    - build
-  only:
-    - main
 
-# Package Stage
 package:
   stage: package
   script:
-    - echo "Packaging Robot Worlds Server"
-    - mvn $MAVEN_CLI_OPTS clean package -DskipTests
+    - make build
   artifacts:
     paths:
       - target/*.jar
-    expire_in: 1 week
-  dependencies:
-    - build
-  only:
-    - main
 
-# -------------------------------
-#  ACCEPTANCE TESTS
-# -------------------------------
-test-iteration1:
-  stage: test-acceptance
+
+acceptance_tests_ref:
+  stage: acceptance-test-ref
   script:
-    - echo "Running Iteration 1 acceptance tests against reference server"
-    - java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 &
-    - REF_SERVER_PID=$!
-    - sleep 5
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.ClientAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.LaunchAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.LookAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
-    - kill $REF_SERVER_PID || true
-    - sleep 2
-  artifacts:
-    reports:
-      junit:
-        - target/surefire-reports/TEST-*.xml
-    paths:
-      - target/surefire-reports/
-    expire_in: 1 week
-  dependencies:
-    - package
-  only:
-    - main
+    - make test-iteration1
+  allow_failure: false
 
-test-iteration2:
-  stage: test-acceptance
+acceptance_tests_main:
+  stage: acceptance-test-main
   script:
-    - echo "Running Iteration 2 acceptance tests against reference server"
-    - java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 &
-    - REF_SERVER_PID=$!
-    - sleep 5
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Iteration2.LaunchAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
-    - mvn $MAVEN_CLI_OPTS -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
-    - kill $REF_SERVER_PID || true
-    - sleep 2
-  artifacts:
-    reports:
-      junit:
-        - target/surefire-reports/TEST-*.xml
-    paths:
-      - target/surefire-reports/
-    expire_in: 1 week
-  dependencies:
-    - package
-  only:
-    - main
+    - make test-iteration2
+  allow_failure: false
 
-test-acceptance-multiserver:
-  stage: test-acceptance
-  script:
-    - echo "Running acceptance tests against our own MultiServer"
-    - timeout 30s mvn $MAVEN_CLI_OPTS exec:java -Dexec.mainClass="za.co.wethinkcode.robots.server.MultiServers" -Dexec.args="-p 5000 -s 2" -Dtest.mode=true &
-    - MULTI_SERVER_PID=$!
-    - sleep 5
-    - echo "n" | timeout 300 mvn $MAVEN_CLI_OPTS test -Dmaven.test.failure.ignore=true || echo "Tests completed with timeout or failures"
-    - kill $MULTI_SERVER_PID || true
-    - sleep 2
-  artifacts:
-    reports:
-      junit:
-        - target/surefire-reports/TEST-*.xml
-    paths:
-      - target/surefire-reports/
-    expire_in: 1 week
-  dependencies:
-    - package
-  only:
-    - main
 
-# -------------------------------
-#  RELEASE
-# -------------------------------
 release:
   stage: release
   script:
-    - echo "Creating release JAR"
-    - |
-      if [ -f "VERSION" ]; then
-        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
-      else
-        CURRENT_VERSION="1.0.0"
-        echo $CURRENT_VERSION > VERSION
-      fi
-      echo "Current Version: $CURRENT_VERSION"
-      sed -i "s/<version>.*-SNAPSHOT<\/version>/<version>$CURRENT_VERSION<\/version>/" pom.xml
-      mvn $MAVEN_CLI_OPTS clean package -DskipTests
-      cp target/robot-world-$CURRENT_VERSION-jar-with-dependencies.jar libs/my-server-$CURRENT_VERSION.jar
-      echo "Release JAR created: libs/my-server-$CURRENT_VERSION.jar"
+    - make release
   artifacts:
     paths:
       - libs/my-server-*.jar
-      - target/robot-world-*-jar-with-dependencies.jar
-    expire_in: 1 month
   dependencies:
-    - test-iteration1
-    - test-iteration2
-    - test-acceptance-multiserver
-  only:
-    - main
+    - acceptance_tests_ref
+    - acceptance_tests_main
 
-# -------------------------------
-#  DOCKER BUILD + PUSH
-# -------------------------------
+
 docker-build:
   stage: docker-build
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
   before_script:
+    - apk add --no-cache make
     - docker info
   script:
-    - echo "Building Docker image"
-    - |
-      if [ -f "VERSION" ]; then
-        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
-      else
-        CURRENT_VERSION="2.0.0"
-      fi
-      echo "Building version: $CURRENT_VERSION"
-      docker build -t robot-worlds-server:$CURRENT_VERSION .
-      docker tag robot-worlds-server:$CURRENT_VERSION robot-worlds-server:latest
-      docker save robot-worlds-server:$CURRENT_VERSION > robot-worlds-server-$CURRENT_VERSION.tar
+    - make docker-build
   artifacts:
     paths:
       - "robot-worlds-server-*.tar"
     expire_in: 1 month
   dependencies:
     - package
-  only:
-    - main
 
-# -------------------------------
-#  DOCKER TEST
-# -------------------------------
+
 docker-test:
   stage: docker-test
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
   before_script:
-    - |
-      docker info
-      if [ -f "VERSION" ]; then
-        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
-      else
-        CURRENT_VERSION="2.0.0"
-      fi
-      export CURRENT_VERSION
-      docker load < robot-worlds-server-*.tar
+    - apk add --no-cache make
+    - docker info
   script:
-    - echo "Running Docker container for testing"
-    - docker run -d --name robot-worlds-test -p 5050:5000 robot-worlds-server:$CURRENT_VERSION
-    - sleep 5
-    - docker ps
-    - docker logs robot-worlds-test
-    - docker stop robot-worlds-test
-    - docker rm robot-worlds-test
-    - echo "Docker container completed successfully"
+    - make docker-test
   dependencies:
     - docker-build
-  only:
-    - main
 
-# -------------------------------
-#  Docker Publish
-# -------------------------------
+
 docker-publish:
   stage: docker-publish
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
   before_script:
-    - |
-      docker info
-      if [ -f "VERSION" ]; then
-        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
-      else
-        CURRENT_VERSION="2.0.0"
-      fi
-      export CURRENT_VERSION
-      docker load < robot-worlds-server-*.tar
-      echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
+    - apk add --no-cache make
+    - docker info
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
-    - |
-      echo "Publishing Docker image to GitLab Container Registry"
-      echo "Publishing version: $CURRENT_VERSION"
-      docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:$CURRENT_VERSION
-      docker tag robot-worlds-server:$CURRENT_VERSION $CI_REGISTRY_IMAGE:latest
-      docker push $CI_REGISTRY_IMAGE:$CURRENT_VERSION
-      docker push $CI_REGISTRY_IMAGE:latest
+    - make docker-publish
   dependencies:
     - docker-build
     - docker-test
-  only:
-    - main
 
-# -------------------------------
-#  TAG
-# -------------------------------
+
 tag:
   stage: release
   script:
-    - |
-      if [ -f "VERSION" ]; then
-        CURRENT_VERSION=$(cat VERSION | tr -d ' \n\r')
-      else
-        CURRENT_VERSION="1.0.0"
-      fi
-      echo "Tagging release: v$CURRENT_VERSION"
-      git config --global user.email "$GITLAB_USER_EMAIL"
-      git config --global user.name "$GITLAB_USER_NAME"
-      if git tag -l | grep -q "v$CURRENT_VERSION" ; then
-        echo "ERROR: Tag v$CURRENT_VERSION already exists"
-        git tag -l | grep "^v"
-        exit 1
-      fi
-      export CURRENT_VERSION
-    - git tag -a v$CURRENT_VERSION -m "Release v$CURRENT_VERSION"
-    - git push origin v$CURRENT_VERSION
+    - make tag
   dependencies:
     - release
-  only:
-    - main
   when: manual
 
