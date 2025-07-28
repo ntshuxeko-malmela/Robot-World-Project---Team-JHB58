@@ -35,7 +35,6 @@ test:
 
 test-iteration1:
 	@echo "Cleaning up any existing servers..."
-	@pkill -f "reference-server" 2>/dev/null || true
 	@sleep 2
 	@echo "Starting reference server with 1x1 world..."
 	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 &
@@ -54,7 +53,6 @@ test_iteration1: test-iteration1
 
 test-iteration2:
 	@echo "Cleaning up any existing servers..."
-	@pkill -f "reference-server" 2>/dev/null || true
 	@sleep 2
 	@echo "Starting reference server with 2x2 world..."
 	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1 &
@@ -75,10 +73,10 @@ test-unittest:
 	mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
 	@echo $$! > server.pid
 	@sleep 5
-	@echo "Running all tests..."
+	@echo "Running unit tests (excluding acceptance tests)..."
 	@echo "Starting tests with 60 second timeout protection..."
 	@(sleep 60 && echo "Timeout reached, killing processes..." && pkill -f "MultiServers" 2>/dev/null || true) &
-	@mvn test
+	@mvn test -Dtest="!acceptance_test.**"
 	@echo "Killing My codebase server..."
 	@echo "timeout thread interrupted, normal shutdown"
 	@sleep 2
