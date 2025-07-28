@@ -1,6 +1,16 @@
 
 .PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major docker-build docker-run docker-stop docker-test docker-publish docker-clean
 
+# Detect OS
+UNAME_S := $(shell uname -s 2>/dev/null || echo Windows)
+ifeq ($(UNAME_S),Linux)
+    OS = linux
+else ifeq ($(UNAME_S),Darwin)
+    OS = macos
+else
+    OS = windows
+endif
+
 # File Paths
 version_file = VERSION
 
@@ -35,11 +45,19 @@ test:
 
 test-iteration1:
 	@echo "Cleaning up any existing servers..."
+ifeq ($(OS),windows)
 	@taskkill //f //im java.exe 2>/dev/null || true
 	@sleep 2
 	@echo "Starting reference server with 1x1 world..."
 	@start //b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1
 	@sleep 5
+else
+	@pkill -f "reference-server" 2>/dev/null || true
+	@sleep 2
+	@echo "Starting reference server with 1x1 world..."
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 &
+	@sleep 5
+endif
 	@echo "Running acceptance tests..."
 	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest test
 	@mvn -Dtest=acceptance_test.LookAcceptanceTest test
@@ -48,30 +66,47 @@ test-iteration1:
 	@mvn -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
 	@mvn -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
 	@echo "All tests completed. Now killing reference server..."
+ifeq ($(OS),windows)
 	@taskkill //f //im java.exe //fi "WINDOWTITLE eq reference-server*" 2>/dev/null || true
 	@taskkill //f //im java.exe //fi "COMMANDLINE eq *reference-server*" 2>/dev/null || true
+else
+	@pkill -f "reference-server" 2>/dev/null || true
+endif
 
 test_iteration1: test-iteration1
 
 test-iteration2:
 	@echo "Cleaning up any existing servers..."
+ifeq ($(OS),windows)
 	@taskkill //f //im java.exe 2>/dev/null || true
 	@sleep 2
 	@echo "Starting reference server with 2x2 world..."
 	@start //b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1
 	@sleep 5
+else
+	@pkill -f "reference-server" 2>/dev/null || true
+	@sleep 2
+	@echo "Starting reference server with 2x2 world..."
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1 &
+	@sleep 5
+endif
 	@echo "Running acceptance tests..."
 	@mvn -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
 	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 	@echo "Killing reference server..."
+ifeq ($(OS),windows)
 	@taskkill //f //im java.exe //fi "WINDOWTITLE eq reference-server*" 2>/dev/null || true
 	@taskkill //f //im java.exe //fi "COMMANDLINE eq *reference-server*" 2>/dev/null || true
+else
+	@pkill -f "reference-server" 2>/dev/null || true
+endif
 
 test_iteration2: test-iteration2
 
 test-unittest:
 	@echo "Cleaning up any existing servers..."
+ifeq ($(OS),windows)
 	@taskkill //f //im java.exe 2>/dev/null || true
 	@sleep 3
 	@echo "Starting My codebase server..."
@@ -86,6 +121,21 @@ test-unittest:
 	@sleep 2
 	@taskkill //f //im java.exe //fi "COMMANDLINE eq *MultiServers*" 2>/dev/null || true
 	@taskkill //f //im java.exe //fi "COMMANDLINE eq *maven*" 2>/dev/null || true
+else
+	@pkill -f "MultiServers" 2>/dev/null || true
+	@sleep 3
+	@echo "Starting My codebase server..."
+	@nohup mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
+	@echo $$! > server.pid
+	@sleep 5
+	@echo "Running all tests..."
+	@mvn test
+	@echo "Killing My codebase server..."
+	@echo "timeout thread interrupted, normal shutdown"
+	@sleep 2
+	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
+	@pkill -f "MultiServers" 2>/dev/null || true
+endif
 
 test_unittest: test-unittest
 
