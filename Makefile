@@ -209,29 +209,12 @@ docker-test:
 	@sleep 5
 	@echo "Running basic connectivity test against Docker container..."
 	@echo "Testing if container is responding on port 5051..."
-	@timeout 10 sh -c 'until nc -z localhost 5051; do sleep 1; done' || echo "Container may not be ready"
+	@mvn test -Djava.awt.headless=true
 	@echo "Docker container test completed"
 	@echo "Stopping test container..."
 	@docker stop robot-worlds-test 2>/dev/null || true
 	@docker rm robot-worlds-test 2>/dev/null || true
 
-docker-test-full:
-	@echo "Running full acceptance tests against Docker container..."
-	@echo "Loading Docker image from tar file..."
-	@if [ -f robot-worlds-server-$(current_version).tar ]; then \
-		docker load -i robot-worlds-server-$(current_version).tar; \
-	else \
-		echo "Docker image tar not found, building image..."; \
-		$(MAKE) docker-build; \
-	fi
-	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
-	@sleep 5
-	@echo "Running acceptance tests against Docker container on port 5051..."
-	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5051 test
-	@mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5051 test
-	@echo "Stopping test container..."
-	@docker stop robot-worlds-test 2>/dev/null || true
-	@docker rm robot-worlds-test 2>/dev/null || true
 
 docker-publish:
 	@echo "Publishing Docker image to GitLab Container Registry..."
