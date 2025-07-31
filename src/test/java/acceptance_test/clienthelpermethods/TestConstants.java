@@ -11,7 +11,7 @@ public class TestConstants {
     
     // Server Configuration
     public static final String TEST_HOST = "localhost";
-    public static final int TEST_PORT = 5000;
+    public static final int TEST_PORT = Integer.parseInt(System.getProperty("server.port", "5000"));
     public static final int TIMEOUT = 5000;
 
     // Test Messages

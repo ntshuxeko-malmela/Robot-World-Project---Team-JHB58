@@ -226,13 +226,27 @@ goto :eof
 
 REM Docker Test
 :docker_test
-echo Testing Docker container...
+echo Testing Docker container with ALL acceptance tests...
 call build.bat docker_build
 docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:%CURRENT_VERSION%
 timeout /t 5 /nobreak >nul
-echo Running acceptance tests against Docker container on port 5050...
-mvn -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5050 test
-mvn -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5050 test
+echo Running ALL acceptance tests against Docker container on port 5051...
+call mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.ClientAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.AsciiWorld.AsciiFileOutputTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.asciigeneration.AsciiGenerationTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.WorldGui.WindowCreationTest -Dserver.port=5051 test
+call mvn -Pacceptance-tests -Dtest=acceptance_test.ServerCommandLines.TestServerCommandLines -Dserver.port=5051 test
 echo Stopping test container...
 docker stop robot-worlds-test 2>nul
 docker rm robot-worlds-test 2>nul

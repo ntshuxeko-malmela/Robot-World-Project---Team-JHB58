@@ -194,15 +194,29 @@ docker-stop:
 	@docker rm robot-worlds-server || true
 
 docker-test:
-	@echo "Testing Docker container..."
+	@echo "Testing Docker container with ALL acceptance tests..."
 	@echo "Building Docker image..."
 	@$(MAKE) docker-build
 	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
 	@sleep 5
-	@echo "Running basic connectivity test against Docker container..."
-	@echo "Testing if container is responding on port 5051..."
-	@mvn test -Djava.awt.headless=true
-	@echo "Docker container test completed"
+	@echo "Running ALL acceptance tests against Docker container on port 5051..."
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.ClientAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.AsciiWorld.AsciiFileOutputTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.asciigeneration.AsciiGenerationTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldGui.WindowCreationTest -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.ServerCommandLines.TestServerCommandLines -Dserver.port=5051 test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@echo "Docker container acceptance tests completed"
 	@echo "Stopping test container..."
 	@docker stop robot-worlds-test 2>/dev/null || true
 	@docker rm robot-worlds-test 2>/dev/null || true
