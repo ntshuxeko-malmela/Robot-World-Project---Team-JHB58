@@ -30,7 +30,8 @@ public class WorldRobotAdditionAcceptanceTest {
 
         // Create world using the standard configuration
         // This ensures compatibility with both reference server and MultiServer
-        world = new World(true);
+        boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+        world = new World(enableGUI);
 
         // Verify the maze has obstacles (should have multiple from config file)
         assertTrue(world.getMaze().getObstacles().size() > 0, "World should have obstacles from config");
@@ -139,7 +140,14 @@ public class WorldRobotAdditionAcceptanceTest {
             Field guiField = World.class.getDeclaredField("gui");
             guiField.setAccessible(true);
             WorldGUI gui = (WorldGUI) guiField.get(world);
-            assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+
+            if (java.awt.GraphicsEnvironment.isHeadless()) {
+                // In headless mode, GUI should be null
+                assertNull(gui, "WorldGUI should be null in headless mode");
+            } else {
+                // In GUI mode, GUI should be created
+                assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+            }
             // Note: gui.update() called in addRobot; cannot directly verify without mocking
         } catch (NoSuchFieldException | IllegalAccessException e) {
             fail("Failed to verify WorldGUI: " + e.getMessage());

@@ -40,8 +40,9 @@ public class WorldInitializationAcceptanceTest {
         setConfigField("WIDTH", 20);
         setConfigField("OBSTACLE_MODE", "BP-10,10:11,11");
 
-        // Initialize world with GUI enabled and specific maze configuration
-        world = new World(true, "BP-10,10:11,11");
+        // Initialize world with GUI disabled in headless mode and specific maze configuration
+        boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+        world = new World(enableGUI, "BP-10,10:11,11");
     }
 
     // Cleanup method to restore original configuration
@@ -114,12 +115,19 @@ public class WorldInitializationAcceptanceTest {
         assertNotNull(world.getBots(), "Robot list should not be null");
         assertTrue(world.getBots().isEmpty(), "Robot list should be initialized empty");
 
-        // And a WorldGUI should be created and displayed
+        // And a WorldGUI should be created and displayed (only in non-headless mode)
         try {
             Field guiField = World.class.getDeclaredField("gui");
             guiField.setAccessible(true);
             WorldGUI gui = (WorldGUI) guiField.get(world);
-            assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+
+            if (java.awt.GraphicsEnvironment.isHeadless()) {
+                // In headless mode, GUI should be null
+                assertNull(gui, "WorldGUI should be null in headless mode");
+            } else {
+                // In GUI mode, GUI should be created
+                assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+            }
         } catch (NoSuchFieldException | IllegalAccessException e) {
             fail("Failed to verify WorldGUI: " + e.getMessage());
         }

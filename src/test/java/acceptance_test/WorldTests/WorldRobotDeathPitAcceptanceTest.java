@@ -32,8 +32,9 @@ public class WorldRobotDeathPitAcceptanceTest {
         setConfigField("WIDTH", 20);
         setConfigField("OBSTACLE_MODE", "BP-10,10:11,11"); // Single bottomless pit
 
-        // Initialize world with GUI enabled
-        world = new World(true);
+        // Initialize world with GUI disabled in headless mode
+        boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+        world = new World(enableGUI);
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -94,7 +95,14 @@ public class WorldRobotDeathPitAcceptanceTest {
             Field guiField = World.class.getDeclaredField("gui");
             guiField.setAccessible(true);
             WorldGUI gui = (WorldGUI) guiField.get(world);
-            assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+
+            if (java.awt.GraphicsEnvironment.isHeadless()) {
+                // In headless mode, GUI should be null
+                assertNull(gui, "WorldGUI should be null in headless mode");
+            } else {
+                // In GUI mode, GUI should be created
+                assertNotNull(gui, "WorldGUI should be created when GUI is enabled");
+            }
             // Note: gui.update() called in updatePosition; cannot directly verify without mocking
         } catch (NoSuchFieldException | IllegalAccessException e) {
             fail("Failed to verify WorldGUI: " + e.getMessage());

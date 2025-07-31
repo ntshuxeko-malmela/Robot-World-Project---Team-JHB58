@@ -35,53 +35,57 @@ test:
 
 test-iteration1:
 	@echo "Cleaning up any existing servers..."
+	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
 	@sleep 2
 	@echo "Starting reference server with 1x1 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 &
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > reference-server.log 2>&1 &
+	@echo $$! > reference-server.pid
 	@sleep 5
 	@echo "Running acceptance tests..."
-	@mvn -Dtest=acceptance_test.LaunchAcceptanceTest test
-	@mvn -Dtest=acceptance_test.LookAcceptanceTest test
-	@mvn -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
-	@mvn -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
-	@mvn -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
-	@mvn -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
 	@echo "All tests completed. Now killing reference server..."
-	@pkill -f "reference-server" 2>/dev/null || true
+	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
 
 test_iteration1: test-iteration1
 
 test-iteration2:
 	@echo "Cleaning up any existing servers..."
+	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
 	@sleep 2
 	@echo "Starting reference server with 2x2 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1 &
+	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1 > reference-server.log 2>&1 &
+	@echo $$! > reference-server.pid
 	@sleep 5
 	@echo "Running acceptance tests..."
-	@mvn -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
-	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
-	@mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 	@echo "Killing reference server..."
-	@pkill -f "reference-server" 2>/dev/null || true
+	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
 
 test_iteration2: test-iteration2
 
 test-unittest:
 	@echo "Cleaning up any existing servers..."
+	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
 	@sleep 3
 	@echo "Starting My codebase server..."
-	mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
+	@mvn exec:java -Dexec.mainClass=za.co.wethinkcode.robots.server.MultiServers -Dexec.args="-p 5000 -s 2" > server.log 2>&1 &
 	@echo $$! > server.pid
 	@sleep 5
 	@echo "Running unit tests (excluding acceptance tests)..."
 	@echo "Starting tests with 60 second timeout protection..."
-	@(sleep 60 && echo "Timeout reached, killing processes..." && pkill -f "MultiServers" 2>/dev/null || true) &
-	@mvn test -Dtest=\!acceptance_test.LaunchAcceptanceTest,\!acceptance_test.LookAcceptanceTest,\!acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest,\!acceptance_test.WorldTests.WorldInitializationAcceptanceTest,\!acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest,\!acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest,\!acceptance_test.LaunchRobotAcceptanceTest,\!acceptance_test.Moveforward.MoveForwardAcceptanceTest,\!acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest,\!acceptance_test.ClientAcceptanceTest,\!acceptance_test.robotState.RobotStateAcceptanceTest,\!acceptance_test.robotState.RobotStateNonExistentAcceptanceTest
+	@(sleep 60 && echo "Timeout reached, killing processes..." && if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi) &
+	@mvn test -Djava.awt.headless=true
 	@echo "Killing My codebase server..."
 	@echo "timeout thread interrupted, normal shutdown"
 	@sleep 2
 	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
-	@pkill -f "MultiServers" 2>/dev/null || true
 
 test_unittest: test-unittest
 
