@@ -1,5 +1,5 @@
 
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major docker-build docker-run docker-stop docker-test docker-publish docker-clean
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major docker-build docker-run docker-stop docker-test docker-publish docker-export docker-clean
 
 # File Paths
 version_file = VERSION
@@ -181,9 +181,6 @@ docker-build:
 	@docker build -t robot-worlds-server:$(current_version) .
 	@docker tag robot-worlds-server:$(current_version) robot-worlds-server:latest
 	@echo "Docker image built: robot-worlds-server:$(current_version)"
-	@echo "Exporting Docker image for GitLab CI artifacts..."
-	@docker save robot-worlds-server:$(current_version) -o robot-worlds-server-$(current_version).tar
-	@echo "Docker image exported: robot-worlds-server-$(current_version).tar"
 
 docker-run:
 	@echo "Running Docker container on port 5050..."
@@ -198,13 +195,8 @@ docker-stop:
 
 docker-test:
 	@echo "Testing Docker container..."
-	@echo "Loading Docker image from tar file..."
-	@if [ -f robot-worlds-server-$(current_version).tar ]; then \
-		docker load -i robot-worlds-server-$(current_version).tar; \
-	else \
-		echo "Docker image tar not found, building image..."; \
-		$(MAKE) docker-build; \
-	fi
+	@echo "Building Docker image..."
+	@$(MAKE) docker-build
 	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
 	@sleep 5
 	@echo "Running basic connectivity test against Docker container..."
@@ -218,22 +210,25 @@ docker-test:
 
 docker-publish:
 	@echo "Publishing Docker image to GitLab Container Registry..."
-	@echo "Loading Docker image from tar file..."
-	@if [ -f robot-worlds-server-$(current_version).tar ]; then \
-		docker load -i robot-worlds-server-$(current_version).tar; \
-	else \
-		echo "Docker image tar not found, building image..."; \
-		$(MAKE) docker-build; \
-	fi
+	@echo "Building Docker image..."
+	@$(MAKE) docker-build
 	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
 	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
 	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
 	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
 	@echo "Docker image published to GitLab Container Registry"
 
+docker-export:
+	@echo "Exporting Docker image to tar file..."
+	@$(MAKE) docker-build
+	@docker save robot-worlds-server:$(current_version) -o robot-worlds-server-$(current_version).tar
+	@echo "Docker image exported: robot-worlds-server-$(current_version).tar"
+
 docker-clean:
 	@echo "Cleaning up Docker images and containers..."
 	@docker stop robot-worlds-server robot-worlds-test 2>/dev/null || true
 	@docker rm robot-worlds-server robot-worlds-test 2>/dev/null || true
 	@docker rmi robot-worlds-server:$(current_version) robot-worlds-server:latest 2>/dev/null || true
+	@rm -f robot-worlds-server-*.tar 2>/dev/null || true
+	@echo "Docker cleanup completed"
 	@echo "Docker cleanup completed"

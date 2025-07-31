@@ -97,10 +97,6 @@ docker-build:
     - docker info
   script:
     - make docker-build
-  artifacts:
-    paths:
-      - "robot-worlds-server-*.tar"
-    expire_in: 1 month
   dependencies:
     - package
 
@@ -116,7 +112,7 @@ docker-test:
   script:
     - make docker-test
   dependencies:
-    - docker-build
+    - package
 
 
 docker-publish:
@@ -131,7 +127,8 @@ docker-publish:
   script:
     - make docker-publish
   dependencies:
-    - docker-build
+    - package
+  needs:
     - docker-test
 
 
