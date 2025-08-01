@@ -200,7 +200,7 @@ docker-test:
 	@docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:$(current_version)
 	@sleep 5
 	@echo "Running unit tests against Docker container on port 5051..."
-	@mvn test -Dtest=za.co.wethinkcode.robots.**,!za.co.wethinkcode.robots.server.MultiServerTest -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn test -Djava.awt.headless=true || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
 	@echo "Docker container unit tests completed"
 	@echo "Stopping test container..."
 	@docker stop robot-worlds-test 2>/dev/null || true
