@@ -125,6 +125,9 @@ docker-publish:
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
+  variables:
+    DOCKER_REGISTRY: $CI_REGISTRY
+    DOCKER_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
   before_script:
     - apk add --no-cache make
     - docker info
@@ -134,7 +137,6 @@ docker-publish:
   needs:
     - package
     - docker-test
-
 
 tag:
   stage: release

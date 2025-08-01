@@ -10,6 +10,10 @@ set /p CURRENT_VERSION=<%VERSION_FILE%
 for /f "tokens=* delims= " %%a in ("%CURRENT_VERSION%") do set CURRENT_VERSION=%%a
 set DEV_VERSION=%CURRENT_VERSION%-SNAPSHOT
 
+REM Docker registry configuration (use environment variables if available, fallback to defaults)
+if "%DOCKER_REGISTRY%"=="" set DOCKER_REGISTRY=registry.gitlab.wethinkco.de
+if "%DOCKER_REGISTRY_IMAGE%"=="" set DOCKER_REGISTRY_IMAGE=%DOCKER_REGISTRY%/jaarnoljhb024/brownfields_robot_worlds_3
+
 REM Command routing
 if "%1"=="clean" goto clean
 if "%1"=="build" goto build
@@ -240,11 +244,12 @@ goto :eof
 REM Docker Publish
 :docker_publish
 echo Publishing Docker image to GitLab Container Registry...
+echo Registry: %DOCKER_REGISTRY_IMAGE%
 call build.bat docker_build
-docker tag robot-worlds-server:%CURRENT_VERSION% registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:%CURRENT_VERSION%
-docker tag robot-worlds-server:%CURRENT_VERSION% registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
-docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:%CURRENT_VERSION%
-docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+docker tag robot-worlds-server:%CURRENT_VERSION% %DOCKER_REGISTRY_IMAGE%:%CURRENT_VERSION%
+docker tag robot-worlds-server:%CURRENT_VERSION% %DOCKER_REGISTRY_IMAGE%:latest
+docker push %DOCKER_REGISTRY_IMAGE%:%CURRENT_VERSION%
+docker push %DOCKER_REGISTRY_IMAGE%:latest
 echo Docker image published to GitLab Container Registry
 goto :eof
 

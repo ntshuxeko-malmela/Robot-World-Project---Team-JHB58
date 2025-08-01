@@ -1,5 +1,5 @@
 
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major docker-build docker-run docker-stop docker-test docker-publish docker-export docker-clean
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major manual-patch-release manual-minor-release manual-major-release docker-build docker-run docker-stop docker-test docker-publish docker-export docker-clean
 
 # File Paths
 version_file = VERSION
@@ -9,6 +9,10 @@ $(shell if [ ! -f $(version_file) ]; then echo "1.0.0" > $(version_file); fi)
 
 current_version = $(shell cat $(version_file) | tr -d ' ')
 dev_version = $(current_version)-SNAPSHOT
+
+# Docker registry configuration (use GitLab CI variables if available, fallback to defaults)
+DOCKER_REGISTRY ?= registry.gitlab.wethinkco.de
+DOCKER_REGISTRY_IMAGE ?= $(DOCKER_REGISTRY)/jaarnoljhb024/brownfields_robot_worlds_3
 
 define bump_version
 $(eval MAJOR = $(shell echo $(current_version) | cut -d '.' -f 1))
@@ -103,6 +107,10 @@ release:
 tag:
 	@echo "Tagging release..."
 	@git tag -a v$(current_version) -m "Release v$(current_version)"
+	@if [ -n "$$CI_JOB_TOKEN" ]; then \
+		echo "Running in GitLab CI, using CI token for authentication..."; \
+		git remote set-url origin https://gitlab-ci-token:$$CI_JOB_TOKEN@gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3.git; \
+	fi
 	@git push origin v$(current_version)
 
 # Bump Patch
@@ -147,6 +155,10 @@ commit-and-push:
 	@git add .
 	@git commit -m "Bump version to $(current_version)"
 	@echo "Pushing changes..."
+	@if [ -n "$$CI_JOB_TOKEN" ]; then \
+		echo "Running in GitLab CI, using CI token for authentication..."; \
+		git remote set-url origin https://gitlab-ci-token:$$CI_JOB_TOKEN@gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3.git; \
+	fi
 	@git push
 
 all:
@@ -209,12 +221,13 @@ docker-test:
 
 docker-publish:
 	@echo "Publishing Docker image to GitLab Container Registry..."
+	@echo "Registry: $(DOCKER_REGISTRY_IMAGE)"
 	@echo "Building Docker image..."
 	@$(MAKE) docker-build
-	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
-	@docker tag robot-worlds-server:$(current_version) registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
-	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:$(current_version)
-	@docker push registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+	@docker tag robot-worlds-server:$(current_version) $(DOCKER_REGISTRY_IMAGE):$(current_version)
+	@docker tag robot-worlds-server:$(current_version) $(DOCKER_REGISTRY_IMAGE):latest
+	@docker push $(DOCKER_REGISTRY_IMAGE):$(current_version)
+	@docker push $(DOCKER_REGISTRY_IMAGE):latest
 	@echo "Docker image published to GitLab Container Registry"
 
 docker-export:
