@@ -137,11 +137,3 @@ docker-publish:
   needs:
     - package
     - docker-test
-
-tag:
-  stage: release
-  script:
-    - make tag
-  when: manual
-  needs:
-    - release
