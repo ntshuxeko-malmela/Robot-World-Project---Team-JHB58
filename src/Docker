@@ -93,7 +93,7 @@ make docker-test
 This will:
 1. Build the Docker image
 2. Start a test container on port 5051
-3. Run ALL acceptance tests against the container
+3. Run unit tests against the container
 4. Clean up the test container
 
 ## GitLab Container Registry

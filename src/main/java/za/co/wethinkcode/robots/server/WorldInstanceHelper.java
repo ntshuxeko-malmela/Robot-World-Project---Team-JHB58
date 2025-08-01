@@ -10,7 +10,10 @@ public class WorldInstanceHelper {
 
     public static World createInstance(MultiServers command, Maze maze, ObstacleType type) {
         String mazeConfig = Config.OBSTACLE_MODE;
-        World world = new World(true, mazeConfig);
+        // Disable GUI in headless environments or test mode
+        boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless() &&
+                           !Boolean.parseBoolean(System.getProperty("test.mode", "false"));
+        World world = new World(enableGUI, mazeConfig);
 
         if (!command.getObstacle().equalsIgnoreCase("none")) {
             try {
