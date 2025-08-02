@@ -48,6 +48,8 @@ test-iteration1:
 	@echo "Running acceptance tests..."
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
