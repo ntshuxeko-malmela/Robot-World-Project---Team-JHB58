@@ -165,6 +165,10 @@ public class World {
         return false;
     }
 
+    public List<Obstacle> getObstacleList() {
+        return obstacleList;
+    }
+
     private boolean isObstacleBlocking(Position newPosition) {
         for (Obstacle obstacle : obstacleList) {
             if ((obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition)) && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT)
