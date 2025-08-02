@@ -28,7 +28,7 @@ public class RobotStateNonExistentAcceptanceTest {
         setConfigField("MAX_SHIELD", 3);
 
         // Initialize world with GUI enabled
-        world = new World(true);
+        world = new World(false);
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
