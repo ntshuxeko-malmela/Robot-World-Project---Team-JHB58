@@ -55,7 +55,7 @@ public class RobotStateNonExistentAcceptanceTest {
     // Scenario b: State requested for a non-existent robot
     // ========================================
     @Test
-    @DisplayName("AT-2.1.2: Test state request for a non-existent robot")
+    @DisplayName("AT-4.1.2: Test state request for a non-existent robot")
     void testNonExistentRobotStateRequest() {
         // Given no robot with that name exists in the world
         assertTrue(world.getBots().isEmpty(), "World should have no robots");

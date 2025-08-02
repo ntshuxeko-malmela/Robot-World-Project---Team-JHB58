@@ -34,7 +34,7 @@ public class RobotStateAcceptanceTest {
         setConfigField("MAX_SHIELD", 3); // Matches soldier type
 
         // Initialize world with GUI enabled
-        world = new World(true);
+        world = new World(false);
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -74,7 +74,7 @@ public class RobotStateAcceptanceTest {
     // Scenario a: State is requested for a valid robot
     // ========================================
     @Test
-    @DisplayName("AT-2.1.1: Test state request for a valid robot")
+    @DisplayName("AT-4.1.1: Test state request for a valid robot")
     void testRobotStateRequest() {
         // Given a robot is active in the world
         assertEquals(new Position(5, 5), testRobot.getPosition(), "Robot should be at (5,5)");
