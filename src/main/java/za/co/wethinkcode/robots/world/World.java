@@ -429,7 +429,7 @@ public class World {
 
     private String handleLookCommand(JSONObject command) {
         JSONObject data = new JSONObject();
-        org.json.JSONArray objects = new org.json.JSONArray();
+        JSONArray objects = new JSONArray();
         Position currentPosition = getCurrentRobot().getPosition();
         String direction = getCurrentRobot().getCurrentDirection().toString();
 
@@ -442,34 +442,44 @@ public class World {
         }
 
         for (int step = 1; step <= 5; step++) {
-            Position checkPos = new Position(currentPosition.getX() + step * dx, currentPosition.getY() + step * dy);
+            Position checkPos = new Position(
+                    currentPosition.getX() + step * dx,
+                    currentPosition.getY() + step * dy
+            );
             if (!checkPos.isIn(TOP_LEFT, BOTTOM_RIGHT)) break;
 
+            boolean foundSomething = false;
+
+            // Add all obstacles at this position
             for (Obstacle obstacle : obstacleList) {
                 if (obstacle.blocksPosition(checkPos)) {
                     JSONObject obj = new JSONObject();
                     obj.put("type", obstacle.getType().toString().toLowerCase());
                     obj.put("distance", step);
                     objects.put(obj);
-                    break; // stop at first object in line of sight
+                    foundSomething = true;
+                    break; // only one obstacle per position
                 }
             }
 
+            // Add all robots at this position (except current robot)
             for (Robot otherBot : robots) {
-                if (!otherBot.getName().equals(currentRobot.getName()) && otherBot.getPosition().equals(checkPos)) {
+                if (!otherBot.getName().equals(currentRobot.getName()) &&
+                        otherBot.getPosition().equals(checkPos)) {
                     JSONObject obj = new JSONObject();
                     obj.put("type", "robot");
                     obj.put("distance", step);
                     objects.put(obj);
-                    break;
+                    foundSomething = true;
                 }
             }
 
-            if (objects.length() > 0) break; // only report the first visible object in the direction
+            if (foundSomething) break; // stop after first step where something is found
         }
 
         data.put("objects", objects);
         return createResponse("OK", data, "Look completed").toString();
     }
+
 
 }
