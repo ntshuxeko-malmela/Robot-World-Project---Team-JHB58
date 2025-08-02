@@ -1,5 +1,6 @@
 package za.co.wethinkcode.robots.world;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.Position;
@@ -413,9 +414,58 @@ public class World {
             if (commandType.equals("forward")) {
                 return handleForwardCommand(command);
             }
+            if (commandType.equals("look")) {
+                return handleLookCommand(command);
+            }
             return createResponse("ERROR", new JSONObject(), "Unsupported command: " + commandType).toString();
         } catch (Exception e) {
             return createResponse("ERROR", new JSONObject(), "Invalid command format").toString();
         }
     }
+
+    private String handleLookCommand(JSONObject command) {
+        JSONObject data = new JSONObject();
+        org.json.JSONArray objects = new org.json.JSONArray();
+        Position currentPosition = getCurrentRobot().getPosition();
+        String direction = getCurrentRobot().getCurrentDirection().toString();
+
+        int dx = 0, dy = 0;
+        switch (direction) {
+            case "NORTH": dy = 1; break;
+            case "SOUTH": dy = -1; break;
+            case "EAST":  dx = 1; break;
+            case "WEST":  dx = -1; break;
+        }
+
+        for (int step = 1; step <= 5; step++) {
+            Position checkPos = new Position(currentPosition.getX() + step * dx, currentPosition.getY() + step * dy);
+            if (!checkPos.isIn(TOP_LEFT, BOTTOM_RIGHT)) break;
+
+            for (Obstacle obstacle : obstacleList) {
+                if (obstacle.blocksPosition(checkPos)) {
+                    JSONObject obj = new JSONObject();
+                    obj.put("type", obstacle.getType().toString().toLowerCase());
+                    obj.put("distance", step);
+                    objects.put(obj);
+                    break; // stop at first object in line of sight
+                }
+            }
+
+            for (Robot otherBot : robots) {
+                if (!otherBot.getName().equals(currentRobot.getName()) && otherBot.getPosition().equals(checkPos)) {
+                    JSONObject obj = new JSONObject();
+                    obj.put("type", "robot");
+                    obj.put("distance", step);
+                    objects.put(obj);
+                    break;
+                }
+            }
+
+            if (objects.length() > 0) break; // only report the first visible object in the direction
+        }
+
+        data.put("objects", objects);
+        return createResponse("OK", data, "Look completed").toString();
+    }
+
 }
