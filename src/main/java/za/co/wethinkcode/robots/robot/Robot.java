@@ -137,6 +137,10 @@ public class Robot {
         return this.currentDirection;
     }
 
+    public void setCurrentDirection(Direction currentDirection) {
+        this.currentDirection = currentDirection;
+    }
+
     /**
      * Updates the robot's direction based on whether it turns right or left.
      *
