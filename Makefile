@@ -71,6 +71,7 @@ test-iteration2:
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookAcceptanceTest test
 	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectObstacleTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test
 	@echo "Killing reference server..."
 	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
 
