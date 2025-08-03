@@ -98,5 +98,9 @@ public class MultiServerEngine {
             clientAcceptThread.interrupt();
         }
     }
+    public World getWorld() {
+        return world;
+    }
+
 
 }
