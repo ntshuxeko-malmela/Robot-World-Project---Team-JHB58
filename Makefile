@@ -195,6 +195,7 @@ publish-major:
 # Docker targets
 docker-build:
 	@echo "Building Docker image..."
+	@mvn package -DskipTests
 	@docker build -t robot-worlds-server:$(current_version) .
 	@docker tag robot-worlds-server:$(current_version) robot-worlds-server:latest
 	@echo "Docker image built: robot-worlds-server:$(current_version)"
