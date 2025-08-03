@@ -7,6 +7,7 @@ import za.co.wethinkcode.robots.maze.Maze;
 import za.co.wethinkcode.robots.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.world.World;
 import java.io.*;
+import java.sql.SQLException;
 import java.util.Scanner;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -24,7 +25,7 @@ public class MultiServers implements Runnable {
 
     private static MultiServerEngine server;
     private static boolean isUnitTestMode = false;
-
+    private static MultiServers servers;
     public static MultiServerEngine getServer() {
         return server;
     }
@@ -43,7 +44,7 @@ public class MultiServers implements Runnable {
         return port;
     }
 
-    public int getSize() {
+    public  int getSize() {
         return size;
     }
 
@@ -82,7 +83,11 @@ public class MultiServers implements Runnable {
         Scanner scanner = new Scanner(System.in);
         ServerShutdownHelper.addShutdownHook(server, scanner);
 
-        ServerCommandHandler.handleCommands(scanner, worldInstance, server);
+        try {
+            ServerCommandHandler.handleCommands(scanner, worldInstance, server,this);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
 
         ServerShutdownHelper.shutdownServerAndCloseScanner(server, scanner);
     }
