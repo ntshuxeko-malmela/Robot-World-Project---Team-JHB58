@@ -2,13 +2,15 @@ package za.co.wethinkcode.robots.server;
 
 import za.co.wethinkcode.robots.command.DumpCommand;
 import za.co.wethinkcode.robots.command.RobotsCommand;
+import za.co.wethinkcode.robots.command.SaveCommand;
 import za.co.wethinkcode.robots.world.World;
 import java.io.IOException;
+import java.sql.SQLException;
 import java.util.Scanner;
 
 public class ServerCommandHandler {
     
-    public static void handleCommands(Scanner scanner, World worldInstance, MultiServerEngine server) {
+    public static void handleCommands(Scanner scanner, World worldInstance, MultiServerEngine server,MultiServers servers) throws SQLException {
         while (true) {
             System.out.print("Server Command> ");
 
@@ -36,6 +38,9 @@ public class ServerCommandHandler {
                     break;
                 case "robots":
                     RobotsCommand.getInstance().printRobots(worldInstance);
+                    break;
+                case "save":
+                    SaveCommand.getInstance().save(servers);
                     break;
                 default:
                     System.out.println("Unknown command: " + command);
