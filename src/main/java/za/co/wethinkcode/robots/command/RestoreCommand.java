@@ -12,7 +12,7 @@ import java.sql.SQLException;
 public class RestoreCommand extends Command{
 
     private static RestoreCommand instance;
-    private int worldId;
+    private String worldName;
     public RestoreCommand(){
         super("restore");
     }
@@ -22,8 +22,8 @@ public class RestoreCommand extends Command{
         }
         return instance;
     }
-    public void setWorldId(int id) {
-        this.worldId = id;
+    public void setWorldName(String name) {
+        this.worldName= name;
     }
     @Override
     public JsonObject execute(World world) {
@@ -38,8 +38,8 @@ public class RestoreCommand extends Command{
         }
 
         try {
-            int id = Integer.parseInt(parts[1]);
-            setWorldId(id);
+            String name= parts[1];
+            setWorldName(name);
             this.restore();  // Call restore logic
         } catch (NumberFormatException | SQLException e) {
             System.out.println("Invalid world ID format.");
@@ -48,13 +48,13 @@ public class RestoreCommand extends Command{
     public void restore() throws SQLException {
         // write code that will take go into the database retrieve the name of the world and start the server
         System.out.println("Restoring ....");
-        if (worldId <= 0) {
-            System.out.println("Invalid or missing world ID.");
-            return;
-        }
+//        if (worldId <= 0) {
+//            System.out.println("Invalid or missing world ID.");
+//            return;
+//        }
         try (Connection conn = DriverManager.getConnection("jdbc:sqlite:world.db")) {
             SaveDatabase saveDatabase = new SaveDatabase();
-            World restoredWorld = saveDatabase.restoreWorld(conn, worldId);
+            World restoredWorld = saveDatabase.restoreWorld(conn, worldName);
 
             if (restoredWorld != null) {
                 MultiServers.getServer().setWorld(restoredWorld);
@@ -70,6 +70,7 @@ public class RestoreCommand extends Command{
         }
         return;
     }
-    }
+}
+
 
 
