@@ -2,6 +2,7 @@ package za.co.wethinkcode.robots.Database;
 
 
 
+import za.co.wethinkcode.robots.command.SaveCommand;
 import za.co.wethinkcode.robots.maze.Maze;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
 import za.co.wethinkcode.robots.obstacle.ObstacleType;
@@ -19,6 +20,7 @@ public class SaveDatabase
 {
     public static final String DISK_DB_URL_PREFIX = "jdbc:sqlite:world.db";
     public MultiServers server;
+    public SaveCommand save;
 //    public static final String SEPARATOR = "\t";
 
 //    public static void main( String[] args ) {
@@ -30,7 +32,10 @@ public class SaveDatabase
 
     public SaveDatabase() throws SQLException {
         this.dbUrl = DISK_DB_URL_PREFIX;
+//        this.save = save;
+//        this.server = server;
     }
+
 //        processCmdLineArgs( args );
     public void createConnection(){
         try( Connection connection = DriverManager.getConnection( dbUrl )){ // <1>Other ways to get a Connection
@@ -52,12 +57,18 @@ public class SaveDatabase
         restoreWorld(connection,worldID);
     }
 
+    public void saveTheWorldByName(final Connection connection) throws SQLException {
+        int worldID= createData(connection);
+        World world=MultiServers.getServer().getWorld();
+        obstacleData(connection,world,worldID);
+    }
 
     private int createData(final Connection connection)
             throws SQLException {
 
-        try (final PreparedStatement statement = connection.prepareStatement("INSERT INTO world ( size) VALUES (?)")) {
+        try (final PreparedStatement statement = connection.prepareStatement("INSERT INTO world ( size,name) VALUES (?,?)")) {
             statement.setInt(1, this.server.getSize());
+            statement.setString(2, save.getWorldName());
             statement.executeUpdate();
 
             try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -70,6 +81,14 @@ public class SaveDatabase
         }
     }
 
+    public int getData() {
+        try (Connection connection = getConnection()) {
+            return createData(connection);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
     private void obstacleData(final Connection connection, World world, int worldID) throws SQLException {
         String obstacleString = this.server.getObstacle(); // e.g. "1,2;3,4"
 
@@ -142,8 +161,8 @@ public class SaveDatabase
 
             // Now create the World once
             boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-            world = new World(enableGUI, maze.toString());  // Use Maze directly if supported
-            world.setWorldSize(size);           // Optional if not in constructor
+            world = new World(enableGUI, maze.toString());
+            world.setWorldSize(size);
 
         } catch (SQLException e) {
             System.err.println("Error restoring world: " + e.getMessage());
@@ -152,6 +171,31 @@ public class SaveDatabase
 
         return world;
     }
+
+    public boolean ifNameExists(final Connection connection,String worldName) throws SQLException {
+        try(PreparedStatement state= connection.prepareStatement("SELECT COUNT(*) FROM world WHERE name=?  ")){
+            state.setString(1,worldName);
+            ResultSet rs = state.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            System.out.println("Error checking world existence: " + e.getMessage());
+        }
+        return false;
+    }
+
+    public void deleteWorldByName(String worldName) {
+        String sql = "DELETE FROM world WHERE name = ?";
+        try (Connection conn = this.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, worldName);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("Error deleting existing world: " + e.getMessage());
+        }
+    }
+
 
 
 
