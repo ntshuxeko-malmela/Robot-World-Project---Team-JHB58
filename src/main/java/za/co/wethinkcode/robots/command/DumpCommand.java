@@ -2,6 +2,7 @@ package za.co.wethinkcode.robots.command;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
+import za.co.wethinkcode.robots.server.MultiServers;
 import za.co.wethinkcode.robots.world.AsciiWorld;
 import za.co.wethinkcode.robots.world.World;
 
@@ -63,6 +64,7 @@ public class DumpCommand extends Command {
      */
     public void dump(World world) {
         System.out.println("Dumping world...");
+        System.out.println("the size of the world is :" + MultiServers.getWorldInstance().getWorldheight() + ","+MultiServers.getWorldInstance().getWorldwidth());
         StringBuilder names = new StringBuilder("[");
         if (!world.getBots().isEmpty()) {
             names.deleteCharAt(names.length() - 1);
