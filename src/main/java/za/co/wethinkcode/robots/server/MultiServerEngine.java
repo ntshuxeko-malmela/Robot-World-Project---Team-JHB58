@@ -18,7 +18,7 @@ public class MultiServerEngine {
     private final List<PrintStream> clientOutputs = new ArrayList<>();
     private ServerSocket serverSocket;
     private Thread clientAcceptThread;
-    private final World world;
+    private World world;
 
     /**
      * Constructs a MultiServerEngine with the specified world.
@@ -101,6 +101,11 @@ public class MultiServerEngine {
     public World getWorld() {
         return world;
     }
+
+    public void setWorld(World newWorld) {
+        this.world = newWorld;
+    }
+
 
 
 }
