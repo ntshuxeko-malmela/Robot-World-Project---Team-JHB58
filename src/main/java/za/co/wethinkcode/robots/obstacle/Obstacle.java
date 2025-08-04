@@ -37,6 +37,8 @@ public class Obstacle {
 
     }
 
+
+
     /**
      *  Constructor overload 1
      * @param topLeftX the x-coordinate of the top-left corner
