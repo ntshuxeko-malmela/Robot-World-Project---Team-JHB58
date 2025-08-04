@@ -44,7 +44,7 @@ public class ServerCommandHandler {
                     RobotsCommand.getInstance().printRobots(worldInstance);
                     break;
                 case "save":
-                    SaveCommand.getInstance().save(servers);
+                    SaveCommand.getInstance().handleInput(input,servers);
                     break;
                 case "restore":
                     RestoreCommand.getInstance().handleInput(input);
