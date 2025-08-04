@@ -1,6 +1,7 @@
 package za.co.wethinkcode.robots.server;
 
 import za.co.wethinkcode.robots.command.DumpCommand;
+import za.co.wethinkcode.robots.command.RestoreCommand;
 import za.co.wethinkcode.robots.command.RobotsCommand;
 import za.co.wethinkcode.robots.command.SaveCommand;
 import za.co.wethinkcode.robots.world.World;
@@ -14,14 +15,17 @@ public class ServerCommandHandler {
         while (true) {
             System.out.print("Server Command> ");
 
-            String command;
+//            String command;
+            String input;
+//            String[] parts = input.split("\\s+");
             try {
-                command = scanner.nextLine().toLowerCase().trim();
+                input = scanner.nextLine().toLowerCase().trim();
             } catch (Exception e) {
                 System.out.println("Input error, shutting down server: " + e.getMessage());
                 break;
             }
-
+            String[] parts = input.split("\\s+");
+            String command = parts[0].toLowerCase();
             switch (command) {
                 case "quit":
                 case "shutdown":
@@ -42,6 +46,10 @@ public class ServerCommandHandler {
                 case "save":
                     SaveCommand.getInstance().save(servers);
                     break;
+                case "restore":
+                    RestoreCommand.getInstance().handleInput(input);
+                    break;
+
                 default:
                     System.out.println("Unknown command: " + command);
                     break;
