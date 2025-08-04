@@ -29,7 +29,8 @@ public class World {
     private WorldGUI gui;
     private final boolean GUI;
     private int MAX_ROBOTS;
-    public int worldSize;
+    public int worldheight;
+    public int worldwidth;
     private static final Logger LOGGER = Logger.getLogger(World.class.getName());
 
     public WorldGUI getGui() {
@@ -44,12 +45,25 @@ public class World {
         return TOP_LEFT;
     }
 
+    public int getWorldheight(){
+        return worldheight;
+    }
+
+    public int getWorldwidth(){
+        return worldwidth;
+    }
+
+
     public Position getBOTTOM_RIGHT() {
         return BOTTOM_RIGHT;
     }
 
-    public void setWorldSize(int size) {
-        this.worldSize = size;
+    public void setWorldheight(int height) {
+        this.worldheight= height;
+    }
+
+    public void setWorldwidth(int worldwidth) {
+        this.worldwidth = worldwidth;
     }
 
     /**
