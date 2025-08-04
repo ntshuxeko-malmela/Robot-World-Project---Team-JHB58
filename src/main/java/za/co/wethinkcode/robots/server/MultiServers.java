@@ -29,13 +29,19 @@ public class MultiServers implements Runnable {
     public static MultiServerEngine getServer() {
         return server;
     }
+    private static World worldInstance;
+
 
 
     @CommandLine.Option(names = {"-p", "--port"}, description = "port number to connect to", required = false, defaultValue = "5000")
     private int port;
 
-    @CommandLine.Option(names = {"-s", "--size"}, description = "world size", required = false, defaultValue = "-1")
-    private int size;
+    @CommandLine.Option(names = {"-hei", "--height"}, description = "world size", required = false, defaultValue = "-1")
+    private int height;
+
+    @CommandLine.Option(names = {"-w", "--width"}, description = "world size", required = false, defaultValue = "-1")
+    private int width;
+
 
     @CommandLine.Option(names = {"-o", "--obstacle"}, description = "position of obstacle in the world or none", defaultValue = "none")
     private String obstacle;
@@ -44,8 +50,12 @@ public class MultiServers implements Runnable {
         return port;
     }
 
-    public  int getSize() {
-        return size;
+    public int getHeight() {
+        return height;
+    }
+
+    public int getWidth() {
+        return width;
     }
 
     public String getObstacle() {
@@ -63,7 +73,7 @@ public class MultiServers implements Runnable {
 
         Maze maze = new Maze(" ");
 
-        World worldInstance = WorldInstanceHelper. createInstance(this, maze, type);
+        worldInstance = WorldInstanceHelper. createInstance(this, maze, type);
         server = new MultiServerEngine(worldInstance);
 
         if (!ServerStartupHelper.startServer(server, port)) {
@@ -105,6 +115,14 @@ public class MultiServers implements Runnable {
     public static void main(String[] args) {
         int exitCode = (new CommandLine(new MultiServers())).execute(args);
         System.exit(exitCode);
+    }
+
+    public static void setWorldInstance(World worldInstance) {
+        MultiServers.worldInstance = worldInstance;
+    }
+
+    public static World getWorldInstance(){
+        return worldInstance;
     }
 }
 
