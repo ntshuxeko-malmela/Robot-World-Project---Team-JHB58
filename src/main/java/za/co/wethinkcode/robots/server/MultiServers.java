@@ -63,7 +63,7 @@ public class MultiServers implements Runnable {
 
         Maze maze = new Maze(" ");
 
-        World worldInstance = WorldInstanceHelper.createInstance(this, maze, type);
+        World worldInstance = WorldInstanceHelper. createInstance(this, maze, type);
         server = new MultiServerEngine(worldInstance);
 
         if (!ServerStartupHelper.startServer(server, port)) {
