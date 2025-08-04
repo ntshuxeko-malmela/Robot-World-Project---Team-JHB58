@@ -26,7 +26,7 @@ public class SaveCommand extends Command{
     }
 
     public void save(MultiServers server) throws SQLException {
-        System.out.println("Saving world");
+        System.out.println("Saving world...");
         try {
             SaveDatabase saveDatabase = new SaveDatabase();
             saveDatabase.server = server;
