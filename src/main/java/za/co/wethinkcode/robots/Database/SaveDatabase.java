@@ -7,6 +7,7 @@ import za.co.wethinkcode.robots.maze.Maze;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
 import za.co.wethinkcode.robots.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.server.MultiServers;
+import za.co.wethinkcode.robots.server.WorldInstanceHelper;
 import za.co.wethinkcode.robots.world.World;
 
 import java.sql.*;
@@ -16,8 +17,7 @@ import java.util.List;
 /**
  * RecipeDbDemo shows how to read/write/update/delete data using the example Brewery Database.
  */
-public class SaveDatabase
-{
+public class SaveDatabase {
     public static final String DISK_DB_URL_PREFIX = "jdbc:sqlite:world.db";
     public MultiServers server;
     public SaveCommand save;
@@ -27,7 +27,7 @@ public class SaveDatabase
 //        final SaveDatabase app = new SaveDatabase( args );
 //    }
 
-   private String dbUrl;
+    private String dbUrl;
 //    public String getDbUrl(){return dbUrl;}
 
     public SaveDatabase() throws SQLException {
@@ -36,12 +36,12 @@ public class SaveDatabase
 //        this.server = server;
     }
 
-//        processCmdLineArgs( args );
-    public void createConnection(){
-        try( Connection connection = DriverManager.getConnection( dbUrl )){ // <1>Other ways to get a Connection
-            useTheDb( connection );
-        }catch( SQLException e ){
-            throw new RuntimeException( e );
+    //        processCmdLineArgs( args );
+    public void createConnection() {
+        try (Connection connection = DriverManager.getConnection(dbUrl)) { // <1>Other ways to get a Connection
+            useTheDb(connection);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -54,21 +54,22 @@ public class SaveDatabase
         int worldID = createData(connection);
         World world = MultiServers.getServer().getWorld();
         obstacleData(connection, world, worldID);
-        restoreWorld(connection,worldID);
+        restoreWorld(connection, save.getWorldName());
     }
 
     public void saveTheWorldByName(final Connection connection) throws SQLException {
-        int worldID= createData(connection);
-        World world=MultiServers.getServer().getWorld();
-        obstacleData(connection,world,worldID);
+        int worldID = createData(connection);
+        World world = MultiServers.getServer().getWorld();
+        obstacleData(connection, world, worldID);
     }
 
     private int createData(final Connection connection)
             throws SQLException {
 
-        try (final PreparedStatement statement = connection.prepareStatement("INSERT INTO world ( size,name) VALUES (?,?)")) {
-            statement.setInt(1, this.server.getSize());
-            statement.setString(2, save.getWorldName());
+        try (final PreparedStatement statement = connection.prepareStatement("INSERT INTO world ( height,width,name) VALUES (?,?,?)")) {
+            statement.setInt(1, this.server.getHeight());
+            statement.setInt(2,this.server.getWidth());
+            statement.setString(3, save.getWorldName());
             statement.executeUpdate();
 
             try (ResultSet keys = statement.getGeneratedKeys()) {
@@ -89,6 +90,7 @@ public class SaveDatabase
         }
         return 0;
     }
+
     private void obstacleData(final Connection connection, World world, int worldID) throws SQLException {
         String obstacleString = this.server.getObstacle(); // e.g. "1,2;3,4"
 
@@ -113,13 +115,12 @@ public class SaveDatabase
         }
     }
 
-    public  World restoreWorld(final Connection conn, int worldId) throws SQLException {
-        World world = null;
+    public World restoreWorld(final Connection conn, String name) throws SQLException {
 
         try {
             // Get world size
-            PreparedStatement worldStmt = conn.prepareStatement("SELECT size FROM world WHERE id=?");
-            worldStmt.setInt(1, worldId);
+            PreparedStatement worldStmt = conn.prepareStatement("SELECT height ,width FROM world WHERE name=?");
+            worldStmt.setString(1, name);
             ResultSet result = worldStmt.executeQuery();
 
             if (!result.next()) {
@@ -127,7 +128,9 @@ public class SaveDatabase
                 return null;
             }
 
-            int size = result.getInt("size");
+            int height= result.getInt("height");
+            int width= result.getInt("width");
+            System.out.println("New world size should be: "+height + ","+ width);
             result.close();
             worldStmt.close();
 
@@ -136,8 +139,8 @@ public class SaveDatabase
             ObstacleType type = ObstacleType.MOUNTAIN;
 
             // Get obstacles
-            PreparedStatement stment = conn.prepareStatement("SELECT position FROM obstacles WHERE worldID=?");
-            stment.setInt(1, worldId);
+            PreparedStatement stment = conn.prepareStatement("SELECT position FROM obstacles WHERE name=?");
+            stment.setString(1, name);
             ResultSet output = stment.executeQuery();
 
             while (output.next()) {
@@ -161,20 +164,30 @@ public class SaveDatabase
 
             // Now create the World once
             boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-            world = new World(enableGUI, maze.toString());
-            world.setWorldSize(size);
+            World restoredWorld = new World(enableGUI, maze.toString());
+            MultiServers.getWorldInstance().setWorldwidth(width);
+            MultiServers.getWorldInstance().setWorldheight(height);
 
+
+            World world = MultiServers.getWorldInstance();
+            if (world != null && world.getGUI() != null) {
+                world.getGUI().close();
+            }
+
+            MultiServers.setWorldInstance(restoredWorld);
+//            System.out.println("The old world size was: "+MultiServers.getWorldInstance().getWorldheight()+","+MultiServers.getWorldInstance().getWorldwidth());
+
+            System.out.println("The new world size is: "+MultiServers.getWorldInstance().getWorldheight()+" ," +MultiServers.getWorldInstance().getWorldwidth());
+            return restoredWorld;
         } catch (SQLException e) {
             System.err.println("Error restoring world: " + e.getMessage());
             return null;
         }
-
-        return world;
     }
 
-    public boolean ifNameExists(final Connection connection,String worldName) throws SQLException {
-        try(PreparedStatement state= connection.prepareStatement("SELECT COUNT(*) FROM world WHERE name=?  ")){
-            state.setString(1,worldName);
+    public boolean ifNameExists(final Connection connection, String worldName) throws SQLException {
+        try (PreparedStatement state = connection.prepareStatement("SELECT COUNT(*) FROM world WHERE name=?  ")) {
+            state.setString(1, worldName);
             ResultSet rs = state.executeQuery();
             if (rs.next()) {
                 return rs.getInt(1) > 0;
@@ -195,101 +208,7 @@ public class SaveDatabase
             System.out.println("Error deleting existing world: " + e.getMessage());
         }
     }
-
-
-
-
-
-
-
-//    private void updateData( final Connection connection , MultiServers server)
-//            throws SQLException
-//    {
-//        try( final PreparedStatement stmt = connection.prepareStatement("UPDATE world SET size=? WHERE id= ?")){
-//            stmt.setInt(1,server.getSize());
-//            stmt.setInt();
-//            boolean gotAResultSet = stmt.execute( // return value should be `false` as before
-//                    "UPDATE products SET name = \"Sourflat IPA\" WHERE name = \"Lemondrop IPA\""
-//            );
-//            if( gotAResultSet ){
-//                throw new RuntimeException( "Unexpectedly got a SQL resultset." );
-//            }else{
-//                final int updateCount = stmt.getUpdateCount();
-//                if( updateCount == 1 ){
-//                    System.out.println( "1 row UPDATED in products" );
-//                }else{
-//                    throw new RuntimeException( "Expected 1 row to be updated, but got " + updateCount );
-//                }
-//            }
-//        }
-//    }
-//
-//    private void deleteData( final Connection connection )
-//            throws SQLException
-//    {
-//        try( final Statement stmt = connection.createStatement() ){
-//            boolean gotAResultSet = stmt.execute( // return value should be `false` as before
-//                    "DELETE FROM products WHERE id = 2"
-//            );
-//            if( gotAResultSet ){
-//                throw new RuntimeException( "Unexpectedly got a SQL resultset." );
-//            }else{
-//                final int updateCount = stmt.getUpdateCount();
-//                if( updateCount == 1 ){
-//                    System.out.println( "1 row DELETED from products" );
-//                }else{
-//                    throw new RuntimeException( "Expected 1 row to be deleted, but got " + updateCount );
-//                }
-//            }
-//        }
-//    }
-
-//    private void readData( final Connection connection )
-//            throws SQLException
-//    {
-//        try( final PreparedStatement stmt = connection.createStatement() ){
-//            boolean gotAResultSet = stmt.execute(
-//                    "SELECT p.name productname, i.type, i.name ingredname, r.qty, r.units "
-//                            + "FROM products p, recipe_quantities r, ingredients i "
-//                            + "WHERE "
-//                            + "        productname = 'Buffalo Bay Blonde'"
-//                            + "    AND p.id = r.product_id "
-//                            + "    AND r.ingredient_id = i.id"
-//            );
-//            if( ! gotAResultSet ){
-//                throw new RuntimeException( "Expected a SQL resultset, but we got an update count instead!" );
-//            }
-//            try( ResultSet results = stmt.getResultSet() ){
-//                int rowNo = 1;
-//                while( results.next() ){
-//                    final String productName = results.getString( "productname" );
-//                    final String ingredType = results.getString( "type" );
-//                    final String ingredName = results.getString( "ingredname" );
-//                    final int qty = results.getInt( "qty" );
-//                    final String units = results.getString( "units" );
-//
-//                    final StringBuilder b = new StringBuilder( "Row " ).append( rowNo ).append( SEPARATOR )
-//                            .append( productName ).append( SEPARATOR )
-//                            .append( ingredType ).append( SEPARATOR )
-//                            .append( ingredName ).append( SEPARATOR )
-//                            .append( qty ).append( SEPARATOR )
-//                            .append( units );
-//                    System.out.println( b.toString() );
-//                }
-//            }
-//        }
-//    }
-
-//    private void processCmdLineArgs( String[] args ){
-//        if( args.length == 2 && args[ 0 ].equals( "-f" )){
-//            final File dbFile = new File( args[ 1 ] );
-//            if( dbFile.exists() ){
-//                dbUrl = DISK_DB_URL_PREFIX + args[ 1 ];
-//            }else{
-//                throw new IllegalArgumentException( "Database file " + dbFile.getName() + " not found." );
-//            }
-//        }else{
-//            throw new RuntimeException( "Expected arguments '-f filenanme' but didn't find it." );
-//        }
-//    }
 }
+
+
+
