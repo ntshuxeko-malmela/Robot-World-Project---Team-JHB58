@@ -7,9 +7,9 @@ public class ConfigOverrideHelper {
     public static void OverRideConfigProperties(MultiServers command) {
         Config.PORT = command.getPort();
 
-        if (command.getSize() > 0) {
-            Config.HEIGHT = command.getSize();
-            Config.WIDTH = command.getSize();
+        if (command.getHeight() > 0 && command.getWidth() > 0) {
+            Config.HEIGHT = command.getHeight();
+            Config.WIDTH = command.getWidth();
             Config.OBSTACLE_MODE = "none";
         }
 
