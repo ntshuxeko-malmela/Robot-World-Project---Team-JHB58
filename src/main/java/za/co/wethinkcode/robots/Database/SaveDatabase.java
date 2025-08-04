@@ -2,11 +2,15 @@ package za.co.wethinkcode.robots.Database;
 
 
 
+import za.co.wethinkcode.robots.maze.Maze;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
+import za.co.wethinkcode.robots.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.server.MultiServers;
 import za.co.wethinkcode.robots.world.World;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * RecipeDbDemo shows how to read/write/update/delete data using the example Brewery Database.
@@ -42,14 +46,10 @@ public class SaveDatabase
 
 
     public void useTheDb(final Connection connection) throws SQLException {
-        // Step 1: Save the world, get its auto-generated ID
         int worldID = createData(connection);
-
-        // Step 2: Get the world object that contains obstacles
         World world = MultiServers.getServer().getWorld();
-
-        // Step 3: Save all obstacles related to that world, linked with worldID
         obstacleData(connection, world, worldID);
+        restoreWorld(connection,worldID);
     }
 
 
@@ -93,6 +93,67 @@ public class SaveDatabase
             }
         }
     }
+
+    public  World restoreWorld(final Connection conn, int worldId) throws SQLException {
+        World world = null;
+
+        try {
+            // Get world size
+            PreparedStatement worldStmt = conn.prepareStatement("SELECT size FROM world WHERE id=?");
+            worldStmt.setInt(1, worldId);
+            ResultSet result = worldStmt.executeQuery();
+
+            if (!result.next()) {
+                System.out.println("World not found.");
+                return null;
+            }
+
+            int size = result.getInt("size");
+            result.close();
+            worldStmt.close();
+
+            // Prepare maze
+            Maze maze = new Maze(" "); // avoid random generation
+            ObstacleType type = ObstacleType.MOUNTAIN;
+
+            // Get obstacles
+            PreparedStatement stment = conn.prepareStatement("SELECT position FROM obstacles WHERE worldID=?");
+            stment.setInt(1, worldId);
+            ResultSet output = stment.executeQuery();
+
+            while (output.next()) {
+                String position = output.getString("position");  // e.g. "1,2;3,4"
+                String[] parts = position.split(";");
+                if (parts.length != 2) continue;
+
+                String[] firstCoords = parts[0].split(",");
+                String[] secondCoords = parts[1].split(",");
+
+                int firstX = Integer.parseInt(firstCoords[0].trim());
+                int firstY = Integer.parseInt(firstCoords[1].trim());
+                int secX = Integer.parseInt(secondCoords[0].trim());
+                int secY = Integer.parseInt(secondCoords[1].trim());
+
+                maze.getObstacleList().add(new Obstacle(firstX, firstY, secX, secY, type));
+            }
+
+            output.close();
+            stment.close();
+
+            // Now create the World once
+            boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+            world = new World(enableGUI, maze.toString());  // Use Maze directly if supported
+            world.setWorldSize(size);           // Optional if not in constructor
+
+        } catch (SQLException e) {
+            System.err.println("Error restoring world: " + e.getMessage());
+            return null;
+        }
+
+        return world;
+    }
+
+
 
 
 
