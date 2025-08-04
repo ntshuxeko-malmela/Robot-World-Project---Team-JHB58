@@ -15,6 +15,7 @@ public class WorldInstanceHelper {
                            !Boolean.parseBoolean(System.getProperty("test.mode", "false"));
         World world = new World(enableGUI, mazeConfig);
 
+
         if (!command.getObstacle().equalsIgnoreCase("none")) {
             try {
                 String[] coordinates = command.getObstacle().split(",");
