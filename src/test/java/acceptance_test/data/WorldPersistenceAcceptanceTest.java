@@ -1,6 +1,7 @@
 package acceptance_test.data;
 
 import org.junit.jupiter.api.*;
+import za.co.wethinkcode.robots.OperationalStatus;
 import za.co.wethinkcode.robots.Position;
 import za.co.wethinkcode.robots.data.WorldDatabaseManager;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
@@ -78,6 +79,23 @@ public class WorldPersistenceAcceptanceTest {
         ResultSet obsRs = dbManager.connection.prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery();
         assertTrue(obsRs.next());
         assertEquals("LAKE", obsRs.getString("type"));
+    }
+
+    @Test
+    @DisplayName("AT-DB-04: Save DEAD robot")
+    void testSaveDeadRobot() throws Exception {
+        world = new World(false, "none");
+
+        Robot r1 = new Robot("RIPBOT", "sniper");
+        r1.setPosition(new Position(5, 5));
+        r1.setStatus(OperationalStatus.DEAD);
+        world.addRobot(r1);
+
+        int worldId = dbManager.saveWorld(world, "DeadWorld");
+
+        ResultSet robotRs = dbManager.connection.prepareStatement("SELECT status FROM robots WHERE world_id = " + worldId).executeQuery();
+        assertTrue(robotRs.next());
+        assertEquals("DEAD", robotRs.getString("status"));
     }
 
     @AfterEach
