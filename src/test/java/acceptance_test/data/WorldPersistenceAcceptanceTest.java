@@ -39,7 +39,14 @@ public class WorldPersistenceAcceptanceTest {
 
     @Test
     @DisplayName("AT-DB-02: Save 1 robot and 1 obstacle")
-    void testSaveWorld() throws Exception {
+    void testSaveOneRobotOneObstacle() throws Exception {
+        world = new World(false, "none");
+
+        Robot r1 = new Robot("HAL", "soldier");
+        r1.setPosition(new Position(0, 0));
+        world.addRobot(r1);
+
+        world.getObstacles().add(new Obstacle(1, 1, 1, 1, ObstacleType.MOUNTAIN));
         int worldId = dbManager.saveWorld(world, "TestWorld");
 
         ResultSet robotRs = dbManager.connection.prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
