@@ -30,6 +30,21 @@ public class WorldPersistenceAcceptanceTest {
     }
 
     @Test
+    @DisplayName("AT-DB-01: Save empty world")
+    void testSaveEmptyWorld() throws Exception {
+        world = new World(false, "none");
+        int worldId = dbManager.saveWorld(world, "EmptyWorld");
+
+        ResultSet robotRs = dbManager.connection.prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
+        assertTrue(robotRs.next());
+        assertEquals(0, robotRs.getInt(1), "No robots should be saved");
+
+        ResultSet obsRs = dbManager.connection.prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery();
+        assertTrue(obsRs.next());
+        assertEquals(0, obsRs.getInt(1), "No obstacles should be saved");
+    }
+
+    @Test
     @DisplayName("AT-DB-02: Save 1 robot and 1 obstacle")
     void testSaveWorld() throws Exception {
         int worldId = dbManager.saveWorld(world, "TestWorld");
