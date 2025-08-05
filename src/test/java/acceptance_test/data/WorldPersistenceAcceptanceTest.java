@@ -20,13 +20,6 @@ public class WorldPersistenceAcceptanceTest {
     @BeforeEach
     void setUp() throws Exception {
         dbManager = new WorldDatabaseManager(DB_FILE);
-        world = new World(false, "none");
-
-        Robot r1 = new Robot("HAL", "soldier");
-        r1.setPosition(new Position(0, 0));
-        world.addRobot(r1);
-
-        world.getObstacles().add(new Obstacle(1, 1, 1, 1, ObstacleType.MOUNTAIN));
     }
 
     @Test
@@ -60,6 +53,9 @@ public class WorldPersistenceAcceptanceTest {
 
     @AfterEach
     void tearDown() throws Exception {
+        dbManager.connection.createStatement().executeUpdate("DELETE FROM robots");
+        dbManager.connection.createStatement().executeUpdate("DELETE FROM obstacles");
+        dbManager.connection.createStatement().executeUpdate("DELETE FROM worlds");
         dbManager.close();
     }
 }
