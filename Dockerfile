@@ -28,7 +28,7 @@ RUN git init && \
 # User is already switched above
 
 # Expose the port (5000 based on test commands)
-EXPOSE 5050
+EXPOSE 5000
 
 # Run the application with working directory explicitly set
-ENTRYPOINT ["sh", "-c", "cd /app && java -Duser.dir=/app -jar app.jar -p 5050"]
+ENTRYPOINT ["sh", "-c", "cd /app && java -Duser.dir=/app -jar app.jar -p 5000"]

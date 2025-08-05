@@ -201,9 +201,9 @@ docker-build:
 	@echo "Docker image built: robot-worlds-server:$(current_version)"
 
 docker-run:
-	@echo "Running Docker container on port 5050..."
-	@docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:latest
-	@echo "Container started. Server available at http://localhost:5050"
+	@echo "Running Docker container on port 5000..."
+	@docker run -d --name robot-worlds-server -p 5000:5000 robot-worlds-server:latest
+	@echo "Container started. Server available at http://localhost:5000"
 	@echo "To stop: make docker-stop"
 
 docker-stop:
@@ -214,7 +214,7 @@ docker-stop:
 docker-test-only:
 	@echo "Testing Docker container with acceptance tests (using existing image)..."
 	@echo "Starting Docker container on port 5000..."
-	@docker run -d --name robot-worlds-test -p 5000:5050 robot-worlds-server:$(current_version)
+	@docker run -d --name robot-worlds-test -p 5000:5000 robot-worlds-server:$(current_version)
 	@sleep 5
 	@echo "Running acceptance tests against Docker container..."
 	@echo "Running iteration 1 tests..."

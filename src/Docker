@@ -40,7 +40,7 @@ build.bat docker-run
 make docker-run
 ```
 
-The server will be available at `http://localhost:5050`
+The server will be available at `http://localhost:5000`
 
 ### 3. Stop the Container
 
@@ -62,10 +62,10 @@ docker build -t robot-worlds-server:2.0.0 .
 ### Run Container
 ```bash
 # Run in background
-docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:2.0.0
+docker run -d --name robot-worlds-server -p 5000:5000 robot-worlds-server:2.0.0
 
 # Run interactively (see logs)
-docker run --name robot-worlds-server -p 5050:5050 robot-worlds-server:2.0.0
+docker run --name robot-worlds-server -p 5000:5000 robot-worlds-server:2.0.0
 ```
 
 ### View Logs
@@ -110,7 +110,7 @@ docker login registry.gitlab.wethinkco.de
 docker pull registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
 
 # Run the pulled image
-docker run -d --name robot-worlds-server -p 5050:5050 registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+docker run -d --name robot-worlds-server -p 5000:5000 registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
 ```
 
 ### Publishing to Registry
@@ -130,14 +130,14 @@ make docker-publish
 
 ### Port Configuration
 
-The Docker container runs on port 5050 by default. You can map it to different host ports:
+The Docker container runs on port 5000 by default. You can map it to different host ports:
 
 ```bash
 # Run on host port 8080
-docker run -d --name robot-worlds-server -p 8080:5050 robot-worlds-server:2.0.0
+docker run -d --name robot-worlds-server -p 8080:5000 robot-worlds-server:2.0.0
 
 # Run on host port 3000
-docker run -d --name robot-worlds-server -p 3000:5050 robot-worlds-server:2.0.0
+docker run -d --name robot-worlds-server -p 3000:5000 robot-worlds-server:2.0.0
 ```
 
 ### Custom Server Arguments
@@ -146,10 +146,10 @@ You can pass custom arguments to the server:
 
 ```bash
 # Custom world size
-docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:2.0.0 java -jar app.jar -p 5050 -s 5
+docker run -d --name robot-worlds-server -p 5000:5000 robot-worlds-server:2.0.0 java -jar app.jar -p 5000 -s 5
 
 # With obstacles
-docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:2.0.0 java -jar app.jar -p 5050 -s 3 -o 1,1
+docker run -d --name robot-worlds-server -p 5000:5000 robot-worlds-server:2.0.0 java -jar app.jar -p 5000 -s 3 -o 1,1
 ```
 
 ## Troubleshooting
@@ -160,8 +160,8 @@ docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:2.0.0 
 docker logs robot-worlds-server
 
 # Check if port is already in use
-netstat -an | grep 5050  # Unix/Linux/Mac
-netstat -an | findstr 5050  # Windows
+netstat -an | grep 5000  # Unix/Linux/Mac
+netstat -an | findstr 5000  # Windows
 ```
 
 ### Build Issues
@@ -193,11 +193,11 @@ Each team member should be able to run the Docker image. Here's the setup proces
 4. **Pull and run the image**:
    ```bash
    docker pull registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
-   docker run -d --name robot-worlds-server -p 5050:5050 registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
+   docker run -d --name robot-worlds-server -p 5000:5000 registry.gitlab.wethinkco.de/jaarnoljhb024/brownfields_robot_worlds_3:latest
    ```
 5. **Test the server**:
    ```bash
-   curl http://localhost:5050  # or open in browser
+   curl http://localhost:5000  # or open in browser
    ```
 
 ## CI/CD Integration

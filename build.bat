@@ -215,9 +215,9 @@ goto :eof
 
 REM Docker Run
 :docker_run
-echo Running Docker container on port 5050...
-docker run -d --name robot-worlds-server -p 5050:5050 robot-worlds-server:latest
-echo Container started. Server available at http://localhost:5050
+echo Running Docker container on port 5000...
+docker run -d --name robot-worlds-server -p 5000:5000 robot-worlds-server:latest
+echo Container started. Server available at http://localhost:5000
 echo To stop: build.bat docker-stop
 goto :eof
 
@@ -232,9 +232,9 @@ REM Docker Test
 :docker_test
 echo Testing Docker container with unit tests...
 call build.bat docker_build
-docker run -d --name robot-worlds-test -p 5051:5050 robot-worlds-server:%CURRENT_VERSION%
+docker run -d --name robot-worlds-test -p 5000:5000 robot-worlds-server:%CURRENT_VERSION%
 timeout /t 5 /nobreak >nul
-echo Running unit tests against Docker container on port 5051...
+echo Running unit tests against Docker container on port 5000...
 call mvn test -Dtest=za.co.wethinkcode.robots.**
 echo Stopping test container...
 docker stop robot-worlds-test 2>nul
