@@ -29,7 +29,7 @@ public class WorldDatabaseManager {
         stmt.execute("""
             CREATE TABLE IF NOT EXISTS robots (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT,
+                name TEXT UNIQUE,
                 type TEXT,
                 x INTEGER,
                 y INTEGER,
