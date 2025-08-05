@@ -118,6 +118,31 @@ public class WorldPersistenceAcceptanceTest {
         }, "Should throw exception due to duplicate robot name");
     }
 
+    @Test
+    @DisplayName("AT-DB-06: Save multiple robots and obstacles")
+    void testSaveMultipleRobotsAndObstacles() throws Exception {
+        world = new World(false, "none");
+
+        for (int i = 0; i < 3; i++) {
+            Robot r = new Robot("Bot" + i, "sniper");
+            r.setPosition(new Position(i, i));
+            world.addRobot(r);
+        }
+
+        world.getObstacles().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
+        world.getObstacles().add(new Obstacle(2, 2, 2, 2, ObstacleType.LAKE));
+
+        int worldId = dbManager.saveWorld(world, "BulkWorld");
+
+        ResultSet robotRs = dbManager.connection.prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
+        assertTrue(robotRs.next());
+        assertEquals(3, robotRs.getInt(1), "Three robots should be saved");
+
+        ResultSet obsRs = dbManager.connection.prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery();
+        assertTrue(obsRs.next());
+        assertEquals(2, obsRs.getInt(1), "Two obstacles should be saved");
+    }
+
     @AfterEach
     void tearDown() throws Exception {
         dbManager.connection.createStatement().executeUpdate("DELETE FROM robots");
