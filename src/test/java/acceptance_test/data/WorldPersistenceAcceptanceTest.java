@@ -20,7 +20,7 @@ public class WorldPersistenceAcceptanceTest {
     @BeforeEach
     void setUp() throws Exception {
         dbManager = new WorldDatabaseManager(DB_FILE);
-        world = new World(false);
+        world = new World(false, "none");
 
         Robot r1 = new Robot("HAL", "soldier");
         r1.setPosition(new Position(0, 0));
@@ -30,7 +30,7 @@ public class WorldPersistenceAcceptanceTest {
     }
 
     @Test
-    @DisplayName("AT-PERSIST-01: Save 1 robot and 1 obstacle")
+    @DisplayName("AT-DB-02: Save 1 robot and 1 obstacle")
     void testSaveWorld() throws Exception {
         int worldId = dbManager.saveWorld(world, "TestWorld");
 
