@@ -16,6 +16,9 @@ public class CommandParser {
     private static final String COMMAND_RELOAD = "reload";
     private static final String COMMAND_REPAIR = "repair";
     private static final String COMMAND_HELP = "help";
+    private static final String COMMAND_SAVE = "save";
+    private static final String COMMAND_RESTORE = "restore";
+
 
     private static final String ROBOT_SNIPER = "sniper";
     private static final String ROBOT_SOLDIER = "soldier";
@@ -49,7 +52,7 @@ public class CommandParser {
 
     private static boolean isSimpleCommand(String command){
         return switch (command) {
-            case COMMAND_STATE, COMMAND_LOOK, COMMAND_FIRE, COMMAND_RELOAD, COMMAND_REPAIR, COMMAND_HELP -> true;
+            case COMMAND_STATE, COMMAND_LOOK, COMMAND_FIRE, COMMAND_RELOAD, COMMAND_REPAIR, COMMAND_HELP , COMMAND_SAVE,COMMAND_RESTORE-> true;
             default -> false;
         };
     }

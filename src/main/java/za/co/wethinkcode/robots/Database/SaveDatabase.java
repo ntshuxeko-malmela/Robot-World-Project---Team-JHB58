@@ -21,29 +21,13 @@ public class SaveDatabase {
     public static final String DISK_DB_URL_PREFIX = "jdbc:sqlite:world.db";
     public MultiServers server;
     public SaveCommand save;
-//    public static final String SEPARATOR = "\t";
-
-//    public static void main( String[] args ) {
-//        final SaveDatabase app = new SaveDatabase( args );
-//    }
-
     private String dbUrl;
-//    public String getDbUrl(){return dbUrl;}
+
 
     public SaveDatabase() throws SQLException {
         this.dbUrl = DISK_DB_URL_PREFIX;
-//        this.save = save;
-//        this.server = server;
     }
 
-    //        processCmdLineArgs( args );
-    public void createConnection() {
-        try (Connection connection = DriverManager.getConnection(dbUrl)) { // <1>Other ways to get a Connection
-            useTheDb(connection);
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
 
     public Connection getConnection() throws SQLException {
         return DriverManager.getConnection(dbUrl);
@@ -63,7 +47,7 @@ public class SaveDatabase {
         obstacleData(connection, world, worldID);
     }
 
-    private int createData(final Connection connection)
+    public int createData(final Connection connection)
             throws SQLException {
 
         try (final PreparedStatement statement = connection.prepareStatement("INSERT INTO world ( height,width,name) VALUES (?,?,?)")) {
@@ -91,7 +75,7 @@ public class SaveDatabase {
         return 0;
     }
 
-    private void obstacleData(final Connection connection, World world, int worldID) throws SQLException {
+    public void obstacleData(final Connection connection, World world, int worldID) throws SQLException {
         String obstacleString = this.server.getObstacle(); // e.g. "1,2;3,4"
 
         if (obstacleString.equalsIgnoreCase("none")) {
@@ -165,17 +149,11 @@ public class SaveDatabase {
             // Now create the World once
             boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
             World restoredWorld = new World(enableGUI, maze.toString());
-            MultiServers.getWorldInstance().setWorldwidth(width);
-            MultiServers.getWorldInstance().setWorldheight(height);
+            restoredWorld.setWorldwidth(width);
+            restoredWorld.setWorldheight(height);
 
-
-            World world = MultiServers.getWorldInstance();
-            if (world != null && world.getGui() != null) {
-                world.getGui().close();
-            }
 
             MultiServers.setWorldInstance(restoredWorld);
-//            System.out.println("The old world size was: "+MultiServers.getWorldInstance().getWorldheight()+","+MultiServers.getWorldInstance().getWorldwidth());
 
             System.out.println("The new world size is: "+MultiServers.getWorldInstance().getWorldheight()+" ," +MultiServers.getWorldInstance().getWorldwidth());
             return restoredWorld;
