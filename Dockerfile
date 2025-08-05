@@ -13,9 +13,6 @@ RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
 # Copy the built JAR (based on Makefile release output)
 COPY target/robot-world-*-jar-with-dependencies.jar app.jar
 
-## Copy the config file to the expected location
-#COPY src/main/java/za/co/wethinkcode/robots/config/config.properties src/main/java/za/co/wethinkcode/robots/config/config.properties
-
 # Change ownership first
 RUN chown -R robotworld:robotworld /app
 

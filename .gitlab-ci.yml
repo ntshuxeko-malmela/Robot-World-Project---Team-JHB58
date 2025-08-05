@@ -84,6 +84,7 @@ release:
     - unit_tests
     - acceptance_tests_ref
     - acceptance_tests_main
+    - docker-build
 
 docker-build:
   stage: docker-build
@@ -133,4 +134,4 @@ docker-publish:
   script:
     - make docker-publish
   dependencies:
-    - release
+    - package

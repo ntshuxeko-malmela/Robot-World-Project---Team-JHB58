@@ -104,13 +104,7 @@ public class MultiServers implements Runnable {
 
 
     static {
-        try {
-            if (!"true".equals(System.getProperty("flow.disable"))) {
-                new Recorder().logRun();
-            }
-        } catch (Exception e) {
-            System.err.println("Flow library initialization skipped: " + e.getMessage());
-        }
+        new Recorder().logRun();
     }
 
     public static void printServerPrompt() {
