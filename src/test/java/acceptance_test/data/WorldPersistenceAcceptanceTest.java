@@ -98,6 +98,26 @@ public class WorldPersistenceAcceptanceTest {
         assertEquals("DEAD", robotRs.getString("status"));
     }
 
+    @Test
+    @DisplayName("AT-DB-05: Duplicate robot name should not be allowed")
+    void testDuplicateRobotNameFails() throws Exception {
+        world = new World(false, "none");
+
+        Robot r1 = new Robot("X", "soldier");
+        r1.setPosition(new Position(0, 0));
+        world.addRobot(r1);
+
+        dbManager.saveWorld(world, "First");
+
+        Robot r2 = new Robot("X", "sniper");
+        r2.setPosition(new Position(1, 1));
+        world.addRobot(r2);
+
+        assertThrows(SQLException.class, () -> {
+            dbManager.saveWorld(world, "Second");
+        }, "Should throw exception due to duplicate robot name");
+    }
+
     @AfterEach
     void tearDown() throws Exception {
         dbManager.connection.createStatement().executeUpdate("DELETE FROM robots");
