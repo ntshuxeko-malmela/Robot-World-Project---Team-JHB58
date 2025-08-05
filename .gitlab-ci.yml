@@ -87,20 +87,28 @@ release:
     - acceptance_tests_main
     - docker-test
 
-
 docker-build:
   stage: docker-build
   image: docker:24.0.5
   services:
     - docker:24.0.5-dind
+  variables:
+    DOCKER_REGISTRY: $CI_REGISTRY
+    DOCKER_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
   before_script:
     - apk add --no-cache make
     - docker info
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
+    - echo "Building Docker image..."
     - make docker-build
+    - echo "Pushing Docker image to registry for reuse..."
+    - docker tag robot-worlds-server:$(cat VERSION) $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker tag robot-worlds-server:$(cat VERSION) $CI_REGISTRY_IMAGE:latest
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker push $CI_REGISTRY_IMAGE:latest
   dependencies:
     - package
-
 
 docker-test:
   stage: docker-test
@@ -112,12 +120,17 @@ docker-test:
     DOCKER_TLS_CERTDIR: "/certs"
     DOCKER_TLS_VERIFY: 1
     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+    DOCKER_REGISTRY: $CI_REGISTRY
+    DOCKER_REGISTRY_IMAGE: $CI_REGISTRY_IMAGE
   before_script:
     - apt-get update && apt-get install -y make docker.io
     - docker info
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
-    - echo "Using existing Docker image from docker-build stage..."
-    - docker images | grep robot-worlds-server
+    - echo "Pulling Docker image from registry..."
+    - docker pull $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA robot-worlds-server:$(cat VERSION)
+    - echo "Running acceptance tests against Docker container..."
     - make docker-test-only
   dependencies:
     - package
@@ -137,8 +150,10 @@ docker-publish:
     - docker info
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
-    - echo "Using existing Docker image from docker-build stage..."
-    - docker images | grep robot-worlds-server
+    - echo "Pulling Docker image from registry..."
+    - docker pull $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+    - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA robot-worlds-server:$(cat VERSION)
+    - echo "Publishing Docker image with final tags..."
     - make docker-publish-only
   dependencies:
     - package
