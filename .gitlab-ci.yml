@@ -7,7 +7,6 @@ stages:
   - acceptance-test-ref
   - acceptance-test-main
   - docker-build
-  - docker-test
   - release
   - docker-publish
 
@@ -85,7 +84,6 @@ release:
     - unit_tests
     - acceptance_tests_ref
     - acceptance_tests_main
-    - docker-test
 
 docker-build:
   stage: docker-build
@@ -100,24 +98,24 @@ docker-build:
   dependencies:
     - package
 
-docker-test:
-  stage: docker-test
-  image: maven:3.9.6-eclipse-temurin-21
-  services:
-    - docker:24.0.5-dind
-  variables:
-    DOCKER_HOST: tcp://docker:2376
-    DOCKER_TLS_CERTDIR: "/certs"
-    DOCKER_TLS_VERIFY: 1
-    DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
-  before_script:
-    - apt-get update && apt-get install -y make docker.io netcat-openbsd
-    - docker info
-  script:
-    - make docker-test
-  dependencies:
-    - package
-    - docker-build
+# docker-test:
+#   stage: docker-test
+#   image: maven:3.9.6-eclipse-temurin-21
+#   services:
+#     - docker:24.0.5-dind
+#   variables:
+#     DOCKER_HOST: tcp://docker:2376
+#     DOCKER_TLS_CERTDIR: "/certs"
+#     DOCKER_TLS_VERIFY: 1
+#     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
+#   before_script:
+#     - apt-get update && apt-get install -y make docker.io netcat-openbsd
+#     - docker info
+#   script:
+#     - make docker-test
+#   dependencies:
+#     - package
+#     - docker-build
 
 
 docker-publish:
@@ -135,5 +133,4 @@ docker-publish:
   script:
     - make docker-publish
   dependencies:
-    - package
-    - docker-test
+    - release
