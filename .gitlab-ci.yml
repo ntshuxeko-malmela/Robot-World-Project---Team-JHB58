@@ -116,7 +116,9 @@ docker-test:
     - apt-get update && apt-get install -y make docker.io
     - docker info
   script:
-    - make docker-test
+    - echo "Using existing Docker image from docker-build stage..."
+    - docker images | grep robot-worlds-server
+    - make docker-test-only
   dependencies:
     - package
     - docker-build
@@ -135,7 +137,9 @@ docker-publish:
     - docker info
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
-    - make docker-publish
+    - echo "Using existing Docker image from docker-build stage..."
+    - docker images | grep robot-worlds-server
+    - make docker-publish-only
   dependencies:
     - package
     - docker-test
