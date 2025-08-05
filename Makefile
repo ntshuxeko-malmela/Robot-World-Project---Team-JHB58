@@ -213,27 +213,27 @@ docker-stop:
 
 docker-test:
 	@echo "Testing Docker container with acceptance tests (using existing image)..."
-	@echo "Starting Docker container on port 5000..."
-	@docker run -d --name robot-worlds-test -p 5000:5050 robot-worlds-server:$(current_version)
+	@echo "Starting Docker container on port 5050..."
+	@docker run -d --name robot-worlds-test -p 5050:5050 robot-worlds-server:$(current_version)
+	@echo "Waiting for container to be ready..."
 	@sleep 5
-	@echo "Running acceptance tests against Docker container..."
 	@echo "Running iteration 1 tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.LaunchAcceptanceTest test || (echo "Test failed, checking container logs:"; docker logs robot-worlds-test; docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
 	@echo "Running iteration 2 tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@echo "Docker container acceptance tests completed"
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.LaunchRobotAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.look.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.look.LookDetectObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@mvn -Pacceptance-tests -Dserver.port=5050 -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
+	@echo "Docker container acceptance tests completed successfully"
 	@echo "Stopping test container..."
 	@docker stop robot-worlds-test 2>/dev/null || true
 	@docker rm robot-worlds-test 2>/dev/null || true

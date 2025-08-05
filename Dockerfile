@@ -13,6 +13,9 @@ RUN groupadd -r robotworld && useradd -r -g robotworld robotworld
 # Copy the built JAR (based on Makefile release output)
 COPY target/robot-world-*-jar-with-dependencies.jar app.jar
 
+# Copy the config file to the expected location
+COPY src/main/java/za/co/wethinkcode/robots/config/config.properties src/main/java/za/co/wethinkcode/robots/config/config.properties
+
 # Change ownership first
 RUN chown -R robotworld:robotworld /app
 
@@ -24,11 +27,8 @@ RUN git init && \
     git config user.email "docker@robot-worlds.com" && \
     git config user.name "Docker Container"
 
+# Expose the port (5050 for acceptance tests)
+EXPOSE 5050
 
-# User is already switched above
-
-# Expose the port (5000 based on test commands)
-EXPOSE 5000
-
-# Run the application with working directory explicitly set
-ENTRYPOINT ["sh", "-c", "cd /app && java -Duser.dir=/app -jar app.jar -p 5000"]
+# Run the application with working directory explicitly set and disable flow library if needed
+ENTRYPOINT ["sh", "-c", "cd /app && java -Duser.dir=/app -Dflow.disable=true -jar app.jar -p 5050"]

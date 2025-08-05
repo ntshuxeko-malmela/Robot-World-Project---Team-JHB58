@@ -151,13 +151,16 @@
                         <artifactId>maven-surefire-plugin</artifactId>
                         <version>${version.surefire}</version>
                         <configuration>
-                            <!-- Exclude only the most problematic GUI tests -->
+                            <includes>
+                                <include>**/acceptance_test/**</include>
+                            </includes>
                             <excludes>
                                 <exclude>**/MultiServerTest.java</exclude>
                             </excludes>
                             <systemPropertyVariables>
                                 <java.awt.headless>true</java.awt.headless>
                                 <test.mode>true</test.mode>
+                                <server.port>5000</server.port>
                             </systemPropertyVariables>
                         </configuration>
                     </plugin>

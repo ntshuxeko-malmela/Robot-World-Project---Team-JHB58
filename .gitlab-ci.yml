@@ -111,12 +111,13 @@ docker-test:
     DOCKER_TLS_VERIFY: 1
     DOCKER_CERT_PATH: "$DOCKER_TLS_CERTDIR/client"
   before_script:
-    - apt-get update && apt-get install -y make docker.io
+    - apt-get update && apt-get install -y make docker.io netcat-openbsd
     - docker info
   script:
     - make docker-test
   dependencies:
     - package
+    - docker-build
 
 
 docker-publish:
