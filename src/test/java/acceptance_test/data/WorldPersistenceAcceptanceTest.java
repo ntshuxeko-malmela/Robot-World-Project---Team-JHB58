@@ -143,6 +143,30 @@ public class WorldPersistenceAcceptanceTest {
         assertEquals(2, obsRs.getInt(1), "Two obstacles should be saved");
     }
 
+    @Test
+    @DisplayName("AT-DB-07: Load saved world with correct data")
+    void testLoadSavedWorld() throws Exception {
+        // Save world
+        int worldId = dbManager.saveWorld(world, "RestorationTestWorld");
+
+        // Query and verify world entry exists
+        ResultSet worldRs = dbManager.connection.prepareStatement("SELECT name FROM worlds WHERE id = " + worldId).executeQuery();
+        assertTrue(worldRs.next());
+        assertEquals("RestorationTestWorld", worldRs.getString("name"));
+
+        // Verify robot
+        ResultSet robotRs = dbManager.connection.prepareStatement("SELECT * FROM robots WHERE world_id = " + worldId).executeQuery();
+        assertTrue(robotRs.next());
+        assertEquals("HAL", robotRs.getString("name"));
+        assertEquals("soldier", robotRs.getString("type"));
+
+        // Verify obstacle
+        ResultSet obsRs = dbManager.connection.prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery();
+        assertTrue(obsRs.next());
+        assertEquals("MOUNTAIN", obsRs.getString("type"));
+    }
+
+
     @AfterEach
     void tearDown() throws Exception {
         dbManager.connection.createStatement().executeUpdate("DELETE FROM robots");
