@@ -214,6 +214,7 @@ docker-stop:
 docker-test-only:
 	@echo "Testing Docker container with acceptance tests (using existing image)..."
 	@echo "Starting Docker container on port 5000..."
+	@$(MAKE) docker-build
 	@docker run -d --name robot-worlds-test -p 5000:5000 robot-worlds-server:$(current_version)
 	@sleep 5
 	@echo "Running acceptance tests against Docker container..."
@@ -241,6 +242,7 @@ docker-test-only:
 docker-publish-only:
 	@echo "Publishing Docker image to GitLab Container Registry (using existing image)..."
 	@echo "Registry: $(DOCKER_REGISTRY_IMAGE)"
+	@$(MAKE) docker-build
 	@docker tag robot-worlds-server:$(current_version) $(DOCKER_REGISTRY_IMAGE):$(current_version)
 	@docker tag robot-worlds-server:$(current_version) $(DOCKER_REGISTRY_IMAGE):latest
 	@docker push $(DOCKER_REGISTRY_IMAGE):$(current_version)
