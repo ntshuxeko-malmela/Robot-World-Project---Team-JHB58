@@ -1,5 +1,5 @@
 
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major manual-patch-release manual-minor-release manual-major-release docker-build docker-run docker-stop docker-test-only docker-publish-only docker-export docker-clean
+.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest test-iteration1-docker-only test-iteration2-docker-only release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major manual-patch-release manual-minor-release manual-major-release docker-build docker-run docker-stop docker-test docker-test-only docker-test-iteration1 docker-test-iteration2 docker-publish-only docker-export docker-clean
 
 # File Paths
 version_file = VERSION
@@ -97,6 +97,29 @@ test-unittest:
 	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
 
 test_unittest: test-unittest
+
+# Docker-only test targets (run tests without starting reference server)
+test-iteration1-docker-only:
+	@echo "Running iteration1 acceptance tests (assuming server is already running on port 5000)..."
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
+	@echo "All iteration1 tests completed."
+
+test-iteration2-docker-only:
+	@echo "Running iteration2 acceptance tests (assuming server is already running on port 5000)..."
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookAcceptanceTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectObstacleTest test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test
+	@echo "All iteration2 tests completed."
 
 # Release
 release:
@@ -211,33 +234,46 @@ docker-stop:
 	@docker stop robot-worlds-server || true
 	@docker rm robot-worlds-server || true
 
-docker-test-only:
-	@echo "Testing Docker container with acceptance tests (using existing image)..."
-	@echo "Starting Docker container on port 5000..."
+docker-test:
+	@echo "Running all Docker tests (iteration1 + iteration2)..."
+	@$(MAKE) docker-test-iteration1
+	@$(MAKE) docker-test-iteration2
+
+docker-test-only: docker-test
+
+docker-test-iteration1:
+	@echo "Testing Docker container with iteration1 acceptance tests..."
+	@echo "Cleaning up any existing test containers..."
+	@docker stop robot-worlds-test-iter1 2>/dev/null || true
+	@docker rm robot-worlds-test-iter1 2>/dev/null || true
+	@echo "Building Docker image..."
 	@$(MAKE) docker-build
-	@docker run -d --name robot-worlds-test -p 5000:5000 robot-worlds-server:$(current_version)
+	@echo "Starting Docker container on port 5000..."
+	@docker run -d --name robot-worlds-test-iter1 -p 5000:5000 robot-worlds-server:$(current_version)
 	@sleep 5
-	@echo "Running acceptance tests against Docker container..."
-	@echo "Running iteration 1 tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@echo "Running iteration 2 tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookAcceptanceTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test || (docker stop robot-worlds-test 2>/dev/null; docker rm robot-worlds-test 2>/dev/null; exit 1)
-	@echo "Docker container acceptance tests completed"
+	@echo "Running iteration1 acceptance tests against Docker container..."
+	@$(MAKE) test-iteration1-docker-only
+	@echo "Iteration1 Docker tests completed"
 	@echo "Stopping test container..."
-	@docker stop robot-worlds-test 2>/dev/null || true
-	@docker rm robot-worlds-test 2>/dev/null || true
+	@docker stop robot-worlds-test-iter1 2>/dev/null || true
+	@docker rm robot-worlds-test-iter1 2>/dev/null || true
+
+docker-test-iteration2:
+	@echo "Testing Docker container with iteration2 acceptance tests..."
+	@echo "Cleaning up any existing test containers..."
+	@docker stop robot-worlds-test-iter2 2>/dev/null || true
+	@docker rm robot-worlds-test-iter2 2>/dev/null || true
+	@echo "Building Docker image..."
+	@$(MAKE) docker-build
+	@echo "Starting Docker container on port 5000..."
+	@docker run -d --name robot-worlds-test-iter2 -p 5000:5000 robot-worlds-server:$(current_version)
+	@sleep 5
+	@echo "Running iteration2 acceptance tests against Docker container..."
+	@$(MAKE) test-iteration2-docker-only
+	@echo "Iteration2 Docker tests completed"
+	@echo "Stopping test container..."
+	@docker stop robot-worlds-test-iter2 2>/dev/null || true
+	@docker rm robot-worlds-test-iter2 2>/dev/null || true
 
 docker-publish-only:
 	@echo "Publishing Docker image to GitLab Container Registry (using existing image)..."
@@ -257,9 +293,8 @@ docker-export:
 
 docker-clean:
 	@echo "Cleaning up Docker images and containers..."
-	@docker stop robot-worlds-server robot-worlds-test 2>/dev/null || true
-	@docker rm robot-worlds-server robot-worlds-test 2>/dev/null || true
+	@docker stop robot-worlds-server robot-worlds-test robot-worlds-test-iter1 robot-worlds-test-iter2 2>/dev/null || true
+	@docker rm robot-worlds-server robot-worlds-test robot-worlds-test-iter1 robot-worlds-test-iter2 2>/dev/null || true
 	@docker rmi robot-worlds-server:$(current_version) robot-worlds-server:latest 2>/dev/null || true
 	@rm -f robot-worlds-server-*.tar 2>/dev/null || true
-	@echo "Docker cleanup completed"
 	@echo "Docker cleanup completed"
