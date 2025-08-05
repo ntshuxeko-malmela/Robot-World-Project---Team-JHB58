@@ -64,7 +64,7 @@ public class DumpCommand extends Command {
      */
     public void dump(World world) {
         System.out.println("Dumping world...");
-        System.out.println("the size of the world is :" + MultiServers.getWorldInstance().getWorldheight() + ","+MultiServers.getWorldInstance().getWorldwidth());
+        System.out.println("the size of the world is :" + world.getWorldheight() + "," + world.getWorldwidth());
         StringBuilder names = new StringBuilder("[");
         if (!world.getBots().isEmpty()) {
             names.deleteCharAt(names.length() - 1);

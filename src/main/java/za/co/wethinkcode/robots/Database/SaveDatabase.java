@@ -170,8 +170,8 @@ public class SaveDatabase {
 
 
             World world = MultiServers.getWorldInstance();
-            if (world != null && world.getGUI() != null) {
-                world.getGUI().close();
+            if (world != null && world.getGui() != null) {
+                world.getGui().close();
             }
 
             MultiServers.setWorldInstance(restoredWorld);

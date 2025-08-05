@@ -308,4 +308,9 @@ public class WorldGUI {
         }
         return null;
     }
+
+    public void close() {
+        frame.setVisible(false);
+        frame.dispose();
+    }
 }

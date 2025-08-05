@@ -48,7 +48,9 @@ public class DumpCommandTest {
         dumpCommand = DumpCommand.getInstance();
 
         when(robot1.getName()).thenReturn("R1");
+        when(robot1.getPosition()).thenReturn(new Position(1, 1));
         when(robot2.getName()).thenReturn("R2");
+        when(robot2.getPosition()).thenReturn(new Position(2, 2));
 
         JsonObject r1StateJson = new JsonObject();
         r1StateJson.addProperty("name", "R1");
@@ -77,7 +79,10 @@ public class DumpCommandTest {
         obstacleList.add(new Obstacle(7, 7, 8, 8, ObstacleType.LAKE));
 
         when(mockWorld.getRobots()).thenReturn(robotList);
+        when(mockWorld.getBots()).thenReturn(robotList);
         when(mockWorld.getObstacles()).thenReturn(obstacleList);
+        when(mockWorld.getWorldheight()).thenReturn(10);
+        when(mockWorld.getWorldwidth()).thenReturn(10);
     }
 
     /**
