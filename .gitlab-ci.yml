@@ -114,10 +114,10 @@ docker-test:
     - apt-get update && apt-get install -y make docker.io
     - docker info
   script:
+    - make docker-build
     - make docker-test-only
   dependencies:
     - package
-    - docker-build
 
 
 docker-publish:
@@ -133,6 +133,7 @@ docker-publish:
     - docker info
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin $CI_REGISTRY
   script:
+    - make docker-build
     - make docker-publish-only
   dependencies:
     - package
