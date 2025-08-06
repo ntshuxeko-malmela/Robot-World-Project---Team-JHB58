@@ -68,6 +68,7 @@ public class WorldDatabaseManager {
         saveObstacles(world.getObstacles(), worldId);
 
         return worldId;
+
     }
 
     private void saveRobots(List<Robot> robots, int worldId) throws SQLException {
