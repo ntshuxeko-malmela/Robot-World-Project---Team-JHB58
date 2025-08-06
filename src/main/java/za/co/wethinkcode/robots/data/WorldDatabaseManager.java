@@ -22,7 +22,9 @@ public class WorldDatabaseManager {
         stmt.execute("""
             CREATE TABLE IF NOT EXISTS worlds (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL
+                name TEXT NOT NULL,
+                height integer,
+                width integer
             )
         """);
 
