@@ -1,7 +1,7 @@
 package za.co.wethinkcode.robots.command;
 
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.Database.SaveDatabase;
+import za.co.wethinkcode.robots.data.WorldDatabaseManager;
 import za.co.wethinkcode.robots.server.MultiServers;
 import za.co.wethinkcode.robots.world.World;
 
@@ -58,23 +58,25 @@ public class SaveCommand extends Command{
     public void save() throws SQLException {
         System.out.println("Saving world...");
         try {
-            SaveDatabase saveDatabase = new SaveDatabase();
-            saveDatabase.server = this.server;
-            saveDatabase.save = this;
-            if(saveDatabase.ifNameExists(saveDatabase.getConnection(), getWorldName())){
+            WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
+
+            if(worldDBManager.ifNameExists(worldDBManager.connection, getWorldName())){
                 System.out.println("This world name " +getWorldName()+" already exists in our database.");
                 System.out.println("Would you like to overwrite the existing one?");
                 Scanner scanner = new Scanner(System.in);
                 String response = scanner.nextLine().trim().toLowerCase();
                 if (response.equalsIgnoreCase("yes")){
-                    saveDatabase.deleteWorldByName(getWorldName());
+                    worldDBManager.deleteWorldByName(getWorldName());
                 }else{
-                    System.out.println("Abhorting...");
+                    System.out.println("Aborting...");
                     return;
                 }
-
             }
-            saveDatabase.saveTheWorldByName(saveDatabase.getConnection());
+
+            World currentWorld = MultiServers.getWorldInstance();
+            worldDBManager.saveWorld(currentWorld, getWorldName());
+            worldDBManager.close();
+            System.out.println("World saved successfully as: " + getWorldName());
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
@@ -82,4 +84,3 @@ public class SaveCommand extends Command{
 
 
 }
-

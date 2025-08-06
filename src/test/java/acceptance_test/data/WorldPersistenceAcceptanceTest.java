@@ -146,6 +146,15 @@ public class WorldPersistenceAcceptanceTest {
     @Test
     @DisplayName("AT-DB-07: Load saved world with correct data")
     void testLoadSavedWorld() throws Exception {
+        // Create and setup world with expected data
+        world = new World(false, "none");
+
+        Robot hal = new Robot("HAL", "soldier");
+        hal.setPosition(new Position(0, 0));
+        world.addRobot(hal);
+
+        world.getObstacles().add(new Obstacle(1, 1, 1, 1, ObstacleType.MOUNTAIN));
+
         // Save world
         int worldId = dbManager.saveWorld(world, "RestorationTestWorld");
 

@@ -1,12 +1,9 @@
 package za.co.wethinkcode.robots.command;
 
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.Database.SaveDatabase;
+import za.co.wethinkcode.robots.data.WorldDatabaseManager;
 import za.co.wethinkcode.robots.server.MultiServers;
 import za.co.wethinkcode.robots.world.World;
-
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class RestoreCommand extends Command{
@@ -48,13 +45,9 @@ public class RestoreCommand extends Command{
     public void restore() throws SQLException {
         // write code that will take go into the database retrieve the name of the world and start the server
         System.out.println("Restoring ....");
-//        if (worldId <= 0) {
-//            System.out.println("Invalid or missing world ID.");
-//            return;
-//        }
-        try (Connection conn = DriverManager.getConnection("jdbc:sqlite:world.db")) {
-            SaveDatabase saveDatabase = new SaveDatabase();
-            World restoredWorld = saveDatabase.restoreWorld(conn, worldName);
+        try {
+            WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
+            World restoredWorld = worldDBManager.restoreWorld(worldDBManager.connection, worldName);
 
             if (restoredWorld != null) {
                 MultiServers.getServer().setWorld(restoredWorld);
@@ -64,6 +57,7 @@ public class RestoreCommand extends Command{
                 System.out.println("World not found.");
                 // Build and return failure JsonObject if needed
             }
+            worldDBManager.close();
         } catch (SQLException e) {
             e.printStackTrace();
             // Build and return error JsonObject if needed
@@ -71,6 +65,3 @@ public class RestoreCommand extends Command{
         return;
     }
 }
-
-
-

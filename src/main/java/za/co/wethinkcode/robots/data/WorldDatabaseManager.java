@@ -1,8 +1,10 @@
 package za.co.wethinkcode.robots.data;
 
-import za.co.wethinkcode.robots.Position;
+import za.co.wethinkcode.robots.maze.Maze;
+import za.co.wethinkcode.robots.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.robot.Robot;
 import za.co.wethinkcode.robots.obstacle.Obstacle;
+import za.co.wethinkcode.robots.server.MultiServers;
 import za.co.wethinkcode.robots.world.World;
 
 import java.sql.*;
@@ -101,6 +103,89 @@ public class WorldDatabaseManager {
         ps.executeBatch();
     }
 
+    public World restoreWorld(final Connection conn, String name) throws SQLException {
+
+        try {
+            // Get world size
+            PreparedStatement worldStmt = conn.prepareStatement("SELECT height, width FROM worlds WHERE name=?");
+            worldStmt.setString(1, name);
+            ResultSet result = worldStmt.executeQuery();
+
+            if (!result.next()) {
+                System.out.println("World not found.");
+                return null;
+            }
+
+            int height= result.getInt("height");
+            int width= result.getInt("width");
+            System.out.println("New world size should be: "+height + ","+ width);
+            result.close();
+            worldStmt.close();
+
+            // Prepare maze
+            Maze maze = new Maze(" "); // avoid random generation
+            ObstacleType type = ObstacleType.MOUNTAIN;
+
+            // Get obstacles
+            PreparedStatement stment = conn.prepareStatement("SELECT x1, y1, x2, y2, type FROM obstacles WHERE world_id IN (SELECT id FROM worlds WHERE name=?)");
+            stment.setString(1, name);
+            ResultSet output = stment.executeQuery();
+
+            while (output.next()) {
+                int x1 = output.getInt("x1");
+                int y1 = output.getInt("y1");
+                int x2 = output.getInt("x2");
+                int y2 = output.getInt("y2");
+                String obstacleType = output.getString("type");
+
+                // Convert string to ObstacleType enum
+                ObstacleType obstType = ObstacleType.valueOf(obstacleType.toUpperCase());
+                maze.getObstacleList().add(new Obstacle(x1, y1, x2, y2, obstType));
+            }
+
+            output.close();
+            stment.close();
+
+            // Now create the World once
+            boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+            World restoredWorld = new World(enableGUI, maze.toString());
+            restoredWorld.setWorldwidth(width);
+            restoredWorld.setWorldheight(height);
+
+
+            MultiServers.setWorldInstance(restoredWorld);
+
+            System.out.println("The new world size is: "+MultiServers.getWorldInstance().getWorldheight()+" ," +MultiServers.getWorldInstance().getWorldwidth());
+            return restoredWorld;
+        } catch (SQLException e) {
+            System.err.println("Error restoring world: " + e.getMessage());
+            return null;
+        }
+    }
+
+    public boolean ifNameExists(final Connection connection, String worldName) throws SQLException {
+        try (PreparedStatement state = connection.prepareStatement("SELECT COUNT(*) FROM worlds WHERE name=?")) {
+            state.setString(1, worldName);
+            ResultSet rs = state.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            System.out.println("Error checking world existence: " + e.getMessage());
+        }
+        return false;
+    }
+
+    public void deleteWorldByName(String worldName) {
+        String sql = "DELETE FROM worlds WHERE name = ?";
+        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
+            pstmt.setString(1, worldName);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            System.out.println("Error deleting existing world: " + e.getMessage());
+        }
+    }
+    
     public void close() throws SQLException {
         connection.close();
     }
