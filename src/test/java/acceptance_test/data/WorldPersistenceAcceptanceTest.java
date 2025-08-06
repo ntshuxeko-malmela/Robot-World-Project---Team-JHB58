@@ -166,7 +166,6 @@ public class WorldPersistenceAcceptanceTest {
         assertEquals("MOUNTAIN", obsRs.getString("type"));
     }
 
-
     @AfterEach
     void tearDown() throws Exception {
         dbManager.connection.createStatement().executeUpdate("DELETE FROM robots");
