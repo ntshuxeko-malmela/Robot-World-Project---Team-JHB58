@@ -1,4 +1,3 @@
-// domain/world/WorldDataAccess.java
 package za.co.wethinkcode.robots.domain.world;
 
 /**
