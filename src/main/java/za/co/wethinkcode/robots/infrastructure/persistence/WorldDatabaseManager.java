@@ -14,6 +14,7 @@ public class WorldDatabaseManager {
     public final Connection connection;
 
     public WorldDatabaseManager(String dbFile) throws SQLException {
+        // db file location: src/main/java/za/co/wethinkcode/robots/infrastructure/persistence/robot_world.db
         connection = DriverManager.getConnection("jdbc:sqlite:" + dbFile);
         setupSchema();
     }
