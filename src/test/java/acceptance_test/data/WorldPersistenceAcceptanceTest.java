@@ -1,13 +1,13 @@
 package acceptance_test.data;
 
 import org.junit.jupiter.api.*;
-import za.co.wethinkcode.robots.OperationalStatus;
-import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.data.WorldDatabaseManager;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
-import za.co.wethinkcode.robots.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.robot.Robot;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.domain.model.OperationalStatus;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import java.sql.*;
 

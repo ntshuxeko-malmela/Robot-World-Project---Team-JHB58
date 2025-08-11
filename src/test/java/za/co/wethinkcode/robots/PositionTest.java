@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.domain.model.Direction;
+import za.co.wethinkcode.robots.domain.model.Position;
 
 
 class PositionTest {

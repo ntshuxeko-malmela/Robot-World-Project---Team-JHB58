@@ -3,24 +3,24 @@ package za.co.wethinkcode.robots.world;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.Direction;
-import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.UpdateResponse;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
-import za.co.wethinkcode.robots.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.robot.Robot;
+import za.co.wethinkcode.robots.domain.model.Direction;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.domain.model.UpdateResponse;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.robot.Robot;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static za.co.wethinkcode.robots.Direction.*;
-import static za.co.wethinkcode.robots.OperationalStatus.*;
-import static za.co.wethinkcode.robots.UpdateResponse.*;
+import static za.co.wethinkcode.robots.domain.model.Direction.*;
+import static za.co.wethinkcode.robots.domain.model.OperationalStatus.*;
+import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
 
 class WorldTest {
 

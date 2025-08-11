@@ -2,8 +2,8 @@ package za.co.wethinkcode.robots.database;
 
 import org.junit.jupiter.api.*;
 import org.mockito.*;
-import za.co.wethinkcode.robots.data.WorldDatabaseManager;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import java.sql.*;
 

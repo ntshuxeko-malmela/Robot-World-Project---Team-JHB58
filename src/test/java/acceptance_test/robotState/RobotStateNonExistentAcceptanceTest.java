@@ -3,10 +3,9 @@ package acceptance_test.robotState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.config.Config;
-import za.co.wethinkcode.robots.maze.Maze;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
+import za.co.wethinkcode.robots.domain.maze.Maze;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import java.lang.reflect.Field;
 

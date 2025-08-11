@@ -4,8 +4,9 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.robot.Robot;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.application.Commands.robot.StateCommand;
+import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;

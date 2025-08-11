@@ -4,7 +4,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
-import za.co.wethinkcode.robots.Position;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 
 public class ObstacleTest {
 

@@ -1,10 +1,8 @@
 package acceptance_test.WorldGui;
 
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.world.World;
-import za.co.wethinkcode.robots.world.WorldGUI;
-
-import java.util.function.BooleanSupplier;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.world.WorldGUI;
 
 import static org.junit.jupiter.api.Assertions.*;
 

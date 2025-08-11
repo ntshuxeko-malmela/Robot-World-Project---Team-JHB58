@@ -9,7 +9,9 @@ import java.net.Socket;
 import java.net.SocketException;
 import java.net.UnknownHostException;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import za.co.wethinkcode.robots.config.Config;
+
+import za.co.wethinkcode.robots.application.services.MultiServerEngine;
+import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
 class MultiServerTest {
     private int testPort;  // <-- changed from static final to dynamic port

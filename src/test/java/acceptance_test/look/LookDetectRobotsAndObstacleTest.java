@@ -5,20 +5,19 @@ import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.config.Config;
-import za.co.wethinkcode.robots.maze.Maze;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
-import za.co.wethinkcode.robots.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.robot.Robot;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
+import za.co.wethinkcode.robots.domain.maze.Maze;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static za.co.wethinkcode.robots.Direction.NORTH;
+import static za.co.wethinkcode.robots.domain.model.Direction.NORTH;
 
 public class LookDetectRobotsAndObstacleTest {
     private World world;

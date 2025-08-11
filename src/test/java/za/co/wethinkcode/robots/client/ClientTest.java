@@ -2,6 +2,8 @@ package za.co.wethinkcode.robots.client;
 
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.*;
+import za.co.wethinkcode.robots.presentation.client.Client;
+
 import java.util.logging.*;
 import static org.junit.jupiter.api.Assertions.*;
 

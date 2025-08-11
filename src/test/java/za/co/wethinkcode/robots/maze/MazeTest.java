@@ -4,8 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.config.Config;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
+import za.co.wethinkcode.robots.domain.maze.Maze;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 
 import java.util.List;
 

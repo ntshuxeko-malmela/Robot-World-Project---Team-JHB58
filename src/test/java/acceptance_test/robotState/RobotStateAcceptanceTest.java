@@ -5,13 +5,13 @@ import com.google.gson.JsonArray;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.Position;
-import za.co.wethinkcode.robots.config.Config;
-import za.co.wethinkcode.robots.maze.Maze;
-import za.co.wethinkcode.robots.robot.Robot;
-import za.co.wethinkcode.robots.world.World;
-import za.co.wethinkcode.robots.OperationalStatus;
-import za.co.wethinkcode.robots.Direction;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
+import za.co.wethinkcode.robots.domain.maze.Maze;
+import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.model.OperationalStatus;
+import za.co.wethinkcode.robots.domain.model.Direction;
 
 import java.lang.reflect.Field;
 

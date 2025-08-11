@@ -3,7 +3,7 @@ package acceptance_test.clienthelpermethods;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.client.Client;
+import za.co.wethinkcode.robots.presentation.client.Client;
 import java.lang.reflect.Method;
 import static org.junit.jupiter.api.Assertions.*;
 import static acceptance_test.clienthelpermethods.TestConstants.*;

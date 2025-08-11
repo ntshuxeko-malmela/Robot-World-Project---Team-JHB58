@@ -4,11 +4,12 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.world.World;
+import za.co.wethinkcode.robots.application.Commands.robot.MoveCommand;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static za.co.wethinkcode.robots.UpdateResponse.*;
+import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
 
 public class MoveCommandTest {
 

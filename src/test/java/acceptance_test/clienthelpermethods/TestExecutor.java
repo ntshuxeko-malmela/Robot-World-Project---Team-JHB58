@@ -1,7 +1,7 @@
 package acceptance_test.clienthelpermethods;
 
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.client.Client;
+import za.co.wethinkcode.robots.presentation.client.Client;
 import java.io.*;
 import java.net.Socket;
 import static org.junit.jupiter.api.Assertions.*;
