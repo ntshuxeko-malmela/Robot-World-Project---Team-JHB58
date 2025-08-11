@@ -1,13 +1,5 @@
 package za.co.wethinkcode.robots.domain.model;
 
-import za.co.wethinkcode.robots.config.Config;
-import za.co.wethinkcode.robots.obstacle.Obstacle;
-import za.co.wethinkcode.robots.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.robot.Robot;
-
-import static za.co.wethinkcode.robots.UpdateResponse.*;
-import static za.co.wethinkcode.robots.UpdateResponse.FAILURE_OBSTRUCTED;
-
 /**
  * The Position class represents a position in a 2D space.
  * It contains x and y coordinates and provides methods to access them.

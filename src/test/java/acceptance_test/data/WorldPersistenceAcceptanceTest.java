@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class WorldPersistenceAcceptanceTest {
     private WorldDatabaseManager dbManager;
-    private final String DB_FILE = "src/main/java/za/co/wethinkcode/robots/data/robot_world.db";
+    private final String DB_FILE = "src/main/java/za/co/wethinkcode/robots/infrastructure/persistence/robot_world.db";
     private World world;
 
     @BeforeEach

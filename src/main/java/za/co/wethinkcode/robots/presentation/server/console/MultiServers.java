@@ -5,14 +5,13 @@ import za.co.wethinkcode.flow.Recorder;
 import za.co.wethinkcode.robots.application.services.MultiServerEngine;
 import za.co.wethinkcode.robots.application.services.Server;
 import za.co.wethinkcode.robots.application.services.WorldInstanceHelper;
-import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.infrastructure.server.*;
 import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 import za.co.wethinkcode.robots.presentation.server.ServerPromptHelper;
-import za.co.wethinkcode.robots.server.*;
-import za.co.wethinkcode.robots.domain.world.World;
 
 import java.sql.SQLException;
 import java.util.Scanner;
