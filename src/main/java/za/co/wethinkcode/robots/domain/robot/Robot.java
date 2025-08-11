@@ -330,6 +330,34 @@ public class Robot {
         return Objects.equals(this.name, other.getName());
     }
 
+    public int getShield() {
+        return shield;
+    }
+
+    public void setShield(int shield) {
+        this.shield = shield;
+    }
+
+    public int getMaxShots() {
+        return maxShots;
+    }
+
+    public void setMaxShots(int maxShots) {
+        this.maxShots = maxShots;
+    }
+
+    public int getMaxShields() {
+        return maxShields;
+    }
+
+    public void setMaxShields(int maxShields) {
+        this.maxShields = maxShields;
+    }
+
+    public void setShots(int shots) {
+        this.shots = shots;
+    }
+
     /**
      * Generates a hash code for the robot based on its name.
      *

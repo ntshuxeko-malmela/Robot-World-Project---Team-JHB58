@@ -24,7 +24,7 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
 
     public DatabaseWorldDataAccess(DatabaseConnectionManager connectionManager) {
         this.connectionManager = connectionManager;
-        this.exceptionHandler = new PersistenceExceptionHandler.PersistenceException("Database error", null); // Placeholder, use static methods
+        this.exceptionHandler = new PersistenceExceptionHandler.PersistenceException("Database error", null);
     }
 
     @Override
