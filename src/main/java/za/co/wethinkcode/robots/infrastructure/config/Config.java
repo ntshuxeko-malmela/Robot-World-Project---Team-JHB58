@@ -33,7 +33,7 @@ public class Config {
         Properties properties = new Properties();
         File rawFile = new File(configFile);
 
-        File file = new File(rawFile.getAbsolutePath().replace("config.properties", "src/main/java/za/co/wethinkcode/robots/config/config.properties"));
+        File file = new File(rawFile.getAbsolutePath().replace("config.properties", "src/main/java/za/co/wethinkcode/robots/infrastructure/config/config.properties"));
 
 
         try(FileInputStream fileInputStream = new FileInputStream(file)) {

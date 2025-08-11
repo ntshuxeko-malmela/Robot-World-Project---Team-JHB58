@@ -1,12 +1,12 @@
 package za.co.wethinkcode.robots.infrastructure.persistence;
 
 import za.co.wethinkcode.robots.domain.maze.Maze;
-import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.robot.IRobotRepository;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.domain.robot.Robot;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -16,15 +16,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implements WorldDataAccess for database operations on worlds and obstacles.
+ * Implements IWorldDataAccess for database operations on worlds and obstacles.
  */
 public class DatabaseWorldDataAccess implements IWorldDataAccess {
     private final DatabaseConnectionManager connectionManager;
-    private final PersistenceExceptionHandler.PersistenceException exceptionHandler;
+    private final IRobotRepository robotRepository;
 
     public DatabaseWorldDataAccess(DatabaseConnectionManager connectionManager) {
         this.connectionManager = connectionManager;
-        this.exceptionHandler = new PersistenceExceptionHandler.PersistenceException("Database error", null);
+        this.robotRepository = new DatabaseRobotRepository(connectionManager);
     }
 
     @Override
@@ -45,6 +45,9 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
             // Save obstacles
             saveObstacles(conn, world.getObstacles(), worldId);
 
+            // Save robots
+            robotRepository.saveRobots(world.getRobots(), worldId);
+
             // Commit transaction
             conn.commit();
         } catch (SQLException e) {
@@ -56,6 +59,8 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
                 }
             }
             PersistenceExceptionHandler.handleSQLException("Failed to save world", e);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         } finally {
             if (conn != null) {
                 try {
@@ -100,10 +105,10 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         try (PreparedStatement stmt = conn.prepareStatement(
                 "INSERT INTO obstacles (x1, y1, x2, y2, type, world_id) VALUES (?, ?, ?, ?, ?, ?)")) {
             for (Obstacle o : obstacles) {
-                stmt.setInt(1, o.getBottomRight().getX());
-                stmt.setInt(2, o.getBottomRight().getY());
-                stmt.setInt(3, o.getTopLeft().getX());
-                stmt.setInt(4, o.getTopLeft().getY());
+                stmt.setInt(1, o.getTopLeft().getX());
+                stmt.setInt(2, o.getTopLeft().getY());
+                stmt.setInt(3, o.getBottomRight().getX());
+                stmt.setInt(4, o.getBottomRight().getY());
                 stmt.setString(5, o.getType().toString());
                 stmt.setInt(6, worldId);
                 stmt.addBatch();
@@ -132,18 +137,28 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
             List<Obstacle> obstacles = loadObstacles(conn, worldId);
 
             // Create maze with loaded obstacles
-            Maze maze = new Maze(""); // Empty config to avoid random generation
-            maze.setObstacles(obstacles); // Assuming Maze has a setter for obstacles
+            StringBuilder mazeConfig = new StringBuilder();
+            for (Obstacle o : obstacles) {
+                String typeCode = switch (o.getType()) {
+                    case BOTTOMLESS_PIT -> "BP";
+                    case MOUNTAIN -> "M";
+                    case LAKE -> "L";
+                };
+                mazeConfig.append(String.format("%s-%d,%d:%d,%d ",
+                        typeCode,
+                        o.getTopLeft().getX(), o.getTopLeft().getY(),
+                        o.getBottomRight().getX(), o.getBottomRight().getY()));
+            }
+            Maze maze = new Maze(mazeConfig.toString().trim());
 
             // Create world
             boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-            World loadedWorld = new World(enableGUI, maze);
+            World loadedWorld = new World(enableGUI, mazeConfig.toString().trim());
             loadedWorld.setWorldheight(height);
             loadedWorld.setWorldwidth(width);
 
-            // Load robots (delegate to DatabaseRobotRepository if separate)
-            DatabaseRobotRepository robotRepo = new DatabaseRobotRepository(connectionManager);
-            List<Robot> robots = robotRepo.loadRobotsForWorld(worldId);
+            // Load robots
+            List<Robot> robots = robotRepository.loadRobotsForWorld(worldId);
             for (Robot robot : robots) {
                 loadedWorld.addRobot(robot);
             }
@@ -152,6 +167,8 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         } catch (SQLException e) {
             PersistenceExceptionHandler.handleSQLException("Failed to load world", e);
             return null;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 
