@@ -499,16 +499,4 @@ public class World {
         data.put("objects", objects);
         return createResponse("OK", data, "Look completed").toString();
     }
-
-    public void save(String worldName) throws Exception {
-        DatabaseConnectionManager connManager = new DatabaseConnectionManager();
-        IWorldDataAccess worldDataAccess = new DatabaseWorldDataAccess(connManager);
-        worldDataAccess.saveWorld(this, worldName);
-    }
-
-    public static World load(String worldName) throws Exception {
-        DatabaseConnectionManager connManager = new DatabaseConnectionManager();
-        IWorldDataAccess worldDataAccess = new DatabaseWorldDataAccess(connManager);
-        return worldDataAccess.loadWorld(worldName);
-    }
 }
