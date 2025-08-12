@@ -107,13 +107,20 @@ public class Obstacle {
      */
     public boolean blocksPath(Position a, Position b) {
         if (a.getX() == b.getX()) {
-            return a.getX() >= this.topLeftX && a.getX() <= this.bottomRightX && ((a.getY() >= this.topLeftY && b.getY() <= this.bottomRightY) || (b.getY() >= this.topLeftY && a.getY() <= this.bottomRightY));
+            return blocksVerticalPath(a, b);
         } else if (a.getY() == b.getY()) {
-            return a.getY() >= this.topLeftY && a.getY() <= this.bottomRightY && ((a.getX() >= this.topLeftX && b.getX() <= this.bottomRightX) || (b.getX() >= this.topLeftX && a.getX() <= this.bottomRightX));
+            return blockHorizontalPath(a, b);
         }
         return false;
     }
 
+    public boolean blocksVerticalPath(Position a, Position b) {
+        return a.getY() >= this.topLeftY && a.getY() <= this.bottomRightY && ((a.getX() >= this.topLeftX && b.getX() <= this.bottomRightX) || (b.getX() >= this.topLeftX && a.getX() <= this.bottomRightX));
+    }
+
+    public boolean blockHorizontalPath(Position a, Position b) {
+        return a.getX() >= this.topLeftX && a.getX() <= this.bottomRightX && ((a.getY() >= this.topLeftY && b.getY() <= this.bottomRightY) || (b.getY() >= this.topLeftY && a.getY() <= this.bottomRightY));
+    }
     /**
      * this Helper function checks if some obstacle overlaps this one
      * @param anotherObstacle - another Obstacle to be checked if it overlaps the current

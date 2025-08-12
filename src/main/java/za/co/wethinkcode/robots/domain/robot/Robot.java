@@ -1,15 +1,9 @@
 package za.co.wethinkcode.robots.domain.robot;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
+
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.model.Position;
-import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
-import za.co.wethinkcode.robots.application.services.Server;
-
 import java.util.Objects;
-
-import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 import static za.co.wethinkcode.robots.domain.model.Direction.*;
 import static za.co.wethinkcode.robots.domain.model.OperationalStatus.*;
 
@@ -24,11 +18,16 @@ public class Robot {
     private OperationalStatus status;
     private String name;
     private int shield;
-    private int maxShots = MAX_SHOTS;
-    private int maxShields = MAX_SHIELD;
+    private int maxShots;
+    private int maxShields;
     private int shots;
-    private final String type;
+    private final RobotType type;
     private final int bulletDistance;
+
+
+    public Robot(String name, String type){
+        this(name, RobotType.fromString(type));
+    }
 
     /**
      * Constructor for the Robot class.
@@ -37,23 +36,17 @@ public class Robot {
      * @param name The name of the robot.
      * @param type The type of the robot.
      */
-    public Robot(String name, String type) {
-        super();
+    public Robot(String name, RobotType type) {
         this.position = new Position(0,0);
         this.name = name;
         this.currentDirection = NORTH;
         this.status = NORMAL;
-        if (type.equals("sniper")){
-            maxShots = 1;
-            maxShields = 1;
-        }else if (type.equals("soldier")){
-            maxShots = 3;
-            maxShields = 3;
-        }else type = "hitbot";
         this.type = type;
-        bulletDistance = 6 - maxShots;
-        shots = maxShots;
-        shield = maxShields;
+        this.maxShots = type.getDefaultShots();
+        this.maxShields = type.getDefaultShields();
+        this.bulletDistance = 6 - maxShots;
+        this.shots = maxShots;
+        this.shield = maxShields;
     }
 
     /**
@@ -66,18 +59,19 @@ public class Robot {
      * @param shots The number of shots the robot has.
      */
     public Robot(String name,String type, int shield, int shots){
-        super();
+        this(name,RobotType.fromString(type),shield,shots);
+    }
+
+    public Robot(String name, RobotType type, int shield, int shot) {
         this.position = new Position(0,0);
         this.name = name;
         this.currentDirection = NORTH;
         this.status = NORMAL;
         this.type = type;
-
-        this.maxShields = shield;
-        this.maxShots = shots;
+        this.shots = shot;
         this.shield = shield;
-        this.shots = shots;
         this.bulletDistance = 6 - maxShots;
+
     }
 
     /**
@@ -85,7 +79,7 @@ public class Robot {
      * Initializes the robot's name, type, direction, status, shield, and shots.
      */
     public Robot(){
-        this("Robot","soldier");
+        this("Robot",RobotType.SOLDIER);
     }
 
     /**
@@ -101,7 +95,7 @@ public class Robot {
      * @return The type of the robot.
      */
 
-    public String getType(){
+    public RobotType getType(){
         return type;
     }
 
@@ -234,84 +228,20 @@ public class Robot {
             case WEST -> (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
         };
         if (isHit) {
-            if (this.shield <= 0) {
-                this.status = DEAD;
-
-                Server handler = MultiServers.clientHandlerMap.get(this.name);
-                if (handler != null) {
-                    handler.sendQuit();
-                }
-
-            }
-            else shield--;
+            decrementShield();
         }
         return isHit;
     }
 
-    /**
-     * Gets the robot's state as a JSON object.
-     * @return A JSON object representing the robot's state.
-     */
-    public JsonObject state() {
-        JsonObject state = new JsonObject();
-        JsonArray position = new JsonArray();
-        position.add(this.position.getX());
-        position.add(this.position.getY());
-        state.add("position", position);
-        state.addProperty("make", type);
-        state.addProperty("direction", currentDirection.toString());
-        state.addProperty("shields", Integer.parseInt(String.valueOf(shield)));
-        state.addProperty("shots", Integer.parseInt(String.valueOf(shots)));
-        state.addProperty("status", status.toString());
-
-        return state;
-    }
-
-    /**
-     * Reloads the robot's shots.
-     * It sets the status to RELOAD, sends a reload message to the server,
-     * waits for a specified duration, and then resets the status to NORMAL.
-     *
-     * @return true if the reload was successful.
-     */
-    public boolean reload(){
-        try {
-            setStatus(RELOAD);
-            Server handler = MultiServers.clientHandlerMap.get(this.name);
-            if (handler != null) {
-                handler.sendReloadMessage();
+    public void decrementShield(){
+        if (shield > 0) {
+            shield--;
+            if (shield <= 0) {
+                this.status = DEAD;
             }
-            shots = maxShots;
-            Thread.sleep(REPAIR_DURATION* 1000L);
-            setStatus(NORMAL);
-        }catch (InterruptedException e){
-            throw new RuntimeException(e);
         }
-        return true;
     }
 
-    /**
-     * Repairs the robot's shields.
-     * It sets the status to REPAIR, sends a repair message to the server,
-     * waits for a specified duration, and then resets the status to NORMAL.
-     *
-     * @return true if the repair was successful.
-     */
-    public boolean repair(){
-        try {
-            setStatus(REPAIR);
-            Server handler = MultiServers.clientHandlerMap.get(this.name);
-            if (handler != null) {
-                handler.sendRepairMessage();
-            }
-            shield = maxShields;
-            Thread.sleep(REPAIR_DURATION* 1000L);
-            setStatus(NORMAL);
-        }catch (InterruptedException e){
-            throw new RuntimeException(e);
-        }
-        return true;
-    }
 
     /**
      * Sets the robot's name.
@@ -328,34 +258,6 @@ public class Robot {
 
         Robot other = (Robot) obj;
         return Objects.equals(this.name, other.getName());
-    }
-
-    public int getShield() {
-        return shield;
-    }
-
-    public void setShield(int shield) {
-        this.shield = shield;
-    }
-
-    public int getMaxShots() {
-        return maxShots;
-    }
-
-    public void setMaxShots(int maxShots) {
-        this.maxShots = maxShots;
-    }
-
-    public int getMaxShields() {
-        return maxShields;
-    }
-
-    public void setMaxShields(int maxShields) {
-        this.maxShields = maxShields;
-    }
-
-    public void setShots(int shots) {
-        this.shots = shots;
     }
 
     /**

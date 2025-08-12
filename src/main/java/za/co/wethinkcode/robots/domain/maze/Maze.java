@@ -1,5 +1,4 @@
 package za.co.wethinkcode.robots.domain.maze;
-import za.co.wethinkcode.robots.infrastructure.config.Config;
 
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
@@ -17,19 +16,27 @@ public class Maze {
     private List<Obstacle> obstacleList = new ArrayList<>();
 
     /**
+     * Default constructor for the Maze class.
+     * Initializes the obstacle list.
+     */
+
+    public Maze(String mazeConfig){
+        this.obstacleList = new ArrayList<>();
+    }
+
+    /**
      * Constructor for the Maze class.
      * It loads the configuration and initializes the maze with obstacles based on the configuration.
      */
-    public Maze(String mode){
-        if (mode.isEmpty()) {
-            Config.loadConfig("config.properties");
-            mode = Config.OBSTACLE_MODE;
+    public Maze(String mode,String defaultMode,int worldWidth, int worldHeight){
+        if (mode == null || mode.isEmpty()) {
+            mode = defaultMode;
         }
         if (mode.equals("Random")){
             Random r = new Random();
-            randomize(r.nextInt(2,6));
+            randomize(r.nextInt(2,6),worldWidth,worldHeight);
         } else if (isInt(mode)) {
-            randomize(Integer.parseInt(mode));
+            randomize(Integer.parseInt(mode),worldWidth,worldHeight);
         } else if (mode.contains(",")) {
             try {
                 String [] obs = mode.split(" ");
@@ -51,7 +58,6 @@ public class Maze {
                     obstacleList.add(new Obstacle(topLeftX,topLeftY,bottomRightX,bottomRightY,type));
                 }
             }catch (Exception e){
-                System.out.println("Cannot get Obstacles from Config " + e.getMessage());
                 obstacleList = new ArrayList<>();
             }
         }
@@ -69,16 +75,21 @@ public class Maze {
      * @param n The number of random obstacles to be generated.
      * adds "n" random types of obstacles in the maze
      */
-    private void randomize(int n){
-        Config.loadConfig("config.properties");
+    private void randomize(int n,int worldwidth,int worldheight){
         Random r = new Random();
         Obstacle newObstacle;
+
+        int minX = -(worldwidth/2) + 2;
+        int maxX = (worldwidth/2) - 2;
+        int minY = -(worldheight/2) + 2;
+        int maxY = (worldheight/2) - 2;
+
         for (int i = 0;i<n;i++){
             while(true){
-                int topLeftX = r.nextInt(1,Config.WIDTH-1);
-                int topLeftY = r.nextInt(1,Config.WIDTH-1);
+                int topLeftX = r.nextInt(minX,maxX);
+                int topLeftY = r.nextInt(minY,maxY);
                 ObstacleType type = ObstacleType.values()[r.nextInt(0,3)];
-                int size = r.nextInt(2,10);
+                int size = r.nextInt(2,Math.min(10,Math.min(worldwidth/10,worldheight/10)));
 
                 newObstacle = new Obstacle(topLeftX,topLeftY,size,type);
                 boolean canAdd = true;
