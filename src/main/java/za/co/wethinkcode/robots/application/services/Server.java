@@ -93,7 +93,7 @@ public class Server implements Runnable{
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
         response.add("data", data );
-        response.add("state", world.getCurrentRobot().state() );
+//        response.add("state", world.getCurrentRobot().state() );
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());

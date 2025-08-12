@@ -3,6 +3,7 @@ package acceptance_test.InfrastructureTests.Persistence;
 import org.junit.jupiter.api.*;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.robot.RobotType;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.model.Position;
@@ -24,7 +25,7 @@ public class PersistenceAcceptanceTests {
 
     private DatabaseConnectionManager testConnManager;
     private DatabaseMigrationManager migrationManager;
-    private DatabaseWorldDataAccess worldDataAccess;
+    private WorldRepository worldRepository;
     private DatabaseRobotRepository robotRepository;
     private static final String TEST_DB_PATH = "src/test/resources/test_robot_world.db";
 
@@ -49,14 +50,14 @@ public class PersistenceAcceptanceTests {
 
         testConnManager = new DatabaseConnectionManager();
         migrationManager = new DatabaseMigrationManager(testConnManager);
-        migrationManager.migrate(); // Create schema
+        migrationManager.migrate();
 
         try (Connection conn = testConnManager.getConnection();
              ResultSet rs = conn.getMetaData().getTables(null, null, "robots", null)) {
             assertTrue(rs.next(), "Robots table should exist after migration");
         }
 
-        worldDataAccess = new DatabaseWorldDataAccess(testConnManager);
+        worldRepository = new WorldRepository(testConnManager);
         robotRepository = new DatabaseRobotRepository(testConnManager);
     }
 
@@ -144,8 +145,8 @@ public class PersistenceAcceptanceTests {
         World world = new World(false, "");
         world.setWorldheight(100);
         world.setWorldwidth(100);
-        worldDataAccess.saveWorld(world, "TestWorld");
-        World loadedWorld = worldDataAccess.loadWorld("TestWorld");
+        worldRepository.saveWorld(world, "TestWorld");
+        World loadedWorld = worldRepository.loadWorld("TestWorld");
         assertNotNull(loadedWorld);
         assertEquals(100, loadedWorld.getWorldheight());
         assertEquals(100, loadedWorld.getWorldwidth());
@@ -157,12 +158,12 @@ public class PersistenceAcceptanceTests {
         World initialWorld = new World(false, "");
         initialWorld.setWorldheight(50);
         initialWorld.setWorldwidth(50);
-        worldDataAccess.saveWorld(initialWorld, "UpdateTest");
+        worldRepository.saveWorld(initialWorld, "UpdateTest");
         World updatedWorld = new World(false, "");
         updatedWorld.setWorldheight(100);
         updatedWorld.setWorldwidth(100);
-        worldDataAccess.saveWorld(updatedWorld, "UpdateTest");
-        World loadedWorld = worldDataAccess.loadWorld("UpdateTest");
+        worldRepository.saveWorld(updatedWorld, "UpdateTest");
+        World loadedWorld = worldRepository.loadWorld("UpdateTest");
         assertNotNull(loadedWorld);
         assertEquals(100, loadedWorld.getWorldheight());
         assertEquals(100, loadedWorld.getWorldwidth());
@@ -175,18 +176,16 @@ public class PersistenceAcceptanceTests {
         world.setWorldheight(100);
         world.setWorldwidth(100);
         world.getMaze().getObstacleList().add(new Obstacle(1, 1, 2, 2, ObstacleType.MOUNTAIN));
-        Robot robot = new Robot("TestBot", "sniper");
-        robot.setShield(1);
-        robot.setShots(1);
+        Robot robot = new Robot("TestBot", "hitbot", 5, 5);
         world.addRobot(robot);
-        worldDataAccess.saveWorld(world, "DeleteTest");
+        worldRepository.saveWorld(world, "DeleteTest");
 
         try (Connection conn = testConnManager.getConnection()) {
             conn.createStatement().execute("DELETE FROM worlds WHERE name = 'DeleteTest'");
             conn.commit();
         }
 
-        assertNull(worldDataAccess.loadWorld("DeleteTest"));
+        assertNull(worldRepository.loadWorld("DeleteTest"));
         try (Connection conn = testConnManager.getConnection()) {
             ResultSet rs = conn.createStatement().executeQuery("SELECT COUNT(*) FROM obstacles WHERE world_id NOT IN (SELECT id FROM worlds)");
             assertTrue(rs.next() && rs.getInt(1) == 0, "Obstacles should be deleted via cascade");
@@ -198,7 +197,7 @@ public class PersistenceAcceptanceTests {
     @Test
     @DisplayName("Read Non-Existent World")
     public void testReadNonExistentWorld() throws Exception {
-        assertNull(worldDataAccess.loadWorld("NonExistent"));
+        assertNull(worldRepository.loadWorld("NonExistent"));
     }
 
     @Test
@@ -206,7 +205,7 @@ public class PersistenceAcceptanceTests {
     public void testCreateInvalidWorld() {
         World world = new World(false, "");
         assertThrows(PersistenceExceptionHandler.PersistenceException.class, () -> {
-            worldDataAccess.saveWorld(world, null);
+            worldRepository.saveWorld(world, null);
         });
     }
 
@@ -219,9 +218,9 @@ public class PersistenceAcceptanceTests {
         world.setWorldwidth(100);
         world.getMaze().getObstacleList().add(new Obstacle(1, 1, 2, 2, ObstacleType.MOUNTAIN));
         world.getMaze().getObstacleList().add(new Obstacle(3, 3, 4, 4, ObstacleType.BOTTOMLESS_PIT));
-        worldDataAccess.saveWorld(world, "ObstacleTest");
+        worldRepository.saveWorld(world, "ObstacleTest");
 
-        World loadedWorld = worldDataAccess.loadWorld("ObstacleTest");
+        World loadedWorld = worldRepository.loadWorld("ObstacleTest");
         List<Obstacle> obstacles = loadedWorld.getMaze().getObstacleList();
         assertEquals(2, obstacles.size());
         assertEquals(ObstacleType.MOUNTAIN, obstacles.get(0).getType());
@@ -237,13 +236,13 @@ public class PersistenceAcceptanceTests {
         world.setWorldheight(100);
         world.setWorldwidth(100);
         world.getMaze().getObstacleList().add(new Obstacle(1, 1, 2, 2, ObstacleType.MOUNTAIN));
-        worldDataAccess.saveWorld(world, "UpdateObstacleTest");
+        worldRepository.saveWorld(world, "UpdateObstacleTest");
 
         world.getMaze().getObstacleList().clear();
         world.getMaze().getObstacleList().add(new Obstacle(5, 5, 6, 6, ObstacleType.LAKE));
-        worldDataAccess.saveWorld(world, "UpdateObstacleTest");
+        worldRepository.saveWorld(world, "UpdateObstacleTest");
 
-        World loadedWorld = worldDataAccess.loadWorld("UpdateObstacleTest");
+        World loadedWorld = worldRepository.loadWorld("UpdateObstacleTest");
         List<Obstacle> obstacles = loadedWorld.getMaze().getObstacleList();
         assertEquals(1, obstacles.size());
         assertEquals(ObstacleType.LAKE, obstacles.get(0).getType());
@@ -252,31 +251,58 @@ public class PersistenceAcceptanceTests {
 
     // Robot CRUD Tests
     @Test
-    @DisplayName("Create and Read Robots")
+    @DisplayName("Create and Read Robots with Different Types")
     public void testCreateAndReadRobots() throws Exception {
         World world = new World(false, "");
         world.setWorldheight(100);
         world.setWorldwidth(100);
-        Robot robot1 = new Robot("Bot1", "sniper");
+        Robot robot1 = new Robot("Bot1", "sniper", 1, 5);
         robot1.setPosition(new Position(5, 5));
         robot1.setCurrentDirection(Direction.NORTH);
         robot1.setStatus(OperationalStatus.NORMAL);
-        robot1.setShield(1);
-        robot1.setShots(1);
+        Robot robot2 = new Robot("Bot2", "soldier", 3, 3);
+        robot2.setPosition(new Position(10, 10));
+        robot2.setCurrentDirection(Direction.EAST);
+        robot2.setStatus(OperationalStatus.NORMAL);
+        Robot robot3 = new Robot("Bot3", "hitbot", 5, 5);
+        robot3.setPosition(new Position(15, 15));
+        robot3.setCurrentDirection(Direction.SOUTH);
+        robot3.setStatus(OperationalStatus.NORMAL);
         world.addRobot(robot1);
-        worldDataAccess.saveWorld(world, "RobotTest");
+        world.addRobot(robot2);
+        world.addRobot(robot3);
+        worldRepository.saveWorld(world, "RobotTest");
 
-        World loadedWorld = worldDataAccess.loadWorld("RobotTest");
+        World loadedWorld = worldRepository.loadWorld("RobotTest");
         List<Robot> robots = loadedWorld.getRobots();
-        assertEquals(1, robots.size());
-        Robot loadedRobot = robots.get(0);
-        assertEquals("Bot1", loadedRobot.getName());
-        assertEquals("sniper", loadedRobot.getType());
-        assertEquals(5, loadedRobot.getPosition().getX());
-        assertEquals(Direction.NORTH, loadedRobot.getCurrentDirection());
-        assertEquals(OperationalStatus.NORMAL, loadedRobot.getStatus());
-        assertEquals(1, loadedRobot.getShield());
-        assertEquals(1, loadedRobot.getShots());
+        assertEquals(3, robots.size());
+
+        Robot loadedSniper = robots.stream().filter(r -> r.getName().equals("Bot1")).findFirst().orElse(null);
+        assertNotNull(loadedSniper);
+        assertEquals(RobotType.SNIPER, loadedSniper.getType());
+        assertEquals(5, loadedSniper.getPosition().getX());
+        assertEquals(Direction.NORTH, loadedSniper.getCurrentDirection());
+        assertEquals(OperationalStatus.NORMAL, loadedSniper.getStatus());
+        assertEquals(1, loadedSniper.getShield());
+        assertEquals(5, loadedSniper.getShots());
+
+        Robot loadedSoldier = robots.stream().filter(r -> r.getName().equals("Bot2")).findFirst().orElse(null);
+        assertNotNull(loadedSoldier);
+        assertEquals(RobotType.SOLDIER, loadedSoldier.getType());
+        assertEquals(10, loadedSoldier.getPosition().getX());
+        assertEquals(Direction.EAST, loadedSoldier.getCurrentDirection());
+        assertEquals(OperationalStatus.NORMAL, loadedSoldier.getStatus());
+        assertEquals(3, loadedSoldier.getShield());
+        assertEquals(3, loadedSoldier.getShots());
+
+        Robot loadedHitbot = robots.stream().filter(r -> r.getName().equals("Bot3")).findFirst().orElse(null);
+        assertNotNull(loadedHitbot);
+        assertEquals(RobotType.HITBOT, loadedHitbot.getType());
+        assertEquals(15, loadedHitbot.getPosition().getX());
+        assertEquals(Direction.SOUTH, loadedHitbot.getCurrentDirection());
+        assertEquals(OperationalStatus.NORMAL, loadedHitbot.getStatus());
+        assertEquals(5, loadedHitbot.getShield());
+        assertEquals(5, loadedHitbot.getShots());
     }
 
     @Test
@@ -285,29 +311,27 @@ public class PersistenceAcceptanceTests {
         World world = new World(false, "");
         world.setWorldheight(100);
         world.setWorldwidth(100);
-        Robot robot = new Robot("Bot1", "soldier");
+        Robot robot = new Robot("Bot1", "hitbot", 5, 5);
         robot.setPosition(new Position(5, 5));
-        robot.setShield(3);
-        robot.setShots(3);
         world.addRobot(robot);
-        worldDataAccess.saveWorld(world, "UpdateRobotTest");
+        worldRepository.saveWorld(world, "UpdateRobotTest");
 
         robot.setPosition(new Position(10, 10));
         robot.setCurrentDirection(Direction.WEST);
         robot.setStatus(OperationalStatus.RELOAD);
-        robot.setShield(2);
-        robot.setShots(1);
-        worldDataAccess.saveWorld(world, "UpdateRobotTest");
+        robot.decrementShot(); // Shots = 4
+        robot.decrementShield(); // Shield = 4
+        worldRepository.saveWorld(world, "UpdateRobotTest");
 
-        World loadedWorld = worldDataAccess.loadWorld("UpdateRobotTest");
+        World loadedWorld = worldRepository.loadWorld("UpdateRobotTest");
         List<Robot> robots = loadedWorld.getRobots();
         assertEquals(1, robots.size());
         Robot loadedRobot = robots.get(0);
         assertEquals(10, loadedRobot.getPosition().getX());
         assertEquals(Direction.WEST, loadedRobot.getCurrentDirection());
         assertEquals(OperationalStatus.RELOAD, loadedRobot.getStatus());
-        assertEquals(2, loadedRobot.getShield());
-        assertEquals(1, loadedRobot.getShots());
+        assertEquals(4, loadedRobot.getShield());
+        assertEquals(4, loadedRobot.getShots());
     }
 
     @Test
@@ -316,10 +340,10 @@ public class PersistenceAcceptanceTests {
         World world = new World(false, "");
         world.setWorldheight(100);
         world.setWorldwidth(100);
-        world.addRobot(new Robot("Bot1", "sniper"));
-        world.addRobot(new Robot("Bot1", "soldier"));
+        world.addRobot(new Robot("Bot1", "sniper", 1, 5));
+        world.addRobot(new Robot("Bot1", "hitbot", 5, 5));
         assertThrows(PersistenceExceptionHandler.PersistenceException.class, () -> {
-            worldDataAccess.saveWorld(world, "DuplicateTest");
+            worldRepository.saveWorld(world, "DuplicateTest");
         });
     }
 
@@ -337,8 +361,8 @@ public class PersistenceAcceptanceTests {
         World emptyWorld = new World(false, "");
         emptyWorld.setWorldheight(0);
         emptyWorld.setWorldwidth(0);
-        worldDataAccess.saveWorld(emptyWorld, "EmptyWorld");
-        World loadedWorld = worldDataAccess.loadWorld("EmptyWorld");
+        worldRepository.saveWorld(emptyWorld, "EmptyWorld");
+        World loadedWorld = worldRepository.loadWorld("EmptyWorld");
         assertNotNull(loadedWorld);
         assertEquals(0, loadedWorld.getWorldheight());
         assertEquals(0, loadedWorld.getWorldwidth());
@@ -353,14 +377,12 @@ public class PersistenceAcceptanceTests {
         world.setWorldheight(10);
         world.setWorldwidth(10);
         for (int i = 0; i < 10; i++) {
-            Robot robot = new Robot("Bot" + i, "soldier");
+            Robot robot = new Robot("Bot" + i, "hitbot", 5, 5);
             robot.setPosition(new Position(i, i));
-            robot.setShield(3);
-            robot.setShots(3);
             world.addRobot(robot);
         }
-        worldDataAccess.saveWorld(world, "MaxRobotsTest");
-        World loadedWorld = worldDataAccess.loadWorld("MaxRobotsTest");
+        worldRepository.saveWorld(world, "MaxRobotsTest");
+        World loadedWorld = worldRepository.loadWorld("MaxRobotsTest");
         assertEquals(10, loadedWorld.getRobots().size());
     }
 }

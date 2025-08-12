@@ -78,7 +78,7 @@ public class WorldDatabaseManager {
 
         for (Robot r : robots) {
             ps.setString(1, r.getName());
-            ps.setString(2, r.getType());
+            ps.setString(2, r.getType().toString());
             ps.setInt(3, r.getPosition().getX());
             ps.setInt(4, r.getPosition().getY());
             ps.setString(5, r.getCurrentDirection().toString());
