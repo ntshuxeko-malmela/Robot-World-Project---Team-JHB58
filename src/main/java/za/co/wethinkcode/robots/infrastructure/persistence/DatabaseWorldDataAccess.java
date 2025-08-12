@@ -1,192 +1,164 @@
 package za.co.wethinkcode.robots.infrastructure.persistence;
 
 import za.co.wethinkcode.robots.domain.maze.Maze;
-import za.co.wethinkcode.robots.domain.robot.IRobotRepository;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
 import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.domain.robot.Robot;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
+import java.sql.*;
 import java.util.List;
 
 /**
- * Implements IWorldDataAccess for database operations on worlds and obstacles.
+ * DatabaseWorldDataAccess handles persistence operations for World entities.
  */
 public class DatabaseWorldDataAccess implements IWorldDataAccess {
     private final DatabaseConnectionManager connectionManager;
-    private final IRobotRepository robotRepository;
+    private final DatabaseRobotRepository robotRepository;
 
     public DatabaseWorldDataAccess(DatabaseConnectionManager connectionManager) {
         this.connectionManager = connectionManager;
         this.robotRepository = new DatabaseRobotRepository(connectionManager);
     }
 
+    /**
+     * Saves a world and its associated data to the database.
+     *
+     * @param world The world to save.
+     * @param name  The name of the world.
+     * @throws PersistenceExceptionHandler.PersistenceException If a database error occurs.
+     */
     @Override
-    public void saveWorld(World world, String worldName) throws PersistenceExceptionHandler.PersistenceException {
-        Connection conn = null;
-        try {
-            conn = connectionManager.getConnection();
+    public void saveWorld(World world, String name) throws PersistenceExceptionHandler.PersistenceException {
+        try (Connection conn = connectionManager.getConnection()) {
             conn.setAutoCommit(false);
+            try {
+                // Delete existing world data
+                try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM obstacles WHERE world_id = (SELECT id FROM worlds WHERE name = ?)")) {
+                    stmt.setString(1, name);
+                    stmt.executeUpdate();
+                }
+                try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM robots WHERE world_id = (SELECT id FROM worlds WHERE name = ?)")) {
+                    stmt.setString(1, name);
+                    stmt.executeUpdate();
+                }
+                try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM worlds WHERE name = ?")) {
+                    stmt.setString(1, name);
+                    stmt.executeUpdate();
+                }
 
-            // Check if world exists, delete if it does
-            if (worldExists(conn, worldName)) {
-                deleteWorldByName(conn, worldName);
-            }
+                // Insert world
+                long worldId;
+                try (PreparedStatement stmt = conn.prepareStatement("INSERT INTO worlds (name, width, height) VALUES (?, ?, ?)", Statement.RETURN_GENERATED_KEYS)) {
+                    stmt.setString(1, name);
+                    stmt.setInt(2, world.getWorldwidth());
+                    stmt.setInt(3, world.getWorldheight());
+                    stmt.executeUpdate();
+                    try (ResultSet rs = stmt.getGeneratedKeys()) {
+                        if (!rs.next()) {
+                            throw new SQLException("Failed to retrieve world ID");
+                        }
+                        worldId = rs.getLong(1);
+                    }
+                }
 
-            // Insert world
-            int worldId = insertWorld(conn, world, worldName);
+                // Insert obstacles
+                for (Obstacle obstacle : world.getMaze().getObstacleList()) {
+                    try (PreparedStatement stmt = conn.prepareStatement(
+                            "INSERT INTO obstacles (world_id, top_left_x, top_left_y, bottom_right_x, bottom_right_y, type) VALUES (?, ?, ?, ?, ?, ?)")) {
+                        stmt.setLong(1, worldId);
+                        stmt.setInt(2, obstacle.getTopLeft().getX());
+                        stmt.setInt(3, obstacle.getTopLeft().getY());
+                        stmt.setInt(4, obstacle.getBottomRight().getX());
+                        stmt.setInt(5, obstacle.getBottomRight().getY());
+                        stmt.setString(6, obstacle.getType().toString());
+                        stmt.executeUpdate();
+                    }
+                }
 
-            // Save obstacles
-            saveObstacles(conn, world.getObstacles(), worldId);
+                // Insert robots
+                for (Robot robot : world.getRobots()) {
+                    robotRepository.saveRobot(worldId, robot);
+                }
 
-            // Save robots
-            robotRepository.saveRobots(world.getRobots(), worldId);
-
-            // Commit transaction
-            conn.commit();
-        } catch (SQLException e) {
-            if (conn != null) {
+                conn.commit();
+            } catch (SQLException e) {
                 try {
                     conn.rollback();
-                } catch (SQLException rollbackEx) {
-                    PersistenceExceptionHandler.handleSQLException("Rollback failed", rollbackEx);
+                } catch (SQLException ex) {
+                    throw new PersistenceExceptionHandler.PersistenceException("Rollback failed", ex);
+                }
+                throw new PersistenceExceptionHandler.PersistenceException("Failed to save world", e);
+            }
+        } catch (SQLException e) {
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to get connection", e);
+        }
+    }
+
+    /**
+     * Loads a world from the database by name.
+     *
+     * @param name The name of the world to load.
+     * @return The loaded World object, or null if not found.
+     * @throws PersistenceExceptionHandler.PersistenceException If a database error occurs.
+     */
+    @Override
+    public World loadWorld(String name) throws PersistenceExceptionHandler.PersistenceException {
+        try (Connection conn = connectionManager.getConnection()) {
+            World world = null;
+            try (PreparedStatement stmt = conn.prepareStatement("SELECT width, height FROM worlds WHERE name = ?")) {
+                stmt.setString(1, name);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (rs.next()) {
+                        world = new World(false, "");
+                        world.setWorldwidth(rs.getInt("width"));
+                        world.setWorldheight(rs.getInt("height"));
+                    }
                 }
             }
-            PersistenceExceptionHandler.handleSQLException("Failed to save world", e);
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.setAutoCommit(true);
-                } catch (SQLException ignored) {}
-            }
-        }
-    }
 
-    private boolean worldExists(Connection conn, String worldName) throws SQLException {
-        try (PreparedStatement stmt = conn.prepareStatement("SELECT COUNT(*) FROM worlds WHERE name = ?")) {
-            stmt.setString(1, worldName);
-            ResultSet rs = stmt.executeQuery();
-            return rs.next() && rs.getInt(1) > 0;
-        }
-    }
+            if (world != null) {
+                // Load obstacles
+                try (PreparedStatement stmt = conn.prepareStatement("SELECT top_left_x, top_left_y, bottom_right_x, bottom_right_y, type FROM obstacles WHERE world_id = (SELECT id FROM worlds WHERE name = ?)")) {
+                    stmt.setString(1, name);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        Maze maze = world.getMaze();
+                        while (rs.next()) {
+                            Obstacle obstacle = new Obstacle(
+                                    rs.getInt("top_left_x"),
+                                    rs.getInt("top_left_y"),
+                                    rs.getInt("bottom_right_x"),
+                                    rs.getInt("bottom_right_y"),
+                                    ObstacleType.valueOf(rs.getString("type"))
+                            );
+                            maze.getObstacleList().add(obstacle);
+                        }
+                    }
+                }
 
-    private void deleteWorldByName(Connection conn, String worldName) throws SQLException {
-        try (PreparedStatement stmt = conn.prepareStatement("DELETE FROM worlds WHERE name = ?")) {
-            stmt.setString(1, worldName);
-            stmt.executeUpdate();
-        }
-    }
-
-    private int insertWorld(Connection conn, World world, String worldName) throws SQLException {
-        try (PreparedStatement stmt = conn.prepareStatement(
-                "INSERT INTO worlds (name, height, width) VALUES (?, ?, ?)",
-                PreparedStatement.RETURN_GENERATED_KEYS)) {
-            stmt.setString(1, worldName);
-            stmt.setInt(2, world.getWorldheight());
-            stmt.setInt(3, world.getWorldwidth());
-            stmt.executeUpdate();
-            ResultSet rs = stmt.getGeneratedKeys();
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
-            throw new SQLException("Failed to insert world");
-        }
-    }
-
-    private void saveObstacles(Connection conn, List<Obstacle> obstacles, int worldId) throws SQLException {
-        try (PreparedStatement stmt = conn.prepareStatement(
-                "INSERT INTO obstacles (x1, y1, x2, y2, type, world_id) VALUES (?, ?, ?, ?, ?, ?)")) {
-            for (Obstacle o : obstacles) {
-                stmt.setInt(1, o.getTopLeft().getX());
-                stmt.setInt(2, o.getTopLeft().getY());
-                stmt.setInt(3, o.getBottomRight().getX());
-                stmt.setInt(4, o.getBottomRight().getY());
-                stmt.setString(5, o.getType().toString());
-                stmt.setInt(6, worldId);
-                stmt.addBatch();
-            }
-            stmt.executeBatch();
-        }
-    }
-
-    @Override
-    public World loadWorld(String worldName) throws PersistenceExceptionHandler.PersistenceException {
-        Connection conn = null;
-        try {
-            conn = connectionManager.getConnection();
-            // Get world dimensions
-            PreparedStatement worldStmt = conn.prepareStatement("SELECT id, height, width FROM worlds WHERE name = ?");
-            worldStmt.setString(1, worldName);
-            ResultSet rs = worldStmt.executeQuery();
-            if (!rs.next()) {
-                return null; // World not found
-            }
-            int worldId = rs.getInt("id");
-            int height = rs.getInt("height");
-            int width = rs.getInt("width");
-
-            // Load obstacles
-            List<Obstacle> obstacles = loadObstacles(conn, worldId);
-
-            // Create maze with loaded obstacles
-            StringBuilder mazeConfig = new StringBuilder();
-            for (Obstacle o : obstacles) {
-                String typeCode = switch (o.getType()) {
-                    case BOTTOMLESS_PIT -> "BP";
-                    case MOUNTAIN -> "M";
-                    case LAKE -> "L";
-                };
-                mazeConfig.append(String.format("%s-%d,%d:%d,%d ",
-                        typeCode,
-                        o.getTopLeft().getX(), o.getTopLeft().getY(),
-                        o.getBottomRight().getX(), o.getBottomRight().getY()));
-            }
-            Maze maze = new Maze(mazeConfig.toString().trim());
-
-            // Create world
-            boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-            World loadedWorld = new World(enableGUI, mazeConfig.toString().trim());
-            loadedWorld.setWorldheight(height);
-            loadedWorld.setWorldwidth(width);
-
-            // Load robots
-            List<Robot> robots = robotRepository.loadRobotsForWorld(worldId);
-            for (Robot robot : robots) {
-                loadedWorld.addRobot(robot);
+                // Load robots
+                long worldId;
+                try (PreparedStatement stmt = conn.prepareStatement("SELECT id FROM worlds WHERE name = ?")) {
+                    stmt.setString(1, name);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        if (rs.next()) {
+                            worldId = rs.getLong("id");
+                        } else {
+                            throw new SQLException("World not found");
+                        }
+                    }
+                }
+                List<Robot> loadedRobots = robotRepository.loadRobotsForWorld(worldId);
+                world.getRobots().clear();
+                for (Robot robot : loadedRobots) {
+                    world.addRobot(robot);
+                }
             }
 
-            return loadedWorld;
+            return world;
         } catch (SQLException e) {
-            PersistenceExceptionHandler.handleSQLException("Failed to load world", e);
-            return null;
-        } catch (Exception e) {
-            throw new RuntimeException(e);
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to load world", e);
         }
-    }
-
-    private List<Obstacle> loadObstacles(Connection conn, int worldId) throws SQLException {
-        List<Obstacle> obstacles = new ArrayList<>();
-        try (PreparedStatement stmt = conn.prepareStatement(
-                "SELECT x1, y1, x2, y2, type FROM obstacles WHERE world_id = ?")) {
-            stmt.setInt(1, worldId);
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                int x1 = rs.getInt("x1");
-                int y1 = rs.getInt("y1");
-                int x2 = rs.getInt("x2");
-                int y2 = rs.getInt("y2");
-                ObstacleType type = ObstacleType.valueOf(rs.getString("type").toUpperCase());
-                obstacles.add(new Obstacle(x1, y1, x2, y2, type));
-            }
-        }
-        return obstacles;
     }
 }
