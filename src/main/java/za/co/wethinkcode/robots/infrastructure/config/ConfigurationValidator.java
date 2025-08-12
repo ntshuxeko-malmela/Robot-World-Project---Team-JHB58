@@ -1,5 +1,6 @@
 package za.co.wethinkcode.robots.infrastructure.config;
 
+import za.co.wethinkcode.robots.domain.robot.RobotType;
 import java.util.Arrays;
 import java.util.Properties;
 
@@ -21,6 +22,7 @@ public class ConfigurationValidator {
         validatePort(properties);
         validateObstacleMode(properties);
         validateDbPath(properties);
+        validateRobotTypeConstraints(properties);
     }
 
     private void validateRequiredProperties(Properties properties) {
@@ -83,6 +85,18 @@ public class ConfigurationValidator {
         if (dbPath == null || dbPath.trim().isEmpty()) {
             throw new IllegalArgumentException("DB_PATH must be a non-empty string");
         }
-        // Optional: Check if file exists or is writable (deferred to runtime for flexibility)
+    }
+
+    private void validateRobotTypeConstraints(Properties properties) {
+        int maxShots = Integer.parseInt(properties.getProperty("MAX_SHOTS"));
+        int maxShield = Integer.parseInt(properties.getProperty("MAX_SHIELD"));
+        int hitbotShots = RobotType.HITBOT.getDefaultShots(); // 5
+        int hitbotShields = RobotType.HITBOT.getDefaultShields(); // 5
+        if (maxShots < hitbotShots) {
+            throw new IllegalArgumentException("MAX_SHOTS (" + maxShots + ") must be at least " + hitbotShots + " for RobotType.HITBOT");
+        }
+        if (maxShield < hitbotShields) {
+            throw new IllegalArgumentException("MAX_SHIELD (" + maxShield + ") must be at least " + hitbotShields + " for RobotType.HITBOT");
+        }
     }
 }
