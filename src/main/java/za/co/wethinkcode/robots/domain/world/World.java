@@ -9,6 +9,9 @@ import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.infrastructure.persistence.DatabaseConnectionManager;
+import za.co.wethinkcode.robots.infrastructure.persistence.DatabaseWorldDataAccess;
+import za.co.wethinkcode.robots.infrastructure.persistence.PersistenceExceptionHandler;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -497,5 +500,15 @@ public class World {
         return createResponse("OK", data, "Look completed").toString();
     }
 
+    public void save(String worldName) throws Exception {
+        DatabaseConnectionManager connManager = new DatabaseConnectionManager();
+        IWorldDataAccess worldDataAccess = new DatabaseWorldDataAccess(connManager);
+        worldDataAccess.saveWorld(this, worldName);
+    }
 
+    public static World load(String worldName) throws Exception {
+        DatabaseConnectionManager connManager = new DatabaseConnectionManager();
+        IWorldDataAccess worldDataAccess = new DatabaseWorldDataAccess(connManager);
+        return worldDataAccess.loadWorld(worldName);
+    }
 }
