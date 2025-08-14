@@ -1,6 +1,6 @@
 package za.co.wethinkcode.robots.application.services;
 
-import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -18,15 +18,15 @@ public class MultiServerEngine {
     private final List<PrintStream> clientOutputs = new ArrayList<>();
     private ServerSocket serverSocket;
     private Thread clientAcceptThread;
-    private World world;
+    private ServerCommandProcessor commandProcessor;
 
     /**
      * Constructs a MultiServerEngine with the specified world.
      *
-     * @param world the world instance that the server will operate in
+     * @param commandProcessor the command processor to process commands
      */
-    public MultiServerEngine(World world) {
-        this.world = world;
+    public MultiServerEngine(ServerCommandProcessor commandProcessor) {
+        this.commandProcessor = commandProcessor;
     }
 
     /**
@@ -51,7 +51,7 @@ public class MultiServerEngine {
                         clientOutputs.add(clientOut);
                     }
 
-                    new Thread(new Server(socket, world)).start();
+                    new Thread(new Server(socket, commandProcessor)).start();
                 } catch (IOException e) {
                     if (!serverSocket.isClosed()) {
                         System.err.println("Client accept error: " + e.getMessage());
@@ -98,14 +98,4 @@ public class MultiServerEngine {
             clientAcceptThread.interrupt();
         }
     }
-    public World getWorld() {
-        return world;
-    }
-
-    public void setWorld(World newWorld) {
-        this.world = newWorld;
-    }
-
-
-
 }

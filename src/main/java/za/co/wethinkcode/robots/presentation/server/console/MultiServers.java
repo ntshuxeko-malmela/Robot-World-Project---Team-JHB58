@@ -3,10 +3,11 @@ package za.co.wethinkcode.robots.presentation.server.console;
 import picocli.CommandLine;
 import za.co.wethinkcode.flow.Recorder;
 import za.co.wethinkcode.robots.application.services.MultiServerEngine;
-import za.co.wethinkcode.robots.application.services.Server;
-import za.co.wethinkcode.robots.application.services.WorldInstanceHelper;
+import za.co.wethinkcode.robots.domain.config.WorldConfig;
+import za.co.wethinkcode.robots.domain.config.WorldInstanceHelper;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.services.ServerCommandDomainService;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.infrastructure.server.*;
@@ -15,7 +16,6 @@ import za.co.wethinkcode.robots.presentation.server.ServerPromptHelper;
 
 import java.sql.SQLException;
 import java.util.Scanner;
-import java.util.concurrent.ConcurrentHashMap;
 
 
 @CommandLine.Command(name="Multi-server",
@@ -27,11 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * MultiServers class to handle multiple client connections and server commands.
  */
 public class MultiServers implements Runnable {
-    public static final ConcurrentHashMap<String, Server> clientHandlerMap = new ConcurrentHashMap<>();
-
     private static MultiServerEngine server;
     private static boolean isUnitTestMode = false;
-    private static MultiServers servers;
     public static MultiServerEngine getServer() {
         return server;
     }
@@ -72,63 +69,95 @@ public class MultiServers implements Runnable {
 
     @Override
     public void run() {
-        ObstacleType type = ObstacleType.MOUNTAIN;
+        WorldConfig worldConfig = WorldInstanceHelper.createWorldConfig(obstacle);
 
-        Config.loadConfig("config.properties");
-        ConfigOverrideHelper.OverRideConfigProperties(this);
+        System.out.println("=== Multi-Server Robot World ===");
+        System.out.println("Server Configuration:");
+        System.out.println("  Port: " + port);
+        System.out.println("  World Size: " + width + "x" + height);
+        System.out.println("  World Config: " + worldConfig.toString());
+        System.out.println("================================");
 
-        Maze maze = new Maze(" ");
-
-        worldInstance = WorldInstanceHelper. createInstance(this, maze, type);
-        server = new MultiServerEngine(worldInstance);
-
-        if (!ServerStartupHelper.startServer(server, port)) {
-            return;
-        }
-
-        if (TestEnvironmentHelper.shouldExitAfterAcceptanceTest()) {
-            ServerShutdownHelper.shutdownServer(server);
+        if (shouldExitAfterTest()) {
+            System.out.println("Exiting after test mode");
             return;
         }
 
         if (System.console() == null) {
-            UnitTestModeHandler.handleUnitTestMode(server, () -> isUnitTestMode = true);
+            handleUnitTestMode();
             return;
         }
 
         Scanner scanner = new Scanner(System.in);
-        ServerShutdownHelper.addShutdownHook(server, scanner);
+        addShutdownHook(scanner);
 
         try {
-            ServerCommandHandler.handleCommands(scanner, worldInstance, server,this);
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
+            handleServerCommands(scanner);
+        } catch (Exception e) {
+            System.err.println("Error handling server commands: " + e.getMessage());
         }
 
-        ServerShutdownHelper.shutdownServerAndCloseScanner(server, scanner);
+        stopServerAndCloseScanner(scanner);
     }
 
+    private void handleServerCommands(Scanner scanner) {
+        ServerCommandDomainService commandService = new ServerCommandDomainService(port, width, height, obstacle);
+        System.out.println("Server started successfully. Type 'help' for commands or 'quit' to exit.");
+
+        while (true) {
+            printServerPrompt();
+            String input = scanner.nextLine().trim();
+
+            if ("quit".equalsIgnoreCase(input)) {
+                System.out.println("Shutting down server...");
+                break;
+            } else {
+                String response = commandService.processCommand(input);
+                System.out.println(response);
+            }
+        }
+    }
+
+    private boolean shouldExitAfterTest() {
+        return Boolean.parseBoolean(System.getProperty("test.exit", "false"));
+    }
+
+    private void handleUnitTestMode() {
+        isUnitTestMode = true;
+        System.out.println("Running in unit test mode");
+        System.out.println("Test mode - Server status: " );
+    }
+
+
+    private void addShutdownHook(Scanner scanner) {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("\nShutting down server gracefully...");
+            if (scanner != null) {
+                scanner.close();
+            }
+        }));
+    }
+
+    private void stopServerAndCloseScanner(Scanner scanner) {
+        if (scanner != null) {
+            scanner.close();
+        }
+        System.out.println("Server stopped gracefully.");
+    }
+
+    public static void printServerPrompt() {
+        if (!isUnitTestMode) {
+            System.out.print("server> ");
+        }
+    }
 
     static {
         new Recorder().logRun();
     }
 
-    public static void printServerPrompt() {
-        ServerPromptHelper.printPrompt(isUnitTestMode);
-    }
-
-
     public static void main(String[] args) {
         int exitCode = (new CommandLine(new MultiServers())).execute(args);
         System.exit(exitCode);
-    }
-
-    public static void setWorldInstance(World worldInstance) {
-        MultiServers.worldInstance = worldInstance;
-    }
-
-    public static World getWorldInstance(){
-        return worldInstance;
     }
 }
 

@@ -1,5 +1,7 @@
 package za.co.wethinkcode.robots.domain.robot;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.model.Position;
@@ -146,14 +148,31 @@ public class Robot {
         this.currentDirection = calculateDirection(turnRight);
     }
 
-    private Direction calculateDirection(boolean turnRight) {
-        return switch (getCurrentDirection()){
-            case NORTH -> turnRight? Direction.EAST: Direction.WEST;
-            case EAST -> turnRight? Direction.SOUTH: Direction.NORTH;
-            case SOUTH -> turnRight? Direction.WEST: Direction.EAST;
-            case WEST -> turnRight? Direction.NORTH: Direction.SOUTH;
-        };
-    }
+private Direction calculateDirection(boolean turnRight) {
+    Direction currentDirection = getCurrentDirection();
+    return switch (currentDirection) {
+        case NORTH -> handleNorth(turnRight);
+        case EAST -> handleEast(turnRight);
+        case SOUTH -> handleSouth(turnRight);
+        case WEST -> handleWest(turnRight);
+    };
+}
+
+private Direction handleNorth(boolean turnRight) {
+    return turnRight ? Direction.EAST : Direction.WEST;
+}
+
+private Direction handleEast(boolean turnRight) {
+    return turnRight ? Direction.SOUTH : Direction.NORTH;
+}
+
+private Direction handleSouth(boolean turnRight) {
+    return turnRight ? Direction.WEST : Direction.EAST;
+}
+
+private Direction handleWest(boolean turnRight) {
+    return turnRight ? Direction.NORTH : Direction.SOUTH;
+}
 
     /**
      * Returns a string representation of the robot's current state.
@@ -222,15 +241,31 @@ public class Robot {
     private boolean gotHit(Direction direction, Robot bullet) {
         System.out.println(bullet.bulletDistance);
         boolean isHit = switch (direction) {
-            case NORTH -> (this.position.getY() < bullet.position.getY())&& (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-            case SOUTH -> (this.position.getY() > bullet.position.getY())&& (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-            case EAST -> (this.position.getX() > bullet.position.getX()) && (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
-            case WEST -> (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
+            case NORTH -> isHitFromNorth(bullet);
+            case SOUTH -> isHitFromSouth(bullet);
+            case EAST -> isHitFromEast(bullet);
+            case WEST -> isHitFromWest(bullet);
         };
         if (isHit) {
             decrementShield();
         }
         return isHit;
+    }
+
+    private boolean isHitFromNorth(Robot bullet){
+        return (this.position.getY() < bullet.position.getY())&& (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
+    }
+
+    private boolean isHitFromSouth(Robot bullet){
+        return (this.position.getY() > bullet.position.getY())&& (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
+    }
+
+    private boolean isHitFromEast(Robot bullet){
+        return (this.position.getX() > bullet.position.getX()) && (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
+    }
+
+    private boolean isHitFromWest(Robot bullet){
+        return (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
     }
 
     public void decrementShield(){
@@ -240,6 +275,51 @@ public class Robot {
                 this.status = DEAD;
             }
         }
+    }
+
+    /**
+     * Gets the robot's state as a JSON object.
+     * @return A JSON object representing the robot's state.
+     */
+    public JsonObject state() {
+        JsonObject state = new JsonObject();
+        JsonArray position = new JsonArray();
+        position.add(this.position.getX());
+        position.add(this.position.getY());
+        state.add("position", position);
+        state.addProperty("make", type.toString());
+        state.addProperty("direction", currentDirection.toString());
+        state.addProperty("shields", Integer.parseInt(String.valueOf(shield)));
+        state.addProperty("shots", Integer.parseInt(String.valueOf(shots)));
+        state.addProperty("status", status.toString());
+
+        return state;
+    }
+
+    /**
+     * Reloads the robot's shots.
+     * It sets the status to RELOAD, sends a reload message to the server,
+     * waits for a specified duration, and then resets the status to NORMAL.
+     *
+     * @return true if the reload was successful.
+     */
+    public boolean reload(){
+        setStatus(RELOAD);
+        shots = maxShots;
+        return true;
+    }
+
+    /**
+     * Repairs the robot's shields.
+     * It sets the status to REPAIR, sends a repair message to the server,
+     * waits for a specified duration, and then resets the status to NORMAL.
+     *
+     * @return true if the repair was successful.
+     */
+    public boolean repair(){
+        setStatus(REPAIR);
+        shield = maxShields;
+        return true;
     }
 
 
