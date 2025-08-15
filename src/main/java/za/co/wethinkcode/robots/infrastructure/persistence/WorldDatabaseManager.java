@@ -149,15 +149,9 @@ public class WorldDatabaseManager {
             stment.close();
 
             // Now create the World once
-            boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-            World restoredWorld = new World(enableGUI, maze.toString());
-            restoredWorld.setWorldwidth(width);
-            restoredWorld.setWorldheight(height);
-
-
+            World restoredWorld = new World(maze.toString(), height, width);
             MultiServers.setWorldInstance(restoredWorld);
-
-            System.out.println("The new world size is: "+MultiServers.getWorldInstance().getWorldheight()+" ," +MultiServers.getWorldInstance().getWorldwidth());
+            System.out.println("The new world size is: " + MultiServers.getWorldInstance().getWorldheight() + " ," + MultiServers.getWorldInstance().getWorldwidth());
             return restoredWorld;
         } catch (SQLException e) {
             System.err.println("Error restoring world: " + e.getMessage());

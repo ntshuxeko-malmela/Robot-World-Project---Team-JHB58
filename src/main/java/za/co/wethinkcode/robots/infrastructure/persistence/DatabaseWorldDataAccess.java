@@ -111,9 +111,7 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
                 stmt.setString(1, name);
                 try (ResultSet rs = stmt.executeQuery()) {
                     if (rs.next()) {
-                        world = new World(false, "");
-                        world.setWorldwidth(rs.getInt("width"));
-                        world.setWorldheight(rs.getInt("height"));
+                        world = new World("", rs.getInt("height"), rs.getInt("width"));
                     }
                 }
             }
