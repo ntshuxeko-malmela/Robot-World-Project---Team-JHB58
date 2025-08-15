@@ -44,7 +44,6 @@ public class DumpCommand extends Command {
      * @param obstacleList the list of obstacles to be printed
      */
     public void listObstacles(List<Obstacle> obstacleList) {
-        System.out.println("Obstacles currently in world:");
         for (int i = 0; i < obstacleList.size(); i++) {
             System.out.println("Obstacle " + (i + 1) + ": " + obstacleList.get(i));
         }
@@ -53,9 +52,9 @@ public class DumpCommand extends Command {
 
     @Override
     public JsonObject execute(World world) {
+        dump(world);
         return new JsonObject();
     }
-
 
     /**
      * Prints the current state of the world, including the robots and obstacles.
@@ -64,16 +63,45 @@ public class DumpCommand extends Command {
      */
     public void dump(World world) {
         System.out.println("Dumping world...");
-        System.out.println("the size of the world is :" + world.getWorldheight() + "," + world.getWorldwidth());
-        StringBuilder names = new StringBuilder("[");
-        if (!world.getBots().isEmpty()) {
-            names.deleteCharAt(names.length() - 1);
+        int width = world.getWorldwidth();
+        int height = world.getWorldheight();
+        System.out.println("the size of the world is :" + width + "," + height);
+
+        // Print robots
+        List<za.co.wethinkcode.robots.domain.robot.Robot> robots = world.getRobots();
+        if (robots == null || robots.isEmpty()) {
+            System.out.println("There are currently no Robots in the world.");
+        } else {
+            System.out.println("Robots currently in the World");
+            for (za.co.wethinkcode.robots.domain.robot.Robot robot : robots) {
+                System.out.println("Name: " + robot.getName() + ", Position: " + robot.getPosition());
+            }
         }
-        new RobotsCommand().printRobots(world);
-        listObstacles(world.getObstacles());
-        AsciiWorld txtWorld = new AsciiWorld(world);
-        txtWorld.buildAscii();
-        System.out.println(txtWorld.getContent().toString());
+
+        // Print obstacles
+        List<Obstacle> obstacles = world.getObstacles();
+        System.out.println("Obstacles currently in world:");
+        if (obstacles != null && !obstacles.isEmpty()) {
+            for (int i = 0; i < obstacles.size(); i++) {
+                Obstacle o = obstacles.get(i);
+                System.out.println("Obstacle " + (i + 1) + ": " + o.toString());
+            }
+        }
+
+        // Write ASCII world to file
+        try {
+            AsciiWorld asciiWorld = new AsciiWorld(world);
+            asciiWorld.writeToFile("Ascii-World.txt");
+            System.out.println("Successfully wrote world to Ascii-World.txt");
+        } catch (Exception e) {
+            System.out.println("Failed to write ASCII world: " + e.getMessage());
+        }
+
+        // Print legend
+        System.out.println("------Legend-------");
+        System.out.println("MOUNTAIN :      '^'");
+        System.out.println("LAKE :          '~'");
+        System.out.println("BOTTOMLESS_PIT :'■'");
     }
 
 }

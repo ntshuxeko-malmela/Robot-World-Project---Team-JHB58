@@ -152,4 +152,17 @@ public class Obstacle {
     public String getName() {
         return name;
     }
+
+    public int getTopLeftX() {
+        return topLeftX;
+    }
+    public int getTopLeftY() {
+        return topLeftY;
+    }
+    public int getBottomRightX() {
+        return bottomRightX;
+    }
+    public int getBottomRightY() {
+        return bottomRightY;
+    }
 }

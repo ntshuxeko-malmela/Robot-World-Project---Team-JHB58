@@ -107,6 +107,19 @@ public class World {
         if (GUI) gui = new WorldGUI(this);
     }
 
+    public World(boolean GUI, int width, int height, Maze maze) {
+        this.maze = maze;
+        this.TOP_LEFT = new Position(0, 0);
+        this.BOTTOM_RIGHT = new Position(height - 1, width - 1);
+        this.worldheight = height;
+        this.worldwidth = width;
+        this.MAX_ROBOTS = height * width;
+        obstacleList = maze.getObstacles();
+        this.GUI = GUI;
+        robots = new ArrayList<>();
+        if (GUI) gui = new WorldGUI(this);
+    }
+
     /**
      * Sets the current robot by its name.
      * @param name The name of the robot to set as current.

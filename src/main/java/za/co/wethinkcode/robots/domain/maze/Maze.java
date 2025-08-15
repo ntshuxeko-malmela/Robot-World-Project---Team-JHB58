@@ -143,4 +143,9 @@ public class Maze {
     public List<Obstacle> getObstacleList() {
         return obstacleList;
     }
+
+    public void addObstacle(String obstacleString) {
+        Obstacle obstacle = parseObstacle(obstacleString);
+        obstacleList.add(obstacle);
+    }
 }

@@ -16,8 +16,8 @@ import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 public class AsciiWorld {
     private StringBuilder content = new StringBuilder();
     private World world ;
-    int width = WIDTH;  // Use WIDTH from Config
-    int height = HEIGHT;
+    private final int width;
+    private final int height;
 
 
     /**
@@ -25,7 +25,9 @@ public class AsciiWorld {
      * @param world The World object representing the current state of the world.
      */
     public AsciiWorld(World world) {
-        this.world =world;
+        this.world = world;
+        this.width = world.getWorldwidth();
+        this.height = world.getWorldheight();
         content.append("\n------Legend-------\n" +
                 "MOUNTAIN :      '^'\n" +
                 "LAKE :          '~'\n" +
@@ -86,8 +88,10 @@ public class AsciiWorld {
     private void fillRobotsInGrid(String[][] grid) {
         for (Robot robot : world.getBots()) {
             Position pos = robot.getPosition();
-            char firstLetter = Character.toUpperCase(robot.getName().charAt(0));
-            grid[pos.getY()][pos.getX()] = String.valueOf(firstLetter);
+            if (isInsideGrid(pos.getX(), pos.getY(), width, height)) {
+                char firstLetter = Character.toUpperCase(robot.getName().charAt(0));
+                grid[pos.getY()][pos.getX()] = String.valueOf(firstLetter);
+            }
         }
     }
 
@@ -115,6 +119,21 @@ public class AsciiWorld {
             System.out.println("\nSuccessfully wrote world to Ascii-World.txt");
         } catch (IOException e) {
             System.out.println("\nFailed to write to file: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Writes the ASCII representation of the world to a file.
+     */
+    public void writeToFile(String filename) throws IOException {
+        String[][] grid = printToTxt();
+        try (FileWriter writer = new FileWriter(filename)) {
+            for (int y = 0; y < grid.length; y++) {
+                for (int x = 0; x < grid[y].length; x++) {
+                    writer.write(grid[y][x]);
+                }
+                writer.write(System.lineSeparator());
+            }
         }
     }
 

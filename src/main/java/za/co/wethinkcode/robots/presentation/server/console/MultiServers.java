@@ -74,37 +74,89 @@ public class MultiServers implements Runnable {
     public void run() {
         ObstacleType type = ObstacleType.MOUNTAIN;
 
-        Config.loadConfig("config.properties");
-        ConfigOverrideHelper.OverRideConfigProperties(this);
+        loadConfigAndOverride();
 
-        Maze maze = new Maze(" ");
+        Maze maze = createMazeWithObstacle();
 
-        worldInstance = WorldInstanceHelper. createInstance(this, maze, type);
+        worldInstance = createWorldInstance(maze);
         server = new MultiServerEngine(worldInstance);
 
-        if (!ServerStartupHelper.startServer(server, port)) {
+        if (!startServerOnPort()) {
             return;
         }
 
-        if (TestEnvironmentHelper.shouldExitAfterAcceptanceTest()) {
-            ServerShutdownHelper.shutdownServer(server);
+        if (shouldExitAfterAcceptanceTest()) {
+            shutdownServer();
             return;
         }
 
-        if (System.console() == null) {
-            UnitTestModeHandler.handleUnitTestMode(server, () -> isUnitTestMode = true);
+        if (isConsoleUnavailable()) {
+            handleUnitTestMode();
             return;
         }
 
         Scanner scanner = new Scanner(System.in);
-        ServerShutdownHelper.addShutdownHook(server, scanner);
+        addShutdownHook(scanner);
 
+        handleServerCommands(scanner);
+
+        shutdownServerAndScanner(scanner);
+    }
+
+    private void loadConfigAndOverride() {
+        Config.loadConfig("config.properties");
+        ConfigOverrideHelper.OverRideConfigProperties(this);
+    }
+
+    private Maze createMazeWithObstacle() {
+        Maze maze = new Maze(" ");
+        if (obstacle != null && !obstacle.equalsIgnoreCase("none")) {
+            try {
+                maze.addObstacle(obstacle);
+            } catch (Exception e) {
+                System.out.println("Failed to add obstacle: " + e.getMessage());
+            }
+        }
+        return maze;
+    }
+
+    private World createWorldInstance(Maze maze) {
+        return new World(false, width, height, maze);
+    }
+
+    private boolean startServerOnPort() {
+        return ServerStartupHelper.startServer(server, port);
+    }
+
+    private boolean shouldExitAfterAcceptanceTest() {
+        return TestEnvironmentHelper.shouldExitAfterAcceptanceTest();
+    }
+
+    private void shutdownServer() {
+        ServerShutdownHelper.shutdownServer(server);
+    }
+
+    private boolean isConsoleUnavailable() {
+        return System.console() == null;
+    }
+
+    private void handleUnitTestMode() {
+        UnitTestModeHandler.handleUnitTestMode(server, () -> isUnitTestMode = true);
+    }
+
+    private void addShutdownHook(Scanner scanner) {
+        ServerShutdownHelper.addShutdownHook(server, scanner);
+    }
+
+    private void handleServerCommands(Scanner scanner) {
         try {
-            ServerCommandHandler.handleCommands(scanner, worldInstance, server,this);
+            ServerCommandHandler.handleCommands(scanner, worldInstance, server, this);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
 
+    private void shutdownServerAndScanner(Scanner scanner) {
         ServerShutdownHelper.shutdownServerAndCloseScanner(server, scanner);
     }
 
@@ -131,4 +183,3 @@ public class MultiServers implements Runnable {
         return worldInstance;
     }
 }
-
