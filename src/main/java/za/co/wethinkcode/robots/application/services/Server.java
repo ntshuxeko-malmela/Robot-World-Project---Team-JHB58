@@ -3,8 +3,8 @@ package za.co.wethinkcode.robots.application.services;
 import com.google.gson.*;
 import java.io.*;
 import java.net.*;
-import za.co.wethinkcode.robots.application.Commands.robot.*;
-import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
+
+import za.co.wethinkcode.robots.infrastructure.server.IServerCommandProcessor;
 
 /**
  * Server class to handle client connections and process commands.
@@ -14,7 +14,7 @@ import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
 public class Server implements Runnable{
     private String robotName;
     private final Socket socket;
-    private final ServerCommandProcessor commandProcessor;
+    private final IServerCommandProcessor commandProcessor;
 
     /**
      * Constructor to initialize the server with a socket and world instance.
@@ -24,7 +24,7 @@ public class Server implements Runnable{
      * @throws IOException If an I/O error occurs when creating the input/output streams.
      */
 
-    public Server(Socket socket, ServerCommandProcessor commandProcessor) throws IOException {
+    public Server(Socket socket, IServerCommandProcessor commandProcessor) throws IOException {
         String clientMachine = socket.getInetAddress().getHostName();
         System.out.println("Connection from " + clientMachine);
         this.socket = socket;

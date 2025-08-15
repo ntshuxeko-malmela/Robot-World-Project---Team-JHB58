@@ -5,36 +5,24 @@ import za.co.wethinkcode.flow.Recorder;
 import za.co.wethinkcode.robots.application.services.MultiServerEngine;
 import za.co.wethinkcode.robots.domain.config.WorldConfig;
 import za.co.wethinkcode.robots.domain.config.WorldInstanceHelper;
-import za.co.wethinkcode.robots.domain.maze.Maze;
-import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.domain.services.ServerCommandDomainService;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.infrastructure.server.*;
+import za.co.wethinkcode.robots.presentation.server.RobotCommandHandler;
 import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 import za.co.wethinkcode.robots.presentation.server.ServerPromptHelper;
 
-import java.sql.SQLException;
 import java.util.Scanner;
-
 
 @CommandLine.Command(name="Multi-server",
         mixinStandardHelpOptions = true,
         version="1.0",
         description = "command line server inputs")
-
-/**
- * MultiServers class to handle multiple client connections and server commands.
- */
 public class MultiServers implements Runnable {
     private static MultiServerEngine server;
     private static boolean isUnitTestMode = false;
-    public static MultiServerEngine getServer() {
-        return server;
-    }
     private static World worldInstance;
-
-
+    private static NetworkServerManager serverManager;
 
     @CommandLine.Option(names = {"-p", "--port"}, description = "port number to connect to", required = false, defaultValue = "5000")
     private int port;
@@ -44,7 +32,6 @@ public class MultiServers implements Runnable {
 
     @CommandLine.Option(names = {"-w", "--width"}, description = "world size", required = false, defaultValue = "-1")
     private int width;
-
 
     @CommandLine.Option(names = {"-o", "--obstacle"}, description = "position of obstacle in the world or none", defaultValue = "none")
     private String obstacle;
@@ -65,89 +52,52 @@ public class MultiServers implements Runnable {
         return obstacle;
     }
 
-
+    public boolean isUnitTestMode() {
+        return isUnitTestMode;
+    }
 
     @Override
     public void run() {
+        ConfigOverrideHelper.OverRideConfigProperties(this);
         WorldConfig worldConfig = WorldInstanceHelper.createWorldConfig(obstacle);
+        worldInstance = new World(obstacle, Config.HEIGHT, Config.WIDTH);
 
         System.out.println("=== Multi-Server Robot World ===");
         System.out.println("Server Configuration:");
         System.out.println("  Port: " + port);
-        System.out.println("  World Size: " + width + "x" + height);
+        System.out.println("  World Size: " + Config.WIDTH + "x" + Config.HEIGHT);
         System.out.println("  World Config: " + worldConfig.toString());
         System.out.println("================================");
 
-        if (shouldExitAfterTest()) {
+        if (TestEnvironmentHelper.shouldExitAfterAcceptanceTest()) {
             System.out.println("Exiting after test mode");
             return;
         }
 
+        server = new MultiServerEngine(new RobotCommandHandler(worldInstance));
+        serverManager = new NetworkServerManager(server);
+        if (!serverManager.start(port)) {
+            System.err.println("Failed to start server");
+            return;
+        }
+
+        ServerEventNotifier notifier = new ServerEventNotifier(server);
+
         if (System.console() == null) {
-            handleUnitTestMode();
+            UnitTestModeHandler.handleUnitTestMode(server, () -> isUnitTestMode = true);
             return;
         }
 
         Scanner scanner = new Scanner(System.in);
-        addShutdownHook(scanner);
+        ServerShutdownHelper.addShutdownHook(server, scanner);
 
         try {
-            handleServerCommands(scanner);
+            ServerCommandHandler commandHandler = new ServerCommandHandler(worldInstance, server, this);
+            commandHandler.handleCommands(scanner);
         } catch (Exception e) {
             System.err.println("Error handling server commands: " + e.getMessage());
-        }
-
-        stopServerAndCloseScanner(scanner);
-    }
-
-    private void handleServerCommands(Scanner scanner) {
-        ServerCommandDomainService commandService = new ServerCommandDomainService(port, width, height, obstacle);
-        System.out.println("Server started successfully. Type 'help' for commands or 'quit' to exit.");
-
-        while (true) {
-            printServerPrompt();
-            String input = scanner.nextLine().trim();
-
-            if ("quit".equalsIgnoreCase(input)) {
-                System.out.println("Shutting down server...");
-                break;
-            } else {
-                String response = commandService.processCommand(input);
-                System.out.println(response);
-            }
-        }
-    }
-
-    private boolean shouldExitAfterTest() {
-        return Boolean.parseBoolean(System.getProperty("test.exit", "false"));
-    }
-
-    private void handleUnitTestMode() {
-        isUnitTestMode = true;
-        System.out.println("Running in unit test mode");
-        System.out.println("Test mode - Server status: " );
-    }
-
-
-    private void addShutdownHook(Scanner scanner) {
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("\nShutting down server gracefully...");
-            if (scanner != null) {
-                scanner.close();
-            }
-        }));
-    }
-
-    private void stopServerAndCloseScanner(Scanner scanner) {
-        if (scanner != null) {
-            scanner.close();
-        }
-        System.out.println("Server stopped gracefully.");
-    }
-
-    public static void printServerPrompt() {
-        if (!isUnitTestMode) {
-            System.out.print("server> ");
+        } finally {
+            ServerShutdownHelper.shutdownServerAndCloseScanner(server, scanner);
         }
     }
 
@@ -160,4 +110,3 @@ public class MultiServers implements Runnable {
         System.exit(exitCode);
     }
 }
-
