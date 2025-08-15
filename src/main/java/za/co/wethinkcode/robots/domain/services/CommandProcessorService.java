@@ -5,17 +5,20 @@ import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.*;
 import za.co.wethinkcode.robots.application.Commands.robot.look.LookCommand;
-import za.co.wethinkcode.robots.application.Commands.server.HelpCommand;
+import za.co.wethinkcode.robots.application.adapters.WorldOperationsAdapter;
+import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
 
 public class CommandProcessorService implements ServerCommandProcessor {
+    private final WorldOperations worldOps;
     private static World world;
 
     public CommandProcessorService(World worldInstance){
         world = worldInstance;
+        this.worldOps = new WorldOperationsAdapter(worldInstance);
     }
 
     @Override
@@ -57,7 +60,7 @@ public class CommandProcessorService implements ServerCommandProcessor {
         } catch (Exception e) {
             return createExceptionResponse(response, data);
         }
-        response = command.execute(world);
+        response = command.execute(worldOps);
         Robot currentRobot = world.getCurrentRobot();
 
         updateRobotStatus(response, currentRobot, commandName);
@@ -72,7 +75,7 @@ public class CommandProcessorService implements ServerCommandProcessor {
             case "turn" -> TurnCommand.getInstance(String.valueOf(args.get(0)));
             case "state" -> StateCommand.getInstance();
             case "look" -> LookCommand.getInstance();
-            case "help" -> HelpCommand.getInstance();
+            case "help" -> null; // HelpCommand.getInstance();
             case "fire" -> FireCommand.getInstance();
             case "reload" -> ReloadCommand.getInstance();
             case "repair" -> RepairCommand.getInstance();
