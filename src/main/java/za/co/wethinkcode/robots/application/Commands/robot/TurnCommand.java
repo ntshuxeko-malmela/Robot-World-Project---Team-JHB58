@@ -2,7 +2,7 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.world.World;
 
 /**
  * The Turn class represents a command to turn the robot in a specified direction.
@@ -37,11 +37,31 @@ public class TurnCommand extends Command {
      * Executes the turn command, which changes the direction of the robot.
      * The direction is determined by the argument passed to the command.
      *
-     * @param worldOps the world operations interface to execute the command
+     * @param world the world in which the robot is located
      * @return a JsonObject containing the result of the command execution
      */
     @Override
-    public JsonObject execute(WorldOperations worldOps) {
-        return worldOps.executeRobotCommand(null, "turn", getArgument());
+    public JsonObject execute(World world) {
+        JsonObject response = new JsonObject();
+        JsonObject data = new JsonObject();
+        boolean turn;
+
+        if (getArgument().equals("\"right\"")){
+            turn = true;
+        } else if (getArgument().equals("\"left\"")) {
+            turn = false;
+        }
+        else {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "Invalid command, please enter 'turn <right/left>'.");
+            response.add("data", data);
+            return response;
+        }
+        world.getCurrentRobot().updateDirection(turn);
+
+        response.addProperty("result", "OK");
+        data.addProperty("message", "Done");
+        response.add("data", data);
+        return response;
     }
 }

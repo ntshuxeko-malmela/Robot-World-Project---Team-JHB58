@@ -7,12 +7,13 @@ import java.io.BufferedReader;
 import java.io.IOException;
 
 public class ServerCommunicator {
-    public static void listenToServer(BufferedReader in, String robotName, ClientConfiguration config) {
+    
+    public static void listenToServer(BufferedReader in, String robotName) {
         try {
             String response;
             while ((response = in.readLine()) != null) {
                 if (response.equalsIgnoreCase("quit")) {
-                    ClientErrorHandler.handleServerError(new Exception("Server requested quit"), "Server wants to quit");
+                    System.out.println("\nServer wants to quit. Bye!");
                     System.exit(0);
                 }
 
@@ -24,20 +25,21 @@ public class ServerCommunicator {
                     if (robotIsDead(formatted)) {
                         handleDeath();
                     }
+
                 } catch (Exception e) {
-                    ClientErrorHandler.handleServerError(e, "Bad response from server: " + response);
+                    System.out.println("\nBad response from server:");
+                    System.out.println("  Raw: " + response + " Error: " + e.getMessage());
                 }
             }
         } catch (IOException e) {
-            ClientErrorHandler.handleConnectionError(e, "Lost connection to server");
-            System.exit(1);
+            System.out.println("Lost connection to server. " + e.getMessage());
         }
     }
-
+    
     private static boolean robotIsDead(String formatted) {
         return formatted.contains("DEAD") || formatted.contains("QUIT");
     }
-
+    
     private static void handleDeath() {
         System.out.println("Robot is dead!");
         System.out.println("Your robot got destroyed.");

@@ -2,7 +2,11 @@ package za.co.wethinkcode.robots.application.Commands.server;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.world.AsciiWorld;
+import za.co.wethinkcode.robots.domain.world.World;
+
+import java.util.List;
 
 /**
  * The Dump class represents a command to dump the current state of the world.
@@ -34,8 +38,42 @@ public class DumpCommand extends Command {
     }
 
 
-    @Override
-    public JsonObject execute(WorldOperations worldOps) {
-        return worldOps.getWorldStatus();
+    /**
+     * Prints the current state of the obstacles in the world.
+     *
+     * @param obstacleList the list of obstacles to be printed
+     */
+    public void listObstacles(List<Obstacle> obstacleList) {
+        System.out.println("Obstacles currently in world:");
+        for (int i = 0; i < obstacleList.size(); i++) {
+            System.out.println("Obstacle " + (i + 1) + ": " + obstacleList.get(i));
+        }
     }
+
+
+    @Override
+    public JsonObject execute(World world) {
+        return new JsonObject();
+    }
+
+
+    /**
+     * Prints the current state of the world, including the robots and obstacles.
+     *
+     * @param world the world to be dumped
+     */
+    public void dump(World world) {
+        System.out.println("Dumping world...");
+        System.out.println("the size of the world is :" + world.getWorldheight() + "," + world.getWorldwidth());
+        StringBuilder names = new StringBuilder("[");
+        if (!world.getBots().isEmpty()) {
+            names.deleteCharAt(names.length() - 1);
+        }
+        new RobotsCommand().printRobots(world);
+        listObstacles(world.getObstacles());
+        AsciiWorld txtWorld = new AsciiWorld(world);
+        txtWorld.buildAscii();
+        System.out.println(txtWorld.getContent().toString());
+    }
+
 }

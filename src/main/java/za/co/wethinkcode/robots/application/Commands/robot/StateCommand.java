@@ -2,7 +2,8 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.robot.Robot; // Import Robot
 
 /**
  * Handles the "state" command.
@@ -11,8 +12,8 @@ import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
  * The actual state data is typically added by the calling handler method.
  */
 public class StateCommand extends Command {
-
     private static StateCommand instance;
+
 
     /**
      * Private constructor for StateCommand.
@@ -39,11 +40,27 @@ public class StateCommand extends Command {
      * Checks if a current robot context exists and returns a basic success
      * or error JSON response. The detailed state is added later by the caller.
      *
-     * @param worldOps The WorldOperations object, used here to get the robot state.
+     * @param world The World object, used here mainly to check for the current robot.
      * @return A JsonObject indicating success or failure (if no robot is active).
      */
     @Override
-    public JsonObject execute(WorldOperations worldOps) {
-        return worldOps.getRobotState(null);
+    public JsonObject execute(World world) {
+        JsonObject response = new JsonObject();
+        JsonObject data = new JsonObject();
+
+        Robot currentRobot = world.getCurrentRobot();
+
+        if (currentRobot == null) {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "No active robot. Cannot get state.");
+        } else {
+
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Robot state follows.");
+        }
+
+        response.add("data", data);
+
+        return response;
     }
 }

@@ -78,7 +78,7 @@ public class WorldDatabaseManager {
 
         for (Robot r : robots) {
             ps.setString(1, r.getName());
-            ps.setString(2, r.getType().toString());
+            ps.setString(2, r.getType());
             ps.setInt(3, r.getPosition().getX());
             ps.setInt(4, r.getPosition().getY());
             ps.setString(5, r.getCurrentDirection().toString());
@@ -149,9 +149,15 @@ public class WorldDatabaseManager {
             stment.close();
 
             // Now create the World once
-            World restoredWorld = new World(maze.toString(), height, width);
+            boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
+            World restoredWorld = new World(enableGUI, maze.toString());
+            restoredWorld.setWorldwidth(width);
+            restoredWorld.setWorldheight(height);
+
+
             MultiServers.setWorldInstance(restoredWorld);
-            System.out.println("The new world size is: " + MultiServers.getWorldInstance().getWorldheight() + " ," + MultiServers.getWorldInstance().getWorldwidth());
+
+            System.out.println("The new world size is: "+MultiServers.getWorldInstance().getWorldheight()+" ," +MultiServers.getWorldInstance().getWorldwidth());
             return restoredWorld;
         } catch (SQLException e) {
             System.err.println("Error restoring world: " + e.getMessage());

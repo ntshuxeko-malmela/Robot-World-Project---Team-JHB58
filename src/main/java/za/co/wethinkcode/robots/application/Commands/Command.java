@@ -2,7 +2,7 @@ package za.co.wethinkcode.robots.application.Commands;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.world.World;
 
 /**
  * Abstract class representing a command to be executed in the game.
@@ -104,10 +104,12 @@ public abstract class Command {
     }
 
     /**
-     * Executes the command using WorldOperations interface
-     * @param worldOps The world operations interface
-     * @return JsonObject response
+     * Executes the command in the given world.
+     * This method should be implemented by subclasses to define the specific behavior of the command.
+     *
+     * @param world the world in which the command is executed
+     * @return a JsonObject containing the result of the command execution
      */
-    public abstract JsonObject execute(WorldOperations worldOps);
+    public abstract JsonObject execute(World world);
 
 }

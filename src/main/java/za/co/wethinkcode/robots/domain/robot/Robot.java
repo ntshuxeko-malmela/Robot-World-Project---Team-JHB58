@@ -1,11 +1,15 @@
 package za.co.wethinkcode.robots.domain.robot;
-
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
+import za.co.wethinkcode.robots.application.services.Server;
+
 import java.util.Objects;
+
+import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 import static za.co.wethinkcode.robots.domain.model.Direction.*;
 import static za.co.wethinkcode.robots.domain.model.OperationalStatus.*;
 
@@ -20,16 +24,11 @@ public class Robot {
     private OperationalStatus status;
     private String name;
     private int shield;
-    private int maxShots;
-    private int maxShields;
+    private int maxShots = MAX_SHOTS;
+    private int maxShields = MAX_SHIELD;
     private int shots;
-    private final RobotType type;
+    private final String type;
     private final int bulletDistance;
-
-
-    public Robot(String name, String type){
-        this(name, RobotType.fromString(type));
-    }
 
     /**
      * Constructor for the Robot class.
@@ -38,17 +37,23 @@ public class Robot {
      * @param name The name of the robot.
      * @param type The type of the robot.
      */
-    public Robot(String name, RobotType type) {
+    public Robot(String name, String type) {
+        super();
         this.position = new Position(0,0);
         this.name = name;
         this.currentDirection = NORTH;
         this.status = NORMAL;
+        if (type.equals("sniper")){
+            maxShots = 1;
+            maxShields = 1;
+        }else if (type.equals("soldier")){
+            maxShots = 3;
+            maxShields = 3;
+        }else type = "hitbot";
         this.type = type;
-        this.maxShots = type.getDefaultShots();
-        this.maxShields = type.getDefaultShields();
-        this.bulletDistance = 6 - maxShots;
-        this.shots = maxShots;
-        this.shield = maxShields;
+        bulletDistance = 6 - maxShots;
+        shots = maxShots;
+        shield = maxShields;
     }
 
     /**
@@ -61,19 +66,18 @@ public class Robot {
      * @param shots The number of shots the robot has.
      */
     public Robot(String name,String type, int shield, int shots){
-        this(name,RobotType.fromString(type),shield,shots);
-    }
-
-    public Robot(String name, RobotType type, int shield, int shot) {
+        super();
         this.position = new Position(0,0);
         this.name = name;
         this.currentDirection = NORTH;
         this.status = NORMAL;
         this.type = type;
-        this.shots = shot;
-        this.shield = shield;
-        this.bulletDistance = 6 - maxShots;
 
+        this.maxShields = shield;
+        this.maxShots = shots;
+        this.shield = shield;
+        this.shots = shots;
+        this.bulletDistance = 6 - maxShots;
     }
 
     /**
@@ -81,7 +85,7 @@ public class Robot {
      * Initializes the robot's name, type, direction, status, shield, and shots.
      */
     public Robot(){
-        this("Robot",RobotType.SOLDIER);
+        this("Robot","soldier");
     }
 
     /**
@@ -97,7 +101,7 @@ public class Robot {
      * @return The type of the robot.
      */
 
-    public RobotType getType(){
+    public String getType(){
         return type;
     }
 
@@ -148,31 +152,14 @@ public class Robot {
         this.currentDirection = calculateDirection(turnRight);
     }
 
-private Direction calculateDirection(boolean turnRight) {
-    Direction currentDirection = getCurrentDirection();
-    return switch (currentDirection) {
-        case NORTH -> handleNorth(turnRight);
-        case EAST -> handleEast(turnRight);
-        case SOUTH -> handleSouth(turnRight);
-        case WEST -> handleWest(turnRight);
-    };
-}
-
-private Direction handleNorth(boolean turnRight) {
-    return turnRight ? Direction.EAST : Direction.WEST;
-}
-
-private Direction handleEast(boolean turnRight) {
-    return turnRight ? Direction.SOUTH : Direction.NORTH;
-}
-
-private Direction handleSouth(boolean turnRight) {
-    return turnRight ? Direction.WEST : Direction.EAST;
-}
-
-private Direction handleWest(boolean turnRight) {
-    return turnRight ? Direction.NORTH : Direction.SOUTH;
-}
+    private Direction calculateDirection(boolean turnRight) {
+        return switch (getCurrentDirection()){
+            case NORTH -> turnRight? Direction.EAST: Direction.WEST;
+            case EAST -> turnRight? Direction.SOUTH: Direction.NORTH;
+            case SOUTH -> turnRight? Direction.WEST: Direction.EAST;
+            case WEST -> turnRight? Direction.NORTH: Direction.SOUTH;
+        };
+    }
 
     /**
      * Returns a string representation of the robot's current state.
@@ -241,40 +228,24 @@ private Direction handleWest(boolean turnRight) {
     private boolean gotHit(Direction direction, Robot bullet) {
         System.out.println(bullet.bulletDistance);
         boolean isHit = switch (direction) {
-            case NORTH -> isHitFromNorth(bullet);
-            case SOUTH -> isHitFromSouth(bullet);
-            case EAST -> isHitFromEast(bullet);
-            case WEST -> isHitFromWest(bullet);
+            case NORTH -> (this.position.getY() < bullet.position.getY())&& (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
+            case SOUTH -> (this.position.getY() > bullet.position.getY())&& (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
+            case EAST -> (this.position.getX() > bullet.position.getX()) && (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
+            case WEST -> (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
         };
         if (isHit) {
-            decrementShield();
+            if (this.shield <= 0) {
+                this.status = DEAD;
+
+                Server handler = MultiServers.clientHandlerMap.get(this.name);
+                if (handler != null) {
+                    handler.sendQuit();
+                }
+
+            }
+            else shield--;
         }
         return isHit;
-    }
-
-    private boolean isHitFromNorth(Robot bullet){
-        return (this.position.getY() < bullet.position.getY())&& (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-    }
-
-    private boolean isHitFromSouth(Robot bullet){
-        return (this.position.getY() > bullet.position.getY())&& (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-    }
-
-    private boolean isHitFromEast(Robot bullet){
-        return (this.position.getX() > bullet.position.getX()) && (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
-    }
-
-    private boolean isHitFromWest(Robot bullet){
-        return (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
-    }
-
-    public void decrementShield(){
-        if (shield > 0) {
-            shield--;
-            if (shield <= 0) {
-                this.status = DEAD;
-            }
-        }
     }
 
     /**
@@ -287,7 +258,7 @@ private Direction handleWest(boolean turnRight) {
         position.add(this.position.getX());
         position.add(this.position.getY());
         state.add("position", position);
-        state.addProperty("make", type.toString());
+        state.addProperty("make", type);
         state.addProperty("direction", currentDirection.toString());
         state.addProperty("shields", Integer.parseInt(String.valueOf(shield)));
         state.addProperty("shots", Integer.parseInt(String.valueOf(shots)));
@@ -304,8 +275,18 @@ private Direction handleWest(boolean turnRight) {
      * @return true if the reload was successful.
      */
     public boolean reload(){
-        setStatus(RELOAD);
-        shots = maxShots;
+        try {
+            setStatus(RELOAD);
+            Server handler = MultiServers.clientHandlerMap.get(this.name);
+            if (handler != null) {
+                handler.sendReloadMessage();
+            }
+            shots = maxShots;
+            Thread.sleep(REPAIR_DURATION* 1000L);
+            setStatus(NORMAL);
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }
         return true;
     }
 
@@ -317,11 +298,20 @@ private Direction handleWest(boolean turnRight) {
      * @return true if the repair was successful.
      */
     public boolean repair(){
-        setStatus(REPAIR);
-        shield = maxShields;
+        try {
+            setStatus(REPAIR);
+            Server handler = MultiServers.clientHandlerMap.get(this.name);
+            if (handler != null) {
+                handler.sendRepairMessage();
+            }
+            shield = maxShields;
+            Thread.sleep(REPAIR_DURATION* 1000L);
+            setStatus(NORMAL);
+        }catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }
         return true;
     }
-
 
     /**
      * Sets the robot's name.
@@ -339,17 +329,6 @@ private Direction handleWest(boolean turnRight) {
         Robot other = (Robot) obj;
         return Objects.equals(this.name, other.getName());
     }
-
-    /**
-     * Generates a hash code for the robot based on its name.
-     *
-     * @return The hash code of the robot.
-     */
-    @Override
-    public int hashCode() {
-        return Objects.hash(name);
-    }
-
 
     public int getShield() {
         return shield;
@@ -378,4 +357,17 @@ private Direction handleWest(boolean turnRight) {
     public void setShots(int shots) {
         this.shots = shots;
     }
+
+    /**
+     * Generates a hash code for the robot based on its name.
+     *
+     * @return The hash code of the robot.
+     */
+    @Override
+    public int hashCode() {
+        return Objects.hash(name);
+    }
+
+
+
 }

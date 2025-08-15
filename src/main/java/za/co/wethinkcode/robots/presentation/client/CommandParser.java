@@ -1,7 +1,7 @@
 package za.co.wethinkcode.robots.presentation.client;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 
 public class CommandParser {
     private static final String TURN_LEFT = "left";
@@ -19,17 +19,15 @@ public class CommandParser {
     private static final String COMMAND_SAVE = "save";
     private static final String COMMAND_RESTORE = "restore";
 
+
     private static final String ROBOT_SNIPER = "sniper";
     private static final String ROBOT_SOLDIER = "soldier";
     private static final String ROBOT_HITBOT = "hitbot";
 
-    public static JsonObject parseCommand(String input, String robotName) {
+    public static JsonObject parseCommand(String input, String robotName){
         if (input == null || input.trim().isEmpty()) {
-            throw new IllegalArgumentException("Command cannot be empty");
+            throw new IllegalArgumentException("Need a command");
         }
-
-        // Validate command first
-        ClientInputValidator.validateCommand(input, robotName);
 
         String[] originalParts = input.trim().split(" ");
         String[] parts = input.trim().toLowerCase().split(" ");
@@ -37,50 +35,42 @@ public class CommandParser {
 
         if (cmd.equals(COMMAND_LAUNCH)) {
             return handleLaunch(originalParts);
-        } else if (cmd.equals(COMMAND_FORWARD) || cmd.equals(COMMAND_BACK)) {
+        } else if (isMovementCommand(cmd)) {
             return handleMovement(parts, robotName);
         } else if (cmd.equals(COMMAND_TURN)) {
             return handleTurn(parts, robotName);
-        } else if (cmd.equals(COMMAND_SAVE) || cmd.equals(COMMAND_RESTORE)) {
-            return handleWorldCommand(parts, robotName);
         } else if (isSimpleCommand(cmd)) {
             return makeSimpleCommand(cmd, robotName);
         } else {
-            throw new IllegalArgumentException("Unsupported command: " + cmd);
+            return makeSimpleCommand(cmd, robotName);
         }
     }
 
-    private static boolean isSimpleCommand(String command) {
+    private static boolean isMovementCommand(String command){
+        return command.equals(COMMAND_FORWARD) || command.equals(COMMAND_BACK);
+    }
+
+    private static boolean isSimpleCommand(String command){
         return switch (command) {
-            case COMMAND_STATE, COMMAND_LOOK, COMMAND_FIRE, COMMAND_RELOAD, COMMAND_REPAIR, COMMAND_HELP -> true;
+            case COMMAND_STATE, COMMAND_LOOK, COMMAND_FIRE, COMMAND_RELOAD, COMMAND_REPAIR, COMMAND_HELP , COMMAND_SAVE,COMMAND_RESTORE-> true;
             default -> false;
         };
     }
 
-    private static JsonObject handleLaunch(String[] parts) {
-        if (parts.length != 3 && parts.length != 5) {
-            throw new IllegalArgumentException("Need: launch <type> <name> [shields shots]");
+    private static JsonObject handleLaunch(String[] parts){
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Need: launch <type> <name>");
         }
 
         String type = parts[1].toLowerCase();
         String name = parts[2];
 
         if (!isValidRobotType(type)) {
-            throw new IllegalArgumentException("Invalid robot type: " + type);
+            throw new IllegalArgumentException("Bad robot type: " + type);
         }
 
         JsonArray args = new JsonArray();
         args.add(type);
-        if (parts.length == 5) {
-            try {
-                int shields = Integer.parseInt(parts[3]);
-                int shots = Integer.parseInt(parts[4]);
-                args.add(shields);
-                args.add(shots);
-            } catch (NumberFormatException e) {
-                throw new IllegalArgumentException("Shields and shots must be valid numbers");
-            }
-        }
         return buildCommand(COMMAND_LAUNCH, name, args);
     }
 
@@ -102,7 +92,7 @@ public class CommandParser {
             args.add(steps);
             return buildCommand(parts[0], robotName, args);
         } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid number of steps: " + parts[1]);
+            throw new IllegalArgumentException("Bad number: " + parts[1]);
         }
     }
 
@@ -113,22 +103,12 @@ public class CommandParser {
 
         String direction = parts[1].toLowerCase();
         if (!direction.equals(TURN_LEFT) && !direction.equals(TURN_RIGHT)) {
-            throw new IllegalArgumentException("Turn must be 'left' or 'right', not: " + direction);
+            throw new IllegalArgumentException("Turn left or right, not: " + direction);
         }
 
         JsonArray args = new JsonArray();
         args.add(direction);
         return buildCommand(COMMAND_TURN, robotName, args);
-    }
-
-    private static JsonObject handleWorldCommand(String[] parts, String robotName) {
-        if (parts.length != 2) {
-            throw new IllegalArgumentException("Need: " + parts[0] + " <worldname>");
-        }
-
-        JsonArray args = new JsonArray();
-        args.add(parts[1]);
-        return buildCommand(parts[0], robotName, args);
     }
 
     private static JsonObject makeSimpleCommand(String command, String robotName) {

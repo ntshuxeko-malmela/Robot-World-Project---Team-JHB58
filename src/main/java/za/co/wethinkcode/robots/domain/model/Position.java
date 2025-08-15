@@ -28,6 +28,33 @@ public class Position {
     }
 
     /**
+     * Checks if the current position is equal to another position.
+     *
+     * @param o the object to compare with
+     * @return true if the positions are equal, false otherwise
+     */
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+
+        Position position = (Position) o;
+
+        if (x != position.x) return false;
+        return y == position.y;
+    }
+
+    /**
+     * Returns the hash code of the position.
+     *
+     * @return the hash code of the position
+     */
+    @Override
+    public String toString(){
+        return "(x: "+x+", y: "+y+")";
+    }
+
+    /**
      * Checks if the current position is within a specified rectangular area.
      *
      * @param topLeft the top-left corner of the rectangle
@@ -72,36 +99,5 @@ public class Position {
         }
 
         return new Position(newX, newY);
-    }
-
-    /**
-     * Checks if the current position is equal to another position.
-     *
-     * @param o the object to compare with
-     * @return true if the positions are equal, false otherwise
-     */
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-
-        Position position = (Position) o;
-
-        return x == position.x && y == position.y;
-    }
-
-    /**
-     * Returns the hash code of the position.
-     *
-     * @return the hash code of the position
-     */
-    @Override
-    public String toString(){
-        return "(x: "+x+", y: "+y+")";
-    }
-
-    @Override
-    public int hashCode() {
-        return java.util.Objects.hash(x, y);
     }
 }

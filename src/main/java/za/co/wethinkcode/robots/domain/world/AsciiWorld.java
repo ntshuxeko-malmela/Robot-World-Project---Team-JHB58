@@ -16,18 +16,16 @@ import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 public class AsciiWorld {
     private StringBuilder content = new StringBuilder();
     private World world ;
-    private int width;  // Use WIDTH from Config
-    private int height;
+    int width = WIDTH;  // Use WIDTH from Config
+    int height = HEIGHT;
 
 
     /**
      * Constructor for AsciiWorld.
      * @param world The World object representing the current state of the world.
      */
-    public AsciiWorld(World world,int width,int height) {
+    public AsciiWorld(World world) {
         this.world =world;
-        this.width = width;
-        this.height = height;
         content.append("\n------Legend-------\n" +
                 "MOUNTAIN :      '^'\n" +
                 "LAKE :          '~'\n" +

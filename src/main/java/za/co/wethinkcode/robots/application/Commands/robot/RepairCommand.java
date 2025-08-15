@@ -2,7 +2,7 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.world.World;
 
 /**
  * The RepairCommand class represents a command to repair a robot's shields.
@@ -36,11 +36,26 @@ public class RepairCommand extends Command {
      * Executes the repair command in the given world.
      * It repairs the robot's shields and returns the result.
      *
-     * @param worldOps the world operations interface to execute the command
+     * @param world the world in which the command is executed
      * @return a JsonObject containing the result of the repair command
      */
     @Override
-    public JsonObject execute(WorldOperations worldOps) {
-        return worldOps.executeRobotCommand(null, "repair");
+    public JsonObject execute(World world) {
+        JsonObject response = new JsonObject();
+        JsonObject data = new JsonObject();
+        String result,message;
+
+        if (world.getCurrentRobot().repair()){
+            result = "OK";
+            message = "Done";
+        }else {
+            result = "ERROR";
+            message = "Repair failed";
+        }
+
+        response.addProperty("result", result);
+        data.addProperty("message", message);
+        response.add("data", data);
+        return response;
     }
 }

@@ -1,42 +1,43 @@
 package za.co.wethinkcode.robots.infrastructure.config;
 
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.Properties;
 
 /**
  * The Config class is responsible for loading and storing configuration settings for the robot simulation.
- * It uses ConfigurationLoader, EnvironmentConfigHandler, and ConfigurationValidator to manage settings.
+ * It reads properties from a configuration file and provides static variables to access these settings.
  */
 public class Config {
+
 
     public static int HEIGHT;
     public static int WIDTH;
     public static String HOST;
     public static int PORT;
     public static int VISIBILITY;
-    public static int REPAIR_DURATION; // seconds
+    public static int REPAIR_DURATION ; // seconds
     public static int RELOAD_DURATION; // seconds
     public static int MAX_SHIELD;
     public static int MAX_SHOTS;
     public static String OBSTACLE_MODE;
-    public static String DB_PATH;
 
     /**
-     * Loads configuration settings using the specified environment or default configuration.
-     * Validates the loaded properties and assigns them to static fields.
+     * Loads configuration settings from a properties file.
+     * The properties file should contain key-value pairs for various settings.
      *
-     * @param env The environment name (e.g., "dev", "prod"), or null for default.
-     * @throws RuntimeException If configuration loading or validation fails.
+     * @param configFile The path to the configuration file.
      */
-    public static void loadConfig(String env) {
-        ConfigurationLoader loader = new ConfigurationLoader();
-        EnvironmentConfigHandler envHandler = new EnvironmentConfigHandler(loader);
-        ConfigurationValidator validator = new ConfigurationValidator();
+    public static void loadConfig(String configFile) {
+        Properties properties = new Properties();
+        File rawFile = new File(configFile);
 
-        try {
-            Properties properties = envHandler.loadEnvironmentConfig(env);
-            validator.validate(properties);
+        File file = new File(rawFile.getAbsolutePath().replace("config.properties", "src/main/java/za/co/wethinkcode/robots/infrastructure/config/config.properties"));
 
+
+        try(FileInputStream fileInputStream = new FileInputStream(file)) {
+            properties.load(fileInputStream);
             HEIGHT = Integer.parseInt(properties.getProperty("HEIGHT"));
             WIDTH = Integer.parseInt(properties.getProperty("WIDTH"));
             HOST = properties.getProperty("HOST");
@@ -47,20 +48,8 @@ public class Config {
             MAX_SHIELD = Integer.parseInt(properties.getProperty("MAX_SHIELD"));
             MAX_SHOTS = Integer.parseInt(properties.getProperty("MAX_SHOTS"));
             OBSTACLE_MODE = properties.getProperty("OBSTACLE_MODE");
-            DB_PATH = properties.getProperty("DB_PATH");
         } catch (IOException e) {
-            throw new RuntimeException("Failed to load configuration: " + e.getMessage(), e);
-        } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Invalid configuration: " + e.getMessage(), e);
+            throw new RuntimeException(e);
         }
-    }
-
-    /**
-     * Loads configuration with the environment specified by the 'env' system property.
-     * If no environment is specified, uses the default configuration.
-     */
-    public static void loadConfig() {
-        String env = System.getProperty("env");
-        loadConfig(env);
     }
 }

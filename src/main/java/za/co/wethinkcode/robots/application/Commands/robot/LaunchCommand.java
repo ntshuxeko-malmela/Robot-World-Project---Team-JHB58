@@ -2,15 +2,19 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
+import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
+import java.util.Random;
+import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
+import za.co.wethinkcode.robots.presentation.client.ResponseFormatter;
 
 /**
  * The Launch class represents a command to launch a robot in the world.
  * It extends the Command class and implements the execute method to perform the launch action.
  */
 public class LaunchCommand extends Command {
-
     private static LaunchCommand instance;
 
     /**
@@ -67,22 +71,46 @@ public class LaunchCommand extends Command {
      * The name is set to "launch".
      */
     @Override
-    public JsonObject execute(WorldOperations worldOps) {
-        JsonArray args = getArguments();
-        if (args != null && args.size() >= 2) {
-            String robotType = args.get(0).getAsString();
-            String robotName = args.get(1).getAsString();
-            return worldOps.addRobot(robotType, robotName);
-        }
-        return createErrorResponse("Invalid launch arguments");
-    }
-
-    private JsonObject createErrorResponse(String message) {
+    public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
-        response.addProperty("result", "ERROR");
         JsonObject data = new JsonObject();
-        data.addProperty("message", message);
+        String robotType = getArguments().get(0).getAsString();
+        if (world.getBots().stream().noneMatch(r -> r.getName().equals(getArgument()))) {
+            Robot newRobot = createNewRobot(robotType);
+
+            world.setCurrentRobot(newRobot);
+            world.addRobot(newRobot);
+            launchRobotIntoRandomPosition(world, newRobot);
+            System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + ResponseFormatter.showState(newRobot.state()));
+
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Robot '" + getArgument() + "' of type '" + robotType + "' launched.");
+        }
         response.add("data", data);
         return response;
+    }
+
+    private Robot createNewRobot(String robotType) {
+        Robot newRobot;
+        if (getArguments().size() == 3){
+            int maxShields = getArguments().get(1).getAsInt();
+            int maxShots = getArguments().get(2).getAsInt();
+            newRobot = new Robot(getArgument(), robotType,maxShields,maxShots);
+        }else {
+            newRobot = new Robot(getArgument(), robotType);
+        }
+        return newRobot;
+    }
+
+    private void launchRobotIntoRandomPosition(World world, Robot newRobot) {
+        Random rand = new Random();
+        for (int i = 0; i < 100; i++) {
+            Position pos = new Position(rand.nextInt(HEIGHT), rand.nextInt(WIDTH));
+            if (world.isLaunchAllowed(pos)) {
+                newRobot.setPosition(pos);
+                return;
+            }
+        }
+        newRobot.setPosition(new Position(0, 0));
     }
 }
