@@ -1,10 +1,8 @@
 package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.domain.model.UpdateResponse;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.domain.world.World;
-import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
+import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
 
 /**
  * The Move class represents a command to move the robot in a specified direction.
@@ -12,7 +10,6 @@ import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
  * This class provides a factory method to create instances for forward and back commands.
  */
 public class MoveCommand extends Command {
-
 
     private static MoveCommand instance;
 
@@ -55,46 +52,11 @@ public class MoveCommand extends Command {
      * Executes the move command, which changes the position of the robot in the world.
      * The direction and number of steps are determined by the command's name and argument.
      *
-     * @param world the world in which the robot is located
+     * @param worldOps the world operations interface to execute the command
      * @return a JsonObject containing the result of the command execution
      */
     @Override
-    public JsonObject execute(World world) {
-        JsonObject response = new JsonObject();
-        JsonObject data = new JsonObject();
-        if (getArgument().isEmpty()) setArgument("0");
-        int nrSteps = Integer.parseInt(getArgument());
-
-
-        if (nrSteps <= 0) {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "please enter '<forward/back> x' where x is steps to take.");
-            response.add("data", data);
-            return response;
-        }
-        int directionMultiplier = 1;
-        if(getName().equals("back") || getName().equals("backward")) {
-            directionMultiplier = -1;
-        }
-        UpdateResponse result = world.updatePosition(nrSteps * directionMultiplier);
-        String message = "";
-        if (result == SUCCESS) {
-            message = "Done";
-        }else if (result == FAILURE_OBSTRUCTED) {
-            message = "Obstructed";
-        }else if (result == FAILURE_OUT_OF_BOUNDS) {
-            message = "DIED: fell out of bounds";
-        } else if (result == DIED_FELL_IN_PIT) {
-            message = "DIED : fell in a bottomless pit";
-        }else {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "Invalid command, please enter '<forward/back> x' where x is steps to take.");
-            response.add("data", data);
-            return response;
-        }
-        response.addProperty("result", "OK");
-        data.addProperty("message", message);
-        response.add("data", data);
-        return response;
+    public JsonObject execute(WorldOperations worldOps) {
+        return worldOps.executeRobotCommand(null, "forward");
     }
 }

@@ -2,7 +2,7 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
 
 /**
  * The ReloadCommand class represents a command to reload a robot's shots.
@@ -36,26 +36,11 @@ public class ReloadCommand extends Command {
      * Executes the reload command in the given world.
      * It reloads the shots and returns the result.
      *
-     * @param world the world in which the command is executed
+     * @param worldOps the world operations interface to execute the command
      * @return a JsonObject containing the result of the fire command
      */
     @Override
-    public JsonObject execute(World world) {
-        JsonObject response = new JsonObject();
-        JsonObject data = new JsonObject();
-        String result,message;
-
-        if (world.getCurrentRobot().reload()){
-            result = "OK";
-            message = "Done";
-        }else {
-            result = "ERROR";
-            message = "Reload failed";
-        }
-
-        response.addProperty("result", result);
-        data.addProperty("message", message);
-        response.add("data", data);
-        return response;
+    public JsonObject execute(WorldOperations worldOps) {
+        return worldOps.executeRobotCommand(null, "reload");
     }
 }

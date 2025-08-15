@@ -1,8 +1,8 @@
-package za.co.wethinkcode.robots.application.Commands.server;
+package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.application.interfaces.WorldOperations;
 
 /**
  * Handles the "help" command.
@@ -36,11 +36,11 @@ public class HelpCommand extends Command {
      * Executes the help command.
      * Generates a JSON response containing a list of available commands.
      *
-     * @param world The current World object (not directly used by help, but required by the method signature).
+     * @param worldOps The current WorldOperations object (not directly used by help, but required by the method signature).
      * @return A JsonObject containing the help message under the "data" field, with a "result" of "OK".
      */
     @Override
-    public JsonObject execute(World world) {
+    public JsonObject execute(WorldOperations worldOps) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
 
@@ -49,18 +49,17 @@ public class HelpCommand extends Command {
                   HELP                - Show this help message.
                   STATE               - Ask for the robot's current state.
                   LAUNCH <type> <name> - Launch a new robot (e.g., LAUNCH sniper HAL).
-                  FORWARD <steps>     - Move the robot forward by <steps>.
-                  BACK <steps>        - Move the robot backward by <steps>.
-                  TURN <left|right>   - Turn the robot left or right.
-                  LOOK                - Look around for obstacles and robots.
-                  REPAIR              - Start repairing the robot's shields (takes time).
-                  RELOAD              - Start reloading the robot's weapon (takes time).
-                  FIRE                - Fire the robot's weapon (requires aiming/reload).
+                  FORWARD <steps>     - Move robot forward by specified steps.
+                  BACK <steps>        - Move robot backward by specified steps.
+                  TURN left/right     - Turn robot left or right.
+                  FIRE                - Fire at target in robot's direction.
+                  RELOAD              - Reload robot's weapon.
+                  REPAIR              - Repair robot's shields.
+                  LOOK                - Look around for obstacles and other robots.
                 """;
 
-        data.addProperty("message", helpMessage);
-
         response.addProperty("result", "OK");
+        data.addProperty("message", helpMessage);
         response.add("data", data);
         return response;
     }
