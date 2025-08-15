@@ -161,19 +161,17 @@ public class Server implements Runnable{
     private JsonObject handleCommand(String commandName, JsonArray args) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        System.out.println("\nName: " + robotName +" , Command: " + commandName +" , Arguments: " + args );
+        System.out.println("\nName: " + robotName + " , Command: " + commandName + " , Arguments: " + args);
         Command command;
 
         try {
             switch (commandName) {
                 case "launch" -> {
-                    for (Robot robot: world.getRobots()){
-                        if (robot.getName().equals(robotName)){
-                            response.addProperty("result", "ERROR");
-                            data.addProperty("message", "Too many of you in this world");
-                            response.add("data", data);
-                            return response;
-                        }
+                    if (isRobotNameTaken()) {
+                        response.addProperty("result", "ERROR");
+                        data.addProperty("message", "Too many of you in this world");
+                        response.add("data", data);
+                        return response;
                     }
                     command = LaunchCommand.getInstance(robotName, args);
                 }
@@ -206,7 +204,6 @@ public class Server implements Runnable{
 
         Robot currentRobot = world.getCurrentRobot();
 
-
         if (response.has("result") && "OK".equals(response.get("result").getAsString())) {
             response.add("state", currentRobot.state());
             if (world.getCurrentRobot().getStatus() != OperationalStatus.DEAD) {
@@ -214,12 +211,22 @@ public class Server implements Runnable{
             }
         }
 
-        if (!commandName.equals("reload") && !commandName.equals("repair") && world.getCurrentRobot().getStatus()!= OperationalStatus.DEAD) {
-            assert currentRobot != null;
-            if(currentRobot.getStatus()!= OperationalStatus.DEAD) currentRobot.setStatus(OperationalStatus.NORMAL);
+        if (!commandName.equals("reload") && !commandName.equals("repair")) {
+            if (currentRobot != null && currentRobot.getStatus() != OperationalStatus.DEAD) {
+                currentRobot.setStatus(OperationalStatus.NORMAL);
+            }
         }
 
         return response;
+    }
+
+    private boolean isRobotNameTaken() {
+        for (Robot robot : world.getRobots()) {
+            if (robot.getName().equals(robotName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
 }

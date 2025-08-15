@@ -179,15 +179,31 @@ public class DetectedObjectDetails {
         Position bottomRight = obstacle.getBottomRight();
 
         return switch (dir) {
-            case NORTH -> currentPos.getY() > bottomRight.getY() && targetPos.getY() <= bottomRight.getY() &&
-                    isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
-            case SOUTH -> currentPos.getY() < topLeft.getY() && targetPos.getY() >= topLeft.getY() &&
-                    isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
-            case EAST -> currentPos.getX() < topLeft.getX() && targetPos.getX() >= topLeft.getX() &&
-                    isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
-            case WEST -> currentPos.getX() > bottomRight.getX() && targetPos.getX() <= bottomRight.getX() &&
-                    isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
+            case NORTH -> isObstacleNorth(currentPos, topLeft, bottomRight, targetPos);
+            case SOUTH -> isObstacleSouth(currentPos, topLeft, bottomRight, targetPos);
+            case EAST  -> isObstacleEast(currentPos, topLeft, bottomRight, targetPos);
+            case WEST  -> isObstacleWest(currentPos, topLeft, bottomRight, targetPos);
         };
+    }
+
+    private boolean isObstacleNorth(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
+        return currentPos.getY() > bottomRight.getY() && targetPos.getY() <= bottomRight.getY() &&
+                isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
+    }
+
+    private boolean isObstacleSouth(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
+        return currentPos.getY() < topLeft.getY() && targetPos.getY() >= topLeft.getY() &&
+                isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
+    }
+
+    private boolean isObstacleEast(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
+        return currentPos.getX() < topLeft.getX() && targetPos.getX() >= topLeft.getX() &&
+                isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
+    }
+
+    private boolean isObstacleWest(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
+        return currentPos.getX() > bottomRight.getX() && targetPos.getX() <= bottomRight.getX() &&
+                isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
     }
 
     /**

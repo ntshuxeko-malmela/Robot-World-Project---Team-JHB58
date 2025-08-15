@@ -227,25 +227,57 @@ public class Robot {
      */
     private boolean gotHit(Direction direction, Robot bullet) {
         System.out.println(bullet.bulletDistance);
-        boolean isHit = switch (direction) {
-            case NORTH -> (this.position.getY() < bullet.position.getY())&& (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-            case SOUTH -> (this.position.getY() > bullet.position.getY())&& (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) && this.position.getX() == bullet.position.getX();
-            case EAST -> (this.position.getX() > bullet.position.getX()) && (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
-            case WEST -> (this.position.getX() < bullet.position.getX())&& (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) && this.position.getY() == bullet.position.getY();
-        };
+        boolean isHit = isHitByBullet(direction, bullet);
         if (isHit) {
-            if (this.shield <= 0) {
-                this.status = DEAD;
-
-                Server handler = MultiServers.clientHandlerMap.get(this.name);
-                if (handler != null) {
-                    handler.sendQuit();
-                }
-
-            }
-            else shield--;
+            processHit();
         }
         return isHit;
+    }
+
+    private boolean isHitByBullet(Direction direction, Robot bullet) {
+        return switch (direction) {
+            case NORTH -> isHitFromNorth(bullet);
+            case SOUTH -> isHitFromSouth(bullet);
+            case EAST -> isHitFromEast(bullet);
+            case WEST -> isHitFromWest(bullet);
+        };
+    }
+
+    private boolean isHitFromNorth(Robot bullet) {
+        return (this.position.getY() < bullet.position.getY()) &&
+               (this.position.getY() >= bullet.position.getY() - bullet.bulletDistance) &&
+               this.position.getX() == bullet.position.getX();
+    }
+
+    private boolean isHitFromSouth(Robot bullet) {
+        return (this.position.getY() > bullet.position.getY()) &&
+               (this.position.getY() <= bullet.position.getY() + bullet.bulletDistance) &&
+               this.position.getX() == bullet.position.getX();
+    }
+
+    private boolean isHitFromEast(Robot bullet) {
+        return (this.position.getX() > bullet.position.getX()) &&
+               (this.position.getX() <= bullet.position.getX() + bullet.bulletDistance) &&
+               this.position.getY() == bullet.position.getY();
+    }
+
+    private boolean isHitFromWest(Robot bullet) {
+        return (this.position.getX() < bullet.position.getX()) &&
+               (this.position.getX() >= bullet.position.getX() - bullet.bulletDistance) &&
+               this.position.getY() == bullet.position.getY();
+    }
+
+    private void processHit() {
+        if (this.shield <= 0) {
+            this.status = DEAD;
+
+            Server handler = MultiServers.clientHandlerMap.get(this.name);
+            if (handler != null) {
+                handler.sendQuit();
+            }
+        } else {
+            shield--;
+        }
     }
 
     /**

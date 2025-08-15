@@ -20,41 +20,65 @@ public class Maze {
      * Constructor for the Maze class.
      * It loads the configuration and initializes the maze with obstacles based on the configuration.
      */
-    public Maze(String mode){
+    public Maze(String mode) {
         if (mode.isEmpty()) {
-            Config.loadConfig("config.properties");
+            loadDefaultConfig();
             mode = Config.OBSTACLE_MODE;
         }
-        if (mode.equals("Random")){
-            Random r = new Random();
-            randomize(r.nextInt(2,6));
+        if (mode.equals("Random")) {
+            handleRandomMode();
         } else if (isInt(mode)) {
-            randomize(Integer.parseInt(mode));
+            handleIntMode(mode);
         } else if (mode.contains(",")) {
-            try {
-                String [] obs = mode.split(" ");
-                String [] parts;
-                for(String o : obs){
-                    String oType = o.split("-")[0];
-                    parts = o.split("-")[1].split(":");
-                    int topLeftX = Integer.parseInt(parts[0].split(",")[0]);
-                    int topLeftY = Integer.parseInt(parts[0].split(",")[1]);
-                    int bottomRightX = Integer.parseInt(parts[1].split(",")[0]);
-                    int bottomRightY = Integer.parseInt(parts[1].split(",")[1]);
-                    ObstacleType type = switch (oType){
-                        case "BP"-> ObstacleType.BOTTOMLESS_PIT;
-                        case "M"-> ObstacleType.MOUNTAIN;
-                        case "L"-> ObstacleType.LAKE;
-                        default -> throw new IllegalStateException("Unexpected value: " + oType);
-                    };
-
-                    obstacleList.add(new Obstacle(topLeftX,topLeftY,bottomRightX,bottomRightY,type));
-                }
-            }catch (Exception e){
-                System.out.println("Cannot get Obstacles from Config " + e.getMessage());
-                obstacleList = new ArrayList<>();
-            }
+            handleObstaclesMode(mode);
         }
+    }
+
+    private void loadDefaultConfig() {
+        Config.loadConfig("config.properties");
+    }
+
+    private void handleRandomMode() {
+        Random r = new Random();
+        randomize(r.nextInt(2, 6));
+    }
+
+    private void handleIntMode(String mode) {
+        randomize(Integer.parseInt(mode));
+    }
+
+    private void handleObstaclesMode(String mode) {
+        try {
+            String[] obs = mode.split(" ");
+            for (String o : obs) {
+                Obstacle obstacle = parseObstacle(o);
+                obstacleList.add(obstacle);
+            }
+        } catch (Exception e) {
+            System.out.println("Cannot get Obstacles from Config " + e.getMessage());
+            obstacleList = new ArrayList<>();
+        }
+    }
+
+    private Obstacle parseObstacle(String obstacleString) {
+        String oType = obstacleString.split("-")[0];
+        String[] parts = obstacleString.split("-")[1].split(":");
+        int topLeftX = Integer.parseInt(parts[0].split(",")[0]);
+        int topLeftY = Integer.parseInt(parts[0].split(",")[1]);
+        int bottomRightX = Integer.parseInt(parts[1].split(",")[0]);
+        int bottomRightY = Integer.parseInt(parts[1].split(",")[1]);
+        ObstacleType type = getObstacleType(oType);
+
+        return new Obstacle(topLeftX, topLeftY, bottomRightX, bottomRightY, type);
+    }
+
+    private ObstacleType getObstacleType(String oType) {
+        return switch (oType) {
+            case "BP" -> ObstacleType.BOTTOMLESS_PIT;
+            case "M" -> ObstacleType.MOUNTAIN;
+            case "L" -> ObstacleType.LAKE;
+            default -> throw new IllegalStateException("Unexpected value: " + oType);
+        };
     }
 
     /**
@@ -73,26 +97,33 @@ public class Maze {
         Config.loadConfig("config.properties");
         Random r = new Random();
         Obstacle newObstacle;
-        for (int i = 0;i<n;i++){
-            while(true){
-                int topLeftX = r.nextInt(1,Config.WIDTH-1);
-                int topLeftY = r.nextInt(1,Config.WIDTH-1);
-                ObstacleType type = ObstacleType.values()[r.nextInt(0,3)];
-                int size = r.nextInt(2,10);
-
-                newObstacle = new Obstacle(topLeftX,topLeftY,size,type);
-                boolean canAdd = true;
-                for(Obstacle o : obstacleList){
-                    if(o.isOverlapping(newObstacle)){
-                        canAdd = false;
-                    }
-                }
-                if(canAdd){
-                    break;
-                }
-            }
+        for (int i = 0; i < n; i++){
+            newObstacle = generateNonOverlappingObstacle(r);
             obstacleList.add(newObstacle);
         }
+    }
+
+    private Obstacle generateNonOverlappingObstacle(Random r) {
+        while(true){
+            int topLeftX = r.nextInt(1, Config.WIDTH - 1);
+            int topLeftY = r.nextInt(1, Config.WIDTH - 1);
+            ObstacleType type = ObstacleType.values()[r.nextInt(0, 3)];
+            int size = r.nextInt(2, 10);
+
+            Obstacle newObstacle = new Obstacle(topLeftX, topLeftY, size, type);
+            if(canAddObstacle(newObstacle)){
+                return newObstacle;
+            }
+        }
+    }
+
+    private boolean canAddObstacle(Obstacle newObstacle) {
+        for(Obstacle o : obstacleList){
+            if(o.isOverlapping(newObstacle)){
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

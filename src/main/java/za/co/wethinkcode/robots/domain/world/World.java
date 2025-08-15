@@ -187,10 +187,15 @@ public class World {
 
     private boolean isObstacleBlocking(Position newPosition) {
         for (Obstacle obstacle : obstacleList) {
-            if ((obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition)) && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT)
+            if (isBlockingObstacle(obstacle, newPosition)) // checks if obstacle blocks
                 return true;
         }
         return false;
+    }
+
+    private boolean isBlockingObstacle(Obstacle obstacle, Position newPosition) {
+        return (obstacle.blocksPosition(newPosition) || obstacle.blocksPath(currentRobot.getPosition(), newPosition))
+                && obstacle.getType() != ObstacleType.BOTTOMLESS_PIT;
     }
 
     /**
@@ -253,26 +258,44 @@ public class World {
     public UpdateResponse updatePosition(int nrSteps) {
         Position oldPos = getCurrentRobot().getPosition();
         Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
+
+        if (didFallInPit(oldPos, pos)) {
+            return UpdateResponse.DIED_FELL_IN_PIT;
+        }
+
+        if (isPositionValid(oldPos, pos)) {
+            updateRobotPosition(pos);
+            return SUCCESS;
+        } else if (!pos.isIn(TOP_LEFT, BOTTOM_RIGHT)) {
+            handleOutOfBounds(pos);
+            return FAILURE_OUT_OF_BOUNDS;
+        }
+
+        if (GUI) gui.update();
+        return FAILURE_OBSTRUCTED;
+    }
+
+    private boolean didFallInPit(Position oldPos, Position pos) {
         for (Obstacle o : getObstacles()) {
             if (isBlockedByBottomlessPit(oldPos, pos, o)) {
                 getCurrentRobot().setPosition(pos);
                 getCurrentRobot().setStatus(OperationalStatus.DEAD);
                 if (GUI) gui.update();
-                return UpdateResponse.DIED_FELL_IN_PIT;
+                return true;
             }
         }
-        if (isPositionValid(oldPos, pos)) {
-            getCurrentRobot().setPosition(pos);
-            if (GUI) gui.update();
-            return SUCCESS;
-        } else if (!pos.isIn(TOP_LEFT, BOTTOM_RIGHT)) {
-            getCurrentRobot().setPosition(pos);
-            getCurrentRobot().setStatus(OperationalStatus.DEAD);
-            if (GUI) gui.update();
-            return FAILURE_OUT_OF_BOUNDS;
-        }
+        return false;
+    }
+
+    private void updateRobotPosition(Position pos) {
+        getCurrentRobot().setPosition(pos);
         if (GUI) gui.update();
-        return FAILURE_OBSTRUCTED;
+    }
+
+    private void handleOutOfBounds(Position pos) {
+        getCurrentRobot().setPosition(pos);
+        getCurrentRobot().setStatus(OperationalStatus.DEAD);
+        if (GUI) gui.update();
     }
 
     private boolean isPositionValid(Position oldPos, Position pos) {
@@ -369,37 +392,18 @@ public class World {
             String robotType = arguments.getString(0);
             String robotName = command.getString("robot");
 
-            // Check if robot name already exists
-            for (Robot robot : robots) {
-                if (robot.getName().equals(robotName)) {
-                    return createResponse("ERROR", new JSONObject(), "Robot name already exists").toString();
-                }
+            if (isRobotNameExists(robotName)) {
+                return createResponse("ERROR", new JSONObject(), "Robot name already exists").toString();
             }
 
-
-
-            // Find a random valid position
-            List<Position> validPositions = new ArrayList<>();
-            for (int x = TOP_LEFT.getX(); x <= BOTTOM_RIGHT.getX(); x++) {
-                for (int y = TOP_LEFT.getY(); y <= BOTTOM_RIGHT.getY(); y++) {
-                    Position pos = new Position(x, y);
-                    if (isLaunchAllowed(pos)) {
-                        validPositions.add(pos);
-                    }
-                }
-            }
-
-
+            List<Position> validPositions = findValidPositions();
 
             if (validPositions.isEmpty()) {
                 return createResponse("ERROR", new JSONObject(), "No space available in world").toString();
             }
 
-            // Select a random position
-            Random random = new Random();
-            Position newPosition = validPositions.get(random.nextInt(validPositions.size()));
+            Position newPosition = selectRandomPosition(validPositions);
 
-            // Create and add the robot
             Robot newRobot = new Robot(robotName, robotType);
             newRobot.setPosition(newPosition);
             addRobot(newRobot);
@@ -414,33 +418,85 @@ public class World {
         }
     }
 
+    private boolean isRobotNameExists(String robotName) {
+        for (Robot robot : robots) {
+            if (robot.getName().equals(robotName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private List<Position> findValidPositions() {
+        List<Position> validPositions = new ArrayList<>();
+        for (int x = TOP_LEFT.getX(); x <= BOTTOM_RIGHT.getX(); x++) {
+            for (int y = TOP_LEFT.getY(); y <= BOTTOM_RIGHT.getY(); y++) {
+                Position pos = new Position(x, y);
+                if (isLaunchAllowed(pos)) {
+                    validPositions.add(pos);
+                }
+            }
+        }
+        return validPositions;
+    }
+
+    private Position selectRandomPosition(List<Position> validPositions) {
+        // Select a random position
+        Random random = new Random();
+        return validPositions.get(random.nextInt(validPositions.size()));
+    }
+
     public String handleCommand(String commandJson) {
-        if (commandJson == null || commandJson.trim().isEmpty()) {
+        if (isCommandJsonEmpty(commandJson)) {
             return createResponse("ERROR", new JSONObject(), "Empty command").toString();
         }
         try {
             JSONObject command = new JSONObject(commandJson);
-            if (!command.has("command") || !command.has("robot")) {
+            if (isMissingCommandOrRobot(command)) {
                 return createResponse("ERROR", new JSONObject(), "Missing command or robot name").toString();
             }
             String commandType = command.getString("command");
             String robotName = command.getString("robot");
-            if (commandType.equals("launch")) {
+            if (isLaunchCommand(commandType)) {
                 return handleLaunchCommand(command); // Handle launch command
             }
-            if (currentRobot == null || !currentRobot.getName().equals(robotName)) {
+            if (isRobotNotCurrent(robotName)) {
                 return createResponse("ERROR", new JSONObject(), "Robot not found or not current").toString();
             }
-            if (commandType.equals("forward")) {
+            if (isForwardCommand(commandType)) {
                 return handleForwardCommand(command);
             }
-            if (commandType.equals("look")) {
+            if (isLookCommand(commandType)) {
                 return handleLookCommand(command);
             }
             return createResponse("ERROR", new JSONObject(), "Unsupported command: " + commandType).toString();
         } catch (Exception e) {
             return createResponse("ERROR", new JSONObject(), "Invalid command format").toString();
         }
+    }
+
+    private boolean isCommandJsonEmpty(String commandJson) {
+        return commandJson == null || commandJson.trim().isEmpty();
+    }
+
+    private boolean isMissingCommandOrRobot(JSONObject command) {
+        return !command.has("command") || !command.has("robot");
+    }
+
+    private boolean isLaunchCommand(String commandType) {
+        return commandType.equals("launch");
+    }
+
+    private boolean isRobotNotCurrent(String robotName) {
+        return currentRobot == null || !currentRobot.getName().equals(robotName);
+    }
+
+    private boolean isForwardCommand(String commandType) {
+        return commandType.equals("forward");
+    }
+
+    private boolean isLookCommand(String commandType) {
+        return commandType.equals("look");
     }
 
     private String handleLookCommand(JSONObject command) {
