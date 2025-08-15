@@ -1,6 +1,6 @@
 package za.co.wethinkcode.robots.application.services;
 
-import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
+import za.co.wethinkcode.robots.infrastructure.server.IServerCommandProcessor;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -18,14 +18,14 @@ public class MultiServerEngine {
     private final List<PrintStream> clientOutputs = new ArrayList<>();
     private ServerSocket serverSocket;
     private Thread clientAcceptThread;
-    private ServerCommandProcessor commandProcessor;
+    private final IServerCommandProcessor commandProcessor;
 
     /**
      * Constructs a MultiServerEngine with the specified world.
      *
      * @param commandProcessor the command processor to process commands
      */
-    public MultiServerEngine(ServerCommandProcessor commandProcessor) {
+    public MultiServerEngine(IServerCommandProcessor commandProcessor) {
         this.commandProcessor = commandProcessor;
     }
 

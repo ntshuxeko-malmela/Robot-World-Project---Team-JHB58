@@ -9,12 +9,12 @@ import za.co.wethinkcode.robots.application.Commands.server.HelpCommand;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.infrastructure.server.ServerCommandProcessor;
+import za.co.wethinkcode.robots.infrastructure.server.IServerCommandProcessor;
 
-public class CommandProcessorService implements ServerCommandProcessor {
+public class CommandProcessorServiceI implements IServerCommandProcessor {
     private static World world;
 
-    public CommandProcessorService(World worldInstance){
+    public CommandProcessorServiceI(World worldInstance){
         world = worldInstance;
     }
 
