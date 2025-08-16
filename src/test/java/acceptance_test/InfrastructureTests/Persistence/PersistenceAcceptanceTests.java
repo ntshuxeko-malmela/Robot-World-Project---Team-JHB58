@@ -9,6 +9,7 @@ import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.infrastructure.persistence.*;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
 
 import java.io.File;
 import java.sql.Connection;
@@ -27,31 +28,29 @@ public class PersistenceAcceptanceTests {
     private DatabaseRobotRepository robotRepository;
     private static final String TEST_DB_PATH = "src/test/resources/test_robot_world.db";
 
+    @BeforeAll
+    public static void ensureTestDirectory() {
+        File testDir = new File("src/test/resources");
+        if (!testDir.exists()) {
+            assertTrue(testDir.mkdirs(), "Failed to create src/test/resources directory");
+        }
+    }
+
     @BeforeEach
     public void setupTestDatabase() throws SQLException {
-        // Use file-based SQLite for tests
-        testConnManager = new DatabaseConnectionManager() {
-            private Connection connection;
+        // Delete test DB file for fresh state
+        File dbFile = new File(TEST_DB_PATH);
+        if (dbFile.exists()) {
+            dbFile.delete();
+        }
 
-            @Override
-            public Connection getConnection() throws SQLException {
-                if (connection == null || connection.isClosed()) {
-                    connection = DriverManager.getConnection("jdbc:sqlite:" + TEST_DB_PATH);
-                }
-                return connection;
-            }
+        // Override Config.DB_PATH for tests
+        Config.DB_PATH = TEST_DB_PATH;
 
-            @Override
-            public void closeConnection() throws SQLException {
-                if (connection != null && !connection.isClosed()) {
-                    connection.close();
-                }
-            }
-        };
+        testConnManager = new DatabaseConnectionManager();
         migrationManager = new DatabaseMigrationManager(testConnManager);
-        migrationManager.migrate(); // Create schema for each test
+        migrationManager.migrate(); // Create schema
 
-        // Verify schema creation
         try (Connection conn = testConnManager.getConnection();
              ResultSet rs = conn.getMetaData().getTables(null, null, "robots", null)) {
             assertTrue(rs.next(), "Robots table should exist after migration");
@@ -63,18 +62,11 @@ public class PersistenceAcceptanceTests {
 
     @AfterEach
     public void cleanupTestDatabase() throws SQLException {
-        // Clear tables for safety
-        try (Connection conn = testConnManager.getConnection()) {
-            conn.createStatement().execute("DELETE FROM robots");
-            conn.createStatement().execute("DELETE FROM obstacles");
-            conn.createStatement().execute("DELETE FROM worlds");
-        }
-        testConnManager.closeConnection(); // Close connection after each test
+        testConnManager.closeConnection();
     }
 
     @AfterAll
     public static void deleteTestDatabaseFile() {
-        // Delete test DB file to clean up
         File dbFile = new File(TEST_DB_PATH);
         if (dbFile.exists()) {
             assertTrue(dbFile.delete(), "Failed to delete test database file");
@@ -191,6 +183,7 @@ public class PersistenceAcceptanceTests {
 
         try (Connection conn = testConnManager.getConnection()) {
             conn.createStatement().execute("DELETE FROM worlds WHERE name = 'DeleteTest'");
+            conn.commit();
         }
 
         assertNull(worldDataAccess.loadWorld("DeleteTest"));
