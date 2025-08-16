@@ -48,7 +48,7 @@ public class RestoreCommand extends Command {
         System.out.println("Restoring ....");
         try {
             WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
-            World restoredWorld = worldDBManager.restoreWorld(worldDBManager.connection, worldName);
+            World restoredWorld = worldDBManager.restoreWorld(worldDBManager.getConnection(), worldName);
 
             if (restoredWorld != null) {
                 MultiServers.getServer().setWorld(restoredWorld);

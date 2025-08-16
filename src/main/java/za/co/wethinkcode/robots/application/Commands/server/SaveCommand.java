@@ -61,7 +61,7 @@ public class SaveCommand extends Command {
         try {
             WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
 
-            if(worldDBManager.ifNameExists(worldDBManager.connection, getWorldName())){
+            if(worldDBManager.ifNameExists(worldDBManager.getConnection(), getWorldName())){
                 System.out.println("This world name " +getWorldName()+" already exists in our database.");
                 System.out.println("Would you like to overwrite the existing one?");
                 Scanner scanner = new Scanner(System.in);
