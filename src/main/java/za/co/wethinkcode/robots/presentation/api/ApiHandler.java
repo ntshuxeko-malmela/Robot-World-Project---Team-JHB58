@@ -14,16 +14,27 @@ import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import java.sql.SQLException;
 
 public class ApiHandler {
-    private final static IWorldDataAccess database;
+    private static IWorldDataAccess database = null;
 
-    static {
-        database = new WorldDatabaseManager("world.db");
+    private static IWorldDataAccess getDatabase() {
+        if (database == null) {
+            database = new WorldDatabaseManager("world.db");
+        }
+        return database;
     }
+
+    /**
+     * Allows tests to inject a mock database.
+     */
+    public static void setDatabase(IWorldDataAccess mockDb) {
+        database = mockDb;
+    }
+
     //scenario 1:get the current world(add interface things later)
 
     public static void getCurrentWorld(Context context){
         try {
-            JsonObject worldJson = database.getCurrentWorld();
+            JsonObject worldJson = getDatabase().getCurrentWorld();
             if (worldJson != null) {
                 context.json(worldJson);
             } else {
@@ -37,7 +48,7 @@ public class ApiHandler {
      public static void getWorldByName( Context context){
         String name=context.pathParam("world");
         try{
-            JsonObject worldJson =database.getWorldByName(name);
+            JsonObject worldJson =getDatabase().getWorldByName(name);
             if (worldJson!=null) {
                 context.json(worldJson);
             }else{
@@ -60,7 +71,7 @@ public class ApiHandler {
             JsonObject requestJson = JsonParser.parseString(requestBody).getAsJsonObject();
 
             // Get current world from database
-            JsonObject currentWorldJson = database.getCurrentWorld();
+            JsonObject currentWorldJson = getDatabase().getCurrentWorld();
             if (currentWorldJson == null) {
                 context.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .json(createLaunchErrorResponse("No active world available"));
@@ -173,10 +184,3 @@ public class ApiHandler {
         }
     }
 }
-
-
-
-
-
-
-
