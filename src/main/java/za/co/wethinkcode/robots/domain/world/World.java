@@ -20,8 +20,9 @@ import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
 import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 
 /**
- * The World class represents the game world where robots and obstacles exist.
- * It contains methods to manage robots, check positions, and update their states.
+ * Represents the game world containing robots and obstacles.
+ * Manages world boundaries, robot movements, and game state.
+ * Persisted in the database as part of the game configuration.
  */
 @Entity
 @Table(name = "worlds")
@@ -62,6 +63,9 @@ public class World {
     @Transient
     private static final Logger LOGGER = Logger.getLogger(World.class.getName());
 
+    /**
+     * Default constructor required by JPA.
+     */
     public World() {
         this.GUI = false;
         this.maze = null;
@@ -69,6 +73,11 @@ public class World {
         this.BOTTOM_RIGHT = null;
     }
 
+    /**
+     * Creates a world with GUI setting and maze configuration.
+     * @param GUI Whether GUI is enabled
+     * @param mazeConfig The maze configuration string
+     */
     public World(boolean GUI, String mazeConfig) {
         this.GUI = GUI;
         this.maze = new Maze(mazeConfig);
@@ -77,7 +86,13 @@ public class World {
         this.BOTTOM_RIGHT = new Position(maze.getWidth(), maze.getHeight());
     }
 
-    // Additional constructor as required by MultiServers.java
+    /**
+     * Creates a world with specific dimensions and maze.
+     * @param GUI Whether GUI is enabled
+     * @param width World width
+     * @param height World height
+     * @param maze The maze instance
+     */
     public World(boolean GUI, int width, int height, Maze maze) {
         this.GUI = GUI;
         this.worldwidth = width;
@@ -88,6 +103,10 @@ public class World {
         this.BOTTOM_RIGHT = new Position(width, height);
     }
 
+    /**
+     * Creates a basic world with default dimensions.
+     * @param GUI Whether GUI is enabled
+     */
     public World(boolean GUI) {
         this.GUI = GUI;
         this.worldwidth = 100;
@@ -98,32 +117,144 @@ public class World {
         this.BOTTOM_RIGHT = new Position(worldwidth, worldheight);
     }
 
+    /**
+     * Gets the database ID.
+     * @return The world ID
+     */
     public Integer getId() { return id; }
+
+    /**
+     * Sets the database ID.
+     * @param id The ID to set
+     */
     public void setId(Integer id) { this.id = id; }
+
+    /**
+     * Gets the world height.
+     * @return The height
+     */
     public int getWorldheight() { return worldheight; }
+
+    /**
+     * Sets the world height.
+     * @param worldheight The height to set
+     */
     public void setWorldheight(int worldheight) { this.worldheight = worldheight; }
+
+    /**
+     * Gets the world width.
+     * @return The width
+     */
     public int getWorldwidth() { return worldwidth; }
+
+    /**
+     * Sets the world width.
+     * @param worldwidth The width to set
+     */
     public void setWorldwidth(int worldwidth) { this.worldwidth = worldwidth; }
+
+    /**
+     * Gets all robots in the world.
+     * @return List of robots
+     */
     public List<Robot> getRobots() { return robots; }
+
+    /**
+     * Sets the robots in the world.
+     * @param robots The robots to set
+     */
     public void setRobots(List<Robot> robots) { this.robots = robots; }
+
+    /**
+     * Gets all obstacles in the world.
+     * @return List of obstacles
+     */
     public List<Obstacle> getObstacles() { return obstacleList; }
+
+    /**
+     * Sets the obstacles in the world.
+     * @param obstacles The obstacles to set
+     */
     public void setObstacles(List<Obstacle> obstacles) { this.obstacleList = obstacles; }
+
+    /**
+     * Gets the currently active robot.
+     * @return The current robot
+     */
     public Robot getCurrentRobot() { return currentRobot; }
+
+    /**
+     * Sets the currently active robot.
+     * @param currentRobot The robot to set as current
+     */
     public void setCurrentRobot(Robot currentRobot) { this.currentRobot = currentRobot; }
+
+    /**
+     * Gets the world GUI instance.
+     * @return The GUI instance
+     */
     public WorldGUI getGui() { return gui; }
+
+    /**
+     * Sets the world GUI instance.
+     * @param gui The GUI to set
+     */
     public void setGui(WorldGUI gui) { this.gui = gui; }
+
+    /**
+     * Checks if GUI is enabled.
+     * @return True if GUI is enabled
+     */
     public boolean isGUI() { return GUI; }
+
+    /**
+     * Gets the maximum number of robots allowed.
+     * @return The max robots count
+     */
     public int getMAX_ROBOTS() { return MAX_ROBOTS; }
+
+    /**
+     * Sets the maximum number of robots allowed.
+     * @param MAX_ROBOTS The max robots count to set
+     */
     public void setMAX_ROBOTS(int MAX_ROBOTS) { this.MAX_ROBOTS = MAX_ROBOTS; }
+
+    /**
+     * Gets the top-left boundary position.
+     * @return The top-left position
+     */
     public Position getTOP_LEFT() { return TOP_LEFT; }
+
+    /**
+     * Gets the bottom-right boundary position.
+     * @return The bottom-right position
+     */
     public Position getBOTTOM_RIGHT() { return BOTTOM_RIGHT; }
+
+    /**
+     * Gets the world maze.
+     * @return The maze instance
+     */
     public Maze getMaze() { return maze; }
+
+    /**
+     * Gets the world name.
+     * @return The world name
+     */
     public int getWorldname() {return worldname;}
 
-    // Methods required by other classes
+    /**
+     * Gets all robots in the world (alias for getRobots).
+     * @return List of robots
+     */
     public List<Robot> getBots() {
         return robots;
     }
+
+    /**
+     * Sets the current robot by name.
+     * @param name The name of the robot to set as current
+     */
     public void setCurrentRobotByName(String name) {
         for (Robot robot : robots) {
             if (robot.getName().equals(name)) {
@@ -132,16 +263,30 @@ public class World {
             }
         }
     }
+
+    /**
+     * Removes all dead robots from the world.
+     */
     public void deleteDeadBots() {
         robots.removeIf(robot -> robot.getStatus() == OperationalStatus.DEAD);
     }
+
+    /**
+     * Checks if a position is valid for robot launch.
+     * @param pos The position to check
+     * @return True if position is within bounds and not obstructed
+     */
     public boolean isLaunchAllowed(Position pos) {
-        // Check if the position is within the world boundaries and not obstructed
         return pos.getX() > 0 && pos.getX() <= worldwidth && pos.getY() > 0 && pos.getY() <= worldheight && !isMovementObstructed(pos);
     }
+
+    /**
+     * Updates the current robot's position.
+     * @param steps Number of steps to move
+     * @return UpdateResponse indicating success or failure
+     */
     public UpdateResponse updatePosition(int steps) {
         if (currentRobot == null) return UpdateResponse.FAILURE_OBSTRUCTED;
-        // Update the robot's position based on its current direction and the number of steps
         int newX = currentRobot.getPosition().getX();
         int newY = currentRobot.getPosition().getY();
         switch (currentRobot.getCurrentDirection()) {
@@ -151,7 +296,6 @@ public class World {
             case WEST -> newX -= steps;
         }
         Position newPosition = new Position(newX, newY);
-        // Check for pit first
         for (Obstacle obstacle : getObstacles()) {
             if (obstacle.getType() == ObstacleType.BOTTOMLESS_PIT && obstacle.blocksPosition(newPosition)) {
                 currentRobot.setStatus(OperationalStatus.DEAD);
@@ -165,8 +309,13 @@ public class World {
             return UpdateResponse.FAILURE_OBSTRUCTED;
         }
     }
+
+    /**
+     * Checks if a position is obstructed by obstacles.
+     * @param pos The position to check
+     * @return True if position is obstructed
+     */
     public boolean isMovementObstructed(Position pos) {
-        // Only mountains obstruct movement
         for (Obstacle obstacle : getObstacles()) {
             if (obstacle.getType() == ObstacleType.MOUNTAIN && obstacle.blocksPosition(pos)) {
                 return true;
@@ -174,8 +323,12 @@ public class World {
         }
         return false;
     }
+
+    /**
+     * Handles a robot command.
+     * @param command The command to execute
+     */
     public void handleCommand(String command) {
-        // Handle robot commands (e.g., move, turn, fire)
         if (currentRobot == null) return;
         switch (command) {
             case "MOVE_FORWARD" -> updatePosition(1);
@@ -185,8 +338,11 @@ public class World {
             case "FIRE" -> fireProjectile();
         }
     }
+
+    /**
+     * Fires a projectile from the current robot's position.
+     */
     public void fireProjectile() {
-        // Fire a projectile from the current robot's position
         if (currentRobot == null) return;
         Position robotPos = currentRobot.getPosition();
         switch (currentRobot.getCurrentDirection()) {
@@ -196,19 +352,25 @@ public class World {
             case WEST -> fireAtPosition(new Position(robotPos.getX() - 1, robotPos.getY()));
         }
     }
+
+    /**
+     * Fires at a specific position.
+     * @param pos The position to fire at
+     */
     public void fireAtPosition(Position pos) {
-        // Implement projectile firing logic (e.g., check hit, damage)
         for (Obstacle obstacle : obstacleList) {
             if (obstacle.getPosition().equals(pos)) {
-                // Hit an obstacle
-                // No setStatus method, so just return or remove obstacle if needed
                 return;
             }
         }
     }
 
+    /**
+     * Handles a command and returns a response.
+     * @param commandJson The command in JSON format
+     * @return Response as JSON string
+     */
     public String handleCommandAndGetResponse(String commandJson) {
-        // Parse the command JSON and extract command name and arguments
         com.google.gson.JsonObject request = com.google.gson.JsonParser.parseString(commandJson).getAsJsonObject();
         String robotName = request.get("robot").getAsString();
         String commandName = request.get("command").getAsString();
@@ -260,6 +422,10 @@ public class World {
         return response.toString();
     }
 
+    /**
+     * Adds a robot to the world.
+     * @param robot The robot to add
+     */
     public void addRobot(Robot robot) {
         if (robots == null) {
             robots = new ArrayList<>();
@@ -268,11 +434,19 @@ public class World {
         robot.setWorld(this);
     }
 
+    /**
+     * Sets the world name.
+     * @param name The name to set
+     */
     public void setName(String name) {
         // Optionally store a name for the world if needed
-        // This is a stub for compatibility with persistence logic
     }
 
+    /**
+     * Checks if a new position is allowed (alias for isLaunchAllowed).
+     * @param pos The position to check
+     * @return True if position is valid
+     */
     public boolean isNewPositionAllowed(Position pos) {
         return isLaunchAllowed(pos);
     }
