@@ -12,16 +12,36 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Manages the network server, accepting client connections and delegating to ClientConnectionManager.
+ * Manages the network server, accepting client connections and delegating handling
+ * to ClientConnectionManager for processing.
  */
 public class NetworkServerManager {
+
+    /** The world instance that the server operates on. */
     private final World world;
+
+    /** Handler for server commands from clients. */
     private final ServerCommandHandler commandHandler;
+
+    /** Notifies clients about server/world events. */
     private final ServerEventNotifier eventNotifier;
+
+    /** The server socket that listens for incoming client connections. */
     private final ServerSocket serverSocket;
+
+    /** Executor service to manage client connection threads. */
     private final ExecutorService executorService;
+
+    /** Flag to indicate if the server is running. */
     private volatile boolean running;
 
+    /**
+     * Constructs a NetworkServerManager with the given world and command handler.
+     *
+     * @param world The World instance to manage.
+     * @param commandHandler The ServerCommandHandler to process client commands.
+     * @throws IOException If the server socket cannot be created.
+     */
     public NetworkServerManager(World world, ServerCommandHandler commandHandler) throws IOException {
         this.world = world;
         this.commandHandler = commandHandler;
@@ -32,7 +52,8 @@ public class NetworkServerManager {
     }
 
     /**
-     * Starts the server, accepting client connections.
+     * Starts the server to accept incoming client connections.
+     * Each client connection is handled in a separate thread using the executor service.
      */
     public void start() {
         try {
@@ -49,7 +70,8 @@ public class NetworkServerManager {
     }
 
     /**
-     * Stops the server and closes resources.
+     * Stops the server, closes the server socket, and shuts down the executor service.
+     * Ensures that no new client connections are accepted after stopping.
      */
     public void stop() {
         running = false;
