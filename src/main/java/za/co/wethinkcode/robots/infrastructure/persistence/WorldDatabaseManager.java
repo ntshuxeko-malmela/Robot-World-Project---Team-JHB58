@@ -17,24 +17,44 @@ import za.co.wethinkcode.robots.domain.world.World;
 
 /**
  * Manages world persistence using JPA, implementing IWorldDataAccess.
+ * <p>
+ * This class provides database operations for World entities and their associated
+ * robots and obstacles using Java Persistence API (JPA). It handles:
+ * <ul>
+ *   <li>World creation, loading and deletion</li>
+ *   <li>Entity relationship management</li>
+ *   <li>Transaction handling</li>
+ *   <li>JSON serialization of world state</li>
+ * </ul>
+ * </p>
+ *
+ * @see IWorldDataAccess
  */
 public class WorldDatabaseManager implements IWorldDataAccess {
     private final EntityManagerFactory emf;// defining the creator
     private final DatabaseRobotRepository robotRepository;
 
+    /**
+     * Constructs a new WorldDatabaseManager with the specified persistence unit.
+     * @param persistenceUnitName The name of the persistence unit to use
+     */
     public WorldDatabaseManager(String persistenceUnitName) {
         emf = Persistence.createEntityManagerFactory(persistenceUnitName);// create a worker
         robotRepository = new DatabaseRobotRepository(this);
     }
 
+    /**
+     * Gets the EntityManagerFactory used by this manager.
+     * @return The EntityManagerFactory instance
+     */
     public EntityManagerFactory getEntityManagerFactory() {
         return emf;
     }
 
     /**
-     * Checks if a world with the given name exists.
-     * @param worldName The name of the world.
-     * @return true if the world exists, false otherwise.
+     * Checks if a world with the given name exists in the database.
+     * @param worldName The name of the world to check
+     * @return true if the world exists, false otherwise
      */
     public boolean ifNameExists(String worldName) {
         EntityManager em = emf.createEntityManager();
@@ -48,6 +68,13 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Saves a world and its associated entities to the database.
+     * @param world The world to save
+     * @param name The name to assign to the world
+     * @return JsonObject representing the saved world state
+     * @throws Exception If persistence fails
+     */
     @Override
     public JsonObject saveWorld(World world, String name) throws Exception {
         EntityManager em = emf.createEntityManager();
@@ -74,11 +101,15 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Loads a world from the database by name.
+     * @param name The name of the world to load
+     * @return Pair containing the World entity and its JSON representation
+     * @throws Exception If loading fails
+     */
     @Override
     public Pair<World,JsonObject> loadWorld(String name) throws Exception {
         EntityManager em = emf.createEntityManager();
-//    Pair<World , JsonObject> restoreWorld(final Connection conn, String name) throws SQLException {
-
         try {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", name)
@@ -94,18 +125,25 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Gets the JSON representation of the current active world.
+     * @return JsonObject representing the current world, or null if none active
+     */
     @Override
     public JsonObject getCurrentWorld() {
-        // Assuming you have a way to track the current world, e.g., a field `currentWorld`
-        // If not, you might want to fetch the last saved world or the first in DB
-        World world =MultiServers.getServer().getWorld();
+        World world = MultiServers.getServer().getWorld();
         if(world==null){
             return null;
         }
         return worldToJson(world);
-
     }
 
+    /**
+     * Gets a world by name in JSON format.
+     * @param name The name of the world to retrieve
+     * @return JsonObject representing the world, or null if not found
+     * @throws Exception If retrieval fails
+     */
     @Override
     public JsonObject getWorldByName(String name) throws Exception {
         EntityManager em = emf.createEntityManager();
@@ -115,7 +153,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
                     .getSingleResult();
             return worldToJson(world);
         } catch (NoResultException e) {
-            return null; // no world found
+            return null;
         } catch (Exception e) {
             throw new Exception("Failed to fetch world by name", e);
         } finally {
@@ -123,7 +161,10 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         }
     }
 
-
+    /**
+     * Deletes a world by name from the database.
+     * @param worldName The name of the world to delete
+     */
     public void deleteWorldByName(String worldName) {
         EntityManager em = emf.createEntityManager();
         try {
@@ -142,6 +183,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
 
     /**
      * Provided for test compatibility. Not supported in JPA version.
+     * @throws UnsupportedOperationException Always throws this exception
      */
     public boolean ifNameExists(java.sql.Connection connection, String worldName) throws java.sql.SQLException {
         throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
@@ -149,6 +191,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
 
     /**
      * Provided for test compatibility. Not supported in JPA version.
+     * @throws UnsupportedOperationException Always throws this exception
      */
     public World restoreWorld(java.sql.Connection conn, String name) throws java.sql.SQLException {
         throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
@@ -156,21 +199,24 @@ public class WorldDatabaseManager implements IWorldDataAccess {
 
     /**
      * Provided for test compatibility. Not supported in JPA version.
+     * @throws UnsupportedOperationException Always throws this exception
      */
     public java.sql.Connection getConnection() {
         throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
     }
 
     /**
-     * Provided for test compatibility. Not supported in JPA version.
+     * Closes the EntityManagerFactory and releases resources.
+     * @throws java.sql.SQLException If closing fails
      */
     public void close() throws java.sql.SQLException {
         emf.close();
     }
+
     /**
      * Converts a World object into a JsonObject with all its properties.
-     * @param world The World instance to convert.
-     * @return JsonObject representing the world.
+     * @param world The World instance to convert
+     * @return JsonObject representing the world
      */
     public JsonObject worldToJson(World world) {
         JsonObject worldJson = new JsonObject();
@@ -205,5 +251,4 @@ public class WorldDatabaseManager implements IWorldDataAccess {
 
         return worldJson;
     }
-
 }

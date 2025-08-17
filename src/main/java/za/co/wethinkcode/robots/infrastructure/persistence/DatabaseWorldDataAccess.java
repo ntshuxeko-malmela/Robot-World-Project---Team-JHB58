@@ -18,17 +18,41 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
- * Implements IWorldDataAccess for database operations on worlds and obstacles using JPA.
+ * JPA implementation of world data access operations.
+ * <p>
+ * This class provides database persistence for World entities and their
+ * associated robots and obstacles using Java Persistence API (JPA).
+ * It implements the {@link IWorldDataAccess} interface to provide
+ * standard world persistence operations.
+ * </p>
+ *
+ * @see IWorldDataAccess
  */
 public class DatabaseWorldDataAccess implements IWorldDataAccess {
     private final WorldDatabaseManager worldDatabaseManager;
     private final IRobotRepository robotRepository;
 
+    /**
+     * Constructs a new DatabaseWorldDataAccess with the specified database manager.
+     * @param worldDatabaseManager The database manager to use for JPA operations
+     */
     public DatabaseWorldDataAccess(WorldDatabaseManager worldDatabaseManager) {
         this.worldDatabaseManager = worldDatabaseManager;
         this.robotRepository = new DatabaseRobotRepository(worldDatabaseManager);
     }
 
+    /**
+     * Saves a world and its associated entities to the database.
+     *
+     * @param world The world to save
+     * @param worldName The name to assign to the world
+     * @return JsonObject representing the saved world state
+     * @throws Exception If persistence fails
+     *
+     * @implNote Handles transaction management automatically
+     * @implNote Deletes existing world if name already exists
+     * @implNote Sets world references for all robots and obstacles
+     */
     @Override
     public JsonObject saveWorld(World world, String worldName) throws Exception {
         EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
@@ -55,11 +79,19 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Loads a world from the database by name.
+     *
+     * @param worldName The name of the world to load
+     * @return Pair containing the World entity and its JSON representation
+     * @throws Exception If loading fails
+     *
+     * @implNote Returns null if world not found
+     * @implNote Automatically manages EntityManager resources
+     */
     @Override
     public Pair<World,JsonObject> loadWorld(String worldName) throws Exception {
         EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
-//    Pair<World , JsonObject> restoreWorld(final Connection conn, String name) throws SQLException {
-
         try {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", worldName)
@@ -75,17 +107,26 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Gets the JSON representation of the current active world.
+     *
+     * @return JsonObject representing the current world, or null if none active
+     */
     public JsonObject getCurrentWorld() {
-        // Assuming you have a way to track the current world, e.g., a field `currentWorld`
-        // If not, you might want to fetch the last saved world or the first in DB
         World world = MultiServers.getServer().getWorld();
         if(world==null){
             return null;
         }
         return worldToJson(world);
-
     }
 
+    /**
+     * Gets a world by name in JSON format.
+     *
+     * @param name The name of the world to retrieve
+     * @return JsonObject representing the world, or null if not found
+     * @throws Exception If retrieval fails
+     */
     @Override
     public JsonObject getWorldByName(String name) throws Exception {
         EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
@@ -95,13 +136,22 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
                     .getSingleResult();
             return worldToJson(world);
         } catch (NoResultException e) {
-            return null; // no world found
+            return null;
         } catch (Exception e) {
             throw new Exception("Failed to fetch world by name", e);
         } finally {
             em.close();
         }
     }
+
+    /**
+     * Converts a World entity to its JSON representation.
+     *
+     * @param world The world to convert
+     * @return JsonObject containing world data
+     *
+     * @implNote Includes basic properties, robots, and obstacles
+     */
     public JsonObject worldToJson(World world) {
         JsonObject worldJson = new JsonObject();
 
@@ -136,26 +186,12 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         return worldJson;
     }
 
-//    @Override
-//    public boolean worldExists(String name) throws Exception {
-//        return false;
-//    }
-//
-//    @Override
-//    public boolean deleteWorld(String name) throws Exception {
-//        return false;
-//    }
-
-//    @Override
-//    public Pair<World, JsonObject> restoreWorld(Connection conn, String name) throws SQLException {
-//        return null;
-//    }
-
-    @Override
-    public void close() throws Exception {
-
-    }
-
+    /**
+     * Checks if a world with the given name exists.
+     *
+     * @param worldName The name to check
+     * @return true if a world with this name exists, false otherwise
+     */
     public boolean ifNameExists(String worldName) {
         EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
         try {
@@ -168,6 +204,14 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         }
     }
 
+    /**
+     * Deletes a world by name.
+     *
+     * @param worldName The name of the world to delete
+     *
+     * @implNote Does nothing if world not found
+     * @implNote Handles transaction management automatically
+     */
     public void deleteWorldByName(String worldName) {
         EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
         try {
@@ -182,5 +226,13 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         } finally {
             em.close();
         }
+    }
+
+    /**
+     * Closes any resources (currently unimplemented).
+     * @throws Exception If closing fails
+     */
+    @Override
+    public void close() throws Exception {
     }
 }
