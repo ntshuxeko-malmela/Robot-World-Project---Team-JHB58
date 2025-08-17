@@ -9,10 +9,6 @@ import za.co.wethinkcode.robots.domain.robot.IRobotRepository;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
 import za.co.wethinkcode.robots.domain.world.World;
-import java.sql.Connection;
-import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Implements IWorldDataAccess for database operations on worlds and obstacles using JPA.
@@ -32,7 +28,7 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
         try {
             em.getTransaction().begin();
             // Check if world exists, delete if it does
-            if (ifNameExists(null, worldName)) {
+            if (ifNameExists(worldName)) {
                 deleteWorldByName(worldName);
             }
             world.setName(worldName);
@@ -59,38 +55,41 @@ public class DatabaseWorldDataAccess implements IWorldDataAccess {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", worldName)
                     .getSingleResult();
-            if (world == null) {
-                return null;
-            }
-            StringBuilder mazeConfig = new StringBuilder();
-            for (Obstacle o : world.getObstacles()) {
-                String typeCode = switch (o.getType()) {
-                    case BOTTOMLESS_PIT -> "BP";
-                    case MOUNTAIN -> "M";
-                    case LAKE -> "L";
-                };
-                mazeConfig.append(String.format("%s-%d,%d:%d,%d ",
-                        typeCode,
-                        o.getTopLeft().getX(), o.getTopLeft().getY(),
-                        o.getBottomRight().getX(), o.getBottomRight().getY()));
-            }
-            world.setMaze(new Maze(mazeConfig.toString().trim()));
-            world.setEnableGUI(!java.awt.GraphicsEnvironment.isHeadless());
             return world;
         } catch (NoResultException e) {
             return null;
         } catch (Exception e) {
-            throw new PersistenceExceptionHandler.PersistenceException("Failed to load world: " + e.getMessage(), e);
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to load world", e);
         } finally {
             em.close();
         }
     }
 
-    public boolean ifNameExists(Connection conn, String worldName) throws SQLException {
-        return worldDatabaseManager.ifNameExists(conn, worldName);
+    public boolean ifNameExists(String worldName) {
+        EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
+        try {
+            Long count = em.createQuery("SELECT COUNT(w) FROM World w WHERE w.name = :name", Long.class)
+                    .setParameter("name", worldName)
+                    .getSingleResult();
+            return count > 0;
+        } finally {
+            em.close();
+        }
     }
 
-    public void deleteWorldByName(String worldName) throws SQLException {
-        worldDatabaseManager.deleteWorldByName(worldName);
+    public void deleteWorldByName(String worldName) {
+        EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
+        try {
+            em.getTransaction().begin();
+            World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
+                    .setParameter("name", worldName)
+                    .getSingleResult();
+            em.remove(world);
+            em.getTransaction().commit();
+        } catch (NoResultException e) {
+            // World not found, nothing to delete
+        } finally {
+            em.close();
+        }
     }
 }
