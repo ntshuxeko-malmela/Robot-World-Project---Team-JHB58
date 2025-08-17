@@ -36,6 +36,9 @@ public class World {
     @Column(name = "worldwidth")
     public int worldwidth;
 
+    @Column(name = "worldname")
+    public int worldname;
+
     @OneToMany(mappedBy = "world", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<za.co.wethinkcode.robots.domain.robot.Robot> robots = new ArrayList<>();
 
@@ -115,6 +118,7 @@ public class World {
     public Position getTOP_LEFT() { return TOP_LEFT; }
     public Position getBOTTOM_RIGHT() { return BOTTOM_RIGHT; }
     public Maze getMaze() { return maze; }
+    public int getWorldname() {return worldname;}
 
     // Methods required by other classes
     public List<Robot> getBots() {
