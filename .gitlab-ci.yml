@@ -4,7 +4,6 @@ stages:
   - compile
   - unit-test
   - package
-  - acceptance-test-ref
   - acceptance-test-main
   - docker-build
   - release
@@ -56,18 +55,10 @@ package:
   dependencies:
     - compile
 
-acceptance_tests_ref:
-  stage: acceptance-test-ref
-  script:
-    - make test-iteration1
-  allow_failure: false
-  dependencies:
-    - package
-
 acceptance_tests_main:
   stage: acceptance-test-main
   script:
-    - make test-iteration2
+    - make acceptance-test
   allow_failure: false
   dependencies:
     - package
@@ -82,7 +73,6 @@ release:
       - libs/my-server-*.jar
   dependencies:
     - unit_tests
-    - acceptance_tests_ref
     - acceptance_tests_main
     - docker-build
 

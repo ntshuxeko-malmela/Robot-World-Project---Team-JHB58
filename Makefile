@@ -1,5 +1,4 @@
-
-.PHONY: clean build test test-iteration1 test-iteration2 test-unittest test_iteration1 test_iteration2 test_unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major manual-patch-release manual-minor-release manual-major-release docker-build docker-run docker-stop docker-test docker-publish docker-export docker-clean
+.PHONY: clean build test acceptance-test test-unittest release tag all bump-patch bump-minor bump-major commit-and-push publish-patch publish-minor publish-major manual-patch-release manual-minor-release manual-major-release docker-build docker-run docker-stop docker-test docker-publish docker-export docker-clean
 
 # File Paths
 version_file = VERSION
@@ -32,52 +31,17 @@ build:
 
 # Test
 test:
-	@echo "Running all tests (iteration1, iteration2, unittest)..."
-	@$(MAKE) test-iteration1
-	@$(MAKE) test-iteration2
+	@echo "Running all tests (acceptance, unittest)..."
+	@$(MAKE) acceptance-test
 	@$(MAKE) test-unittest
 
-test-iteration1:
-	@echo "Cleaning up any existing servers..."
-	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
-	@sleep 2
-	@echo "Starting reference server with 1x1 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1 > reference-server.log 2>&1 &
-	@echo $$! > reference-server.pid
+acceptance-test:
+	@echo $$! > server.pid
 	@sleep 5
-	@echo "Running acceptance tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LookAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.robotState.RobotStateNonExistentAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest test
-	@echo "All tests completed. Now killing reference server..."
-	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
-
-test_iteration1: test-iteration1
-
-test-iteration2:
-	@echo "Cleaning up any existing servers..."
-	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
-	@sleep 2
-	@echo "Starting reference server with 2x2 world..."
-	@java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1 > reference-server.log 2>&1 &
-	@echo $$! > reference-server.pid
-	@sleep 5
-	@echo "Running acceptance tests..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookAcceptanceTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectObstacleTest test
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.look.LookDetectRobotsAndObstacleTest test
-	@echo "Killing reference server..."
-	@if [ -f reference-server.pid ]; then kill `cat reference-server.pid` 2>/dev/null || true; rm -f reference-server.pid; fi
-
-test_iteration2: test-iteration2
+	@echo "Running acceptance tests against My codebase server..."
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.AllAcceptanceTests test
+	@echo "Killing My codebase server..."
+	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
 
 test-unittest:
 	@echo "Cleaning up any existing servers..."
@@ -95,8 +59,6 @@ test-unittest:
 	@echo "timeout thread interrupted, normal shutdown"
 	@sleep 2
 	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
-
-test_unittest: test-unittest
 
 # Release
 release:
@@ -168,9 +130,7 @@ commit-and-push:
 
 all:
 	@$(MAKE) clean
-	@$(MAKE) test_iteration1
-	@$(MAKE) test_iteration2
-	@$(MAKE) test_unittest
+	@$(MAKE) test
 	@$(MAKE) build
 	@$(MAKE) release
 
@@ -263,3 +223,4 @@ docker-clean:
 	@docker rmi robot-worlds-server:$(current_version) robot-worlds-server:latest 2>/dev/null || true
 	@rm -f robot-worlds-server-*.tar 2>/dev/null || true
 	@echo "Docker cleanup completed"
+
