@@ -2,6 +2,7 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
@@ -75,7 +76,7 @@ public class FireCommand extends Command {
         data.addProperty("distance", currentRobot.getPosition()
                 .distanceFrom(robot.getPosition(), currentRobot.getCurrentDirection()));
         data.addProperty("robot", robot.getName());
-        data.add("state", robot.state());
+        data.add("state", com.google.gson.JsonParser.parseString(robot.state()).getAsJsonObject());
     }
 
     private boolean checkIfHitObstacle(World world, Robot currentRobot) {
@@ -95,6 +96,7 @@ public class FireCommand extends Command {
             switch (currentRobot.getCurrentDirection()) {
                 case NORTH -> y = -1;
                 case WEST -> x = -1;
+                default -> {}
             }
             if (world.isMovementObstructed(new Position(
                     x * i + currentRobot.getPosition().getX(),

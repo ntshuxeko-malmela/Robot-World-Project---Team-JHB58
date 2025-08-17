@@ -6,7 +6,6 @@ import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import za.co.wethinkcode.robots.domain.world.World;
 
-import java.sql.SQLException;
 import java.util.Scanner;
 
 
@@ -49,19 +48,19 @@ public class SaveCommand extends Command {
             setWorldname(name);
             this.server=server;
             this.save();  // Call restore logic
-        } catch (NumberFormatException | SQLException e) {
+        } catch (NumberFormatException e) {
             System.out.println("Invalid world name format.");
         }
     }
 
 
 
-    public void save() throws SQLException {
+    public void save() {
         System.out.println("Saving world...");
         try {
             WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
 
-            if(worldDBManager.ifNameExists(worldDBManager.getConnection(), getWorldName())){
+            if(worldDBManager.ifNameExists(getWorldName())){
                 System.out.println("This world name " +getWorldName()+" already exists in our database.");
                 System.out.println("Would you like to overwrite the existing one?");
                 Scanner scanner = new Scanner(System.in);
@@ -76,9 +75,8 @@ public class SaveCommand extends Command {
 
             World currentWorld = MultiServers.getWorldInstance();
             worldDBManager.saveWorld(currentWorld, getWorldName());
-            worldDBManager.close();
             System.out.println("World saved successfully as: " + getWorldName());
-        } catch (SQLException e) {
+        } catch (Exception e) {
             throw new RuntimeException(e);
         }
     }

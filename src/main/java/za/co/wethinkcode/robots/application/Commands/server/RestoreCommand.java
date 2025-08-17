@@ -5,7 +5,6 @@ import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import za.co.wethinkcode.robots.domain.world.World;
-import java.sql.SQLException;
 
 public class RestoreCommand extends Command {
 
@@ -39,16 +38,16 @@ public class RestoreCommand extends Command {
             String name= parts[1];
             setWorldName(name);
             this.restore();  // Call restore logic
-        } catch (NumberFormatException | SQLException e) {
+        } catch (NumberFormatException e) {
             System.out.println("Invalid world ID format.");
         }
     }
-    public void restore() throws SQLException {
+    public void restore() {
         // write code that will take go into the database retrieve the name of the world and start the server
         System.out.println("Restoring ....");
         try {
             WorldDatabaseManager worldDBManager = new WorldDatabaseManager("world.db");
-            World restoredWorld = worldDBManager.restoreWorld(worldDBManager.getConnection(), worldName);
+            World restoredWorld = worldDBManager.loadWorld(worldName);
 
             if (restoredWorld != null) {
                 MultiServers.getServer().setWorld(restoredWorld);
@@ -58,11 +57,9 @@ public class RestoreCommand extends Command {
                 System.out.println("World not found.");
                 // Build and return failure JsonObject if needed
             }
-            worldDBManager.close();
-        } catch (SQLException e) {
+        } catch (Exception e) {
             e.printStackTrace();
             // Build and return error JsonObject if needed
         }
-        return;
     }
 }

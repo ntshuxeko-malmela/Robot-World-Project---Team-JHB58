@@ -37,7 +37,16 @@ public class RobotsCommand extends Command {
 
     @Override
     public JsonObject execute(World world) {
-        return null;
+        JsonObject response = new JsonObject();
+        response.addProperty("result", "OK");
+        com.google.gson.JsonArray robotsArray = new com.google.gson.JsonArray();
+        for (Robot robot : world.getRobots()) {
+            robotsArray.add(robot.state()); // state() should return a JsonObject
+        }
+        JsonObject data = new JsonObject();
+        data.add("robots", robotsArray);
+        response.add("data", data);
+        return response;
     }
 
     /**
@@ -53,7 +62,8 @@ public class RobotsCommand extends Command {
         {
             System.out.println("Robots currently in the World: ");
             for (Robot robot : world.getRobots()) {
-                System.out.print("name: " + robot.getName() +"\n" + ResponseFormatter.showState(robot.state()));
+                com.google.gson.JsonObject stateJson = com.google.gson.JsonParser.parseString(robot.state()).getAsJsonObject();
+                System.out.print("name: " + robot.getName() +"\n" + ResponseFormatter.showState(stateJson));
                 System.out.println();
             }
         }

@@ -81,7 +81,8 @@ public class LaunchCommand extends Command {
             world.setCurrentRobot(newRobot);
             world.addRobot(newRobot);
             launchRobotIntoRandomPosition(world, newRobot);
-            System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + ResponseFormatter.showState(newRobot.state()));
+            com.google.gson.JsonObject stateJson = com.google.gson.JsonParser.parseString(newRobot.state()).getAsJsonObject();
+            System.out.println("Robot "+newRobot.getName() +  " launched into random Position: \n" + ResponseFormatter.showState(stateJson));
 
             response.addProperty("result", "OK");
             data.addProperty("message", "Robot '" + getArgument() + "' of type '" + robotType + "' launched.");
@@ -92,12 +93,14 @@ public class LaunchCommand extends Command {
 
     private Robot createNewRobot(String robotType) {
         Robot newRobot;
+        // Default direction for new robots
+        za.co.wethinkcode.robots.domain.model.Direction direction = za.co.wethinkcode.robots.domain.model.Direction.NORTH;
         if (getArguments().size() == 3){
             int maxShields = getArguments().get(1).getAsInt();
             int maxShots = getArguments().get(2).getAsInt();
-            newRobot = new Robot(getArgument(), robotType,maxShields,maxShots);
+            newRobot = new Robot(getArgument(), direction, maxShields, maxShots);
         }else {
-            newRobot = new Robot(getArgument(), robotType);
+            newRobot = new Robot(getArgument(), direction);
         }
         return newRobot;
     }
