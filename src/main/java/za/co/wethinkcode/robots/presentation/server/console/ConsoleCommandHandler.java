@@ -1,5 +1,7 @@
 package za.co.wethinkcode.robots.presentation.server.console;
 
+import com.google.gson.JsonObject;
+import kotlin.Pair;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
@@ -66,7 +68,7 @@ public class ConsoleCommandHandler {
         }
         String worldName = parts[1];
         try {
-            World loadedWorld = worldDatabaseManager.loadWorld(worldName);
+            Pair<World, JsonObject> loadedWorld = worldDatabaseManager.loadWorld(worldName);
             if (loadedWorld == null) {
                 return ConsoleDisplayFormatter.formatError("World '" + worldName + "' not found");
             }
