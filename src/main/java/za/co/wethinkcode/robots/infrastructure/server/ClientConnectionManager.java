@@ -14,7 +14,12 @@ import java.net.Socket;
 import com.google.gson.JsonObject;
 
 /**
- * Handles individual client connections, processing commands and sending responses.
+ * Manages individual client connections to the server, handling command processing
+ * and event notifications for a single connected client.
+ * <p>
+ * This class implements Runnable to handle each client connection in a separate thread,
+ * processing incoming commands and sending responses and event notifications back to the client.
+ * </p>
  */
 public class ClientConnectionManager implements Runnable {
     private final Socket clientSocket;
@@ -24,6 +29,13 @@ public class ClientConnectionManager implements Runnable {
     private BufferedReader in;
     private PrintWriter out;
 
+    /**
+     * Constructs a new ClientConnectionManager for a client socket.
+     * @param clientSocket The client's socket connection
+     * @param world The game world instance
+     * @param commandHandler The command handler for processing requests
+     * @param eventNotifier The event notifier for broadcasting game events
+     */
     public ClientConnectionManager(Socket clientSocket, World world, ServerCommandHandler commandHandler, ServerEventNotifier eventNotifier) {
         this.clientSocket = clientSocket;
         this.world = world;
@@ -31,6 +43,13 @@ public class ClientConnectionManager implements Runnable {
         this.eventNotifier = eventNotifier;
     }
 
+    /**
+     * Main execution method for the client connection thread.
+     * <p>
+     * Sets up input/output streams, registers for event notifications,
+     * and processes incoming commands until the connection is closed.
+     * </p>
+     */
     @Override
     public void run() {
         try {
