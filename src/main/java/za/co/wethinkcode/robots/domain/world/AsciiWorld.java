@@ -101,7 +101,7 @@ public class AsciiWorld {
         content.append(" ");
         content.append("_".repeat(width));
         content.append("\n");
-        for (int y = 0; y < height; y++) {
+        for (int y = height - 1; y >= 0; y--) {
             content.append("|");
             for (int x = 0; x < width; x++) {
                 content.append(grid[y][x]);

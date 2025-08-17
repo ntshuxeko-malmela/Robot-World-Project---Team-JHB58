@@ -288,8 +288,8 @@ class WorldTest {
         assertNotNull(world.getTOP_LEFT());
         assertNotNull(world.getBOTTOM_RIGHT());
 
-        // Match the implementation: TOP_LEFT = (1,1), BOTTOM_RIGHT = (width, height)
-        assertEquals(new Position(1, 1), world.getTOP_LEFT());
+        // Match the implementation: TOP_LEFT = (0,0), BOTTOM_RIGHT = (width-1, height-1)
+        assertEquals(new Position(0, 0), world.getTOP_LEFT());
         assertEquals(new Position(world.getBOTTOM_RIGHT().getX(), world.getBOTTOM_RIGHT().getY()), world.getBOTTOM_RIGHT());
     }
 

@@ -52,7 +52,7 @@ public class Client {
      * @param args command-line arguments (not used)
      */
     public static void main(String[] args) {
-        loadConfig("config.properties");
+        loadConfig("config.json");
 
         System.out.println("Starting robot client...");
 
