@@ -35,7 +35,7 @@ public class Maze {
     }
 
     private void loadDefaultConfig() {
-        Config.loadConfig("config.properties");
+        Config.loadConfig("config.json");
     }
 
     private void handleRandomMode() {
@@ -94,7 +94,7 @@ public class Maze {
      * adds "n" random types of obstacles in the maze
      */
     private void randomize(int n){
-        Config.loadConfig("config.properties");
+        Config.loadConfig("config.json");
         Random r = new Random();
         Obstacle newObstacle;
         for (int i = 0; i < n; i++){
@@ -109,8 +109,9 @@ public class Maze {
             int topLeftY = r.nextInt(1, Config.WIDTH - 1);
             ObstacleType type = ObstacleType.values()[r.nextInt(0, 3)];
             int size = r.nextInt(2, 10);
-
-            Obstacle newObstacle = new Obstacle(topLeftX, topLeftY, size, type);
+            int bottomRightX = topLeftX + size;
+            int bottomRightY = topLeftY + size;
+            Obstacle newObstacle = new Obstacle(topLeftX, topLeftY, bottomRightX, bottomRightY, type);
             if(canAddObstacle(newObstacle)){
                 return newObstacle;
             }
@@ -147,5 +148,12 @@ public class Maze {
     public void addObstacle(String obstacleString) {
         Obstacle obstacle = parseObstacle(obstacleString);
         obstacleList.add(obstacle);
+    }
+
+    public int getWidth() {
+        return za.co.wethinkcode.robots.infrastructure.config.Config.WIDTH;
+    }
+    public int getHeight() {
+        return za.co.wethinkcode.robots.infrastructure.config.Config.HEIGHT;
     }
 }

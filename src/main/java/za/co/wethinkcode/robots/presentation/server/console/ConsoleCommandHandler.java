@@ -6,8 +6,6 @@ import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.infrastructure.persistence.PersistenceExceptionHandler;
 
-import java.sql.SQLException;
-
 public class ConsoleCommandHandler {
 
     private final World world;
@@ -57,7 +55,7 @@ public class ConsoleCommandHandler {
         try {
             worldDatabaseManager.saveWorld(world, worldName);
             return ConsoleDisplayFormatter.formatSuccess("World '" + worldName + "' saved successfully");
-        } catch (PersistenceExceptionHandler.PersistenceException e) {
+        } catch (Exception e) {
             return ConsoleDisplayFormatter.formatError("Failed to save world: " + e.getMessage());
         }
     }
@@ -68,15 +66,13 @@ public class ConsoleCommandHandler {
         }
         String worldName = parts[1];
         try {
-            World loadedWorld = worldDatabaseManager.restoreWorld(worldDatabaseManager.getConnection(), worldName);
+            World loadedWorld = worldDatabaseManager.loadWorld(worldName);
             if (loadedWorld == null) {
                 return ConsoleDisplayFormatter.formatError("World '" + worldName + "' not found");
             }
             return ConsoleDisplayFormatter.formatSuccess("World '" + worldName + "' restored successfully");
-        } catch (PersistenceExceptionHandler.PersistenceException e) {
+        } catch (Exception e) {
             return ConsoleDisplayFormatter.formatError("Failed to restore world: " + e.getMessage());
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
         }
     }
 

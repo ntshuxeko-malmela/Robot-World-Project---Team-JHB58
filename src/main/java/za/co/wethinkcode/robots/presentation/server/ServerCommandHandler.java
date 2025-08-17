@@ -15,7 +15,6 @@ import za.co.wethinkcode.robots.presentation.server.console.ConsoleDisplayFormat
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
 import java.io.IOException;
-import java.sql.SQLException;
 import java.util.Scanner;
 
 /**
@@ -71,9 +70,8 @@ public class ServerCommandHandler {
      * @param worldInstance The world instance.
      * @param server The MultiServerEngine instance.
      * @param servers The MultiServers instance.
-     * @throws SQLException If a database error occurs.
      */
-    public static void handleCommands(Scanner scanner, World worldInstance, MultiServerEngine server, MultiServers servers) throws SQLException {
+    public static void handleCommands(Scanner scanner, World worldInstance, MultiServerEngine server, MultiServers servers) {
         while (true) {
             System.out.print("Server Command> ");
 
@@ -113,7 +111,7 @@ public class ServerCommandHandler {
         return false;
     }
 
-    private static void processOtherCommands(String command, String input, World worldInstance, MultiServers servers) throws SQLException {
+    private static void processOtherCommands(String command, String input, World worldInstance, MultiServers servers) {
         switch (command) {
             case "dump":
                 DumpCommand.getInstance().dump(worldInstance);
@@ -154,7 +152,7 @@ public class ServerCommandHandler {
         }
         String worldName = command.getAsJsonArray("arguments").get(0).getAsString();
         try {
-            World restoredWorld = worldDatabaseManager.restoreWorld(worldDatabaseManager.getConnection(), worldName);
+            World restoredWorld = worldDatabaseManager.loadWorld(worldName);
             if (restoredWorld == null) {
                 return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("World '" + worldName + "' not found")).toString();
             }

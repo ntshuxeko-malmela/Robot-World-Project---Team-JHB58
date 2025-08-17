@@ -93,7 +93,7 @@ public class Server implements Runnable{
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
         response.add("data", data );
-        response.add("state", world.getCurrentRobot().state() );
+        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject());
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
@@ -115,7 +115,7 @@ public class Server implements Runnable{
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
         response.add("data", data );
-        response.add("state", world.getCurrentRobot().state() );
+        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject() );
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
@@ -205,15 +205,15 @@ public class Server implements Runnable{
         Robot currentRobot = world.getCurrentRobot();
 
         if (response.has("result") && "OK".equals(response.get("result").getAsString())) {
-            response.add("state", currentRobot.state());
-            if (world.getCurrentRobot().getStatus() != OperationalStatus.DEAD) {
-                currentRobot.setStatus(OperationalStatus.NORMAL);
+            response.add("state", com.google.gson.JsonParser.parseString(currentRobot.state()).getAsJsonObject());
+            if (currentRobot.getStatus() != za.co.wethinkcode.robots.domain.model.OperationalStatus.DEAD) {
+                currentRobot.setStatus(za.co.wethinkcode.robots.domain.model.OperationalStatus.NORMAL);
             }
         }
 
         if (!commandName.equals("reload") && !commandName.equals("repair")) {
-            if (currentRobot != null && currentRobot.getStatus() != OperationalStatus.DEAD) {
-                currentRobot.setStatus(OperationalStatus.NORMAL);
+            if (currentRobot != null && currentRobot.getStatus() != za.co.wethinkcode.robots.domain.model.OperationalStatus.DEAD) {
+                currentRobot.setStatus(za.co.wethinkcode.robots.domain.model.OperationalStatus.NORMAL);
             }
         }
 

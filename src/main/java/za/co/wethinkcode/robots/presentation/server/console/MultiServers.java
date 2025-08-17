@@ -13,7 +13,6 @@ import za.co.wethinkcode.robots.infrastructure.server.*;
 import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 import za.co.wethinkcode.robots.presentation.server.ServerPromptHelper;
 
-import java.sql.SQLException;
 import java.util.Scanner;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -149,11 +148,7 @@ public class MultiServers implements Runnable {
     }
 
     private void handleServerCommands(Scanner scanner) {
-        try {
-            ServerCommandHandler.handleCommands(scanner, worldInstance, server, this);
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+        ServerCommandHandler.handleCommands(scanner, worldInstance, server, this);
     }
 
     private void shutdownServerAndScanner(Scanner scanner) {
