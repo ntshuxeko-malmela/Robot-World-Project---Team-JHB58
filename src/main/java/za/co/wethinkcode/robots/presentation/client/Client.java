@@ -3,12 +3,21 @@ package za.co.wethinkcode.robots.presentation.client;
 import com.google.gson.*;
 import java.io.*;
 import java.net.*;
+import java.net.http.HttpClient;
 import java.util.Scanner;
 import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 
 public class Client {
 
     private static String myRobotName;
+    // Socket connection for normal commands
+    private static Socket gameSocket;
+    private static PrintStream gameOut;
+    private static BufferedReader gameIn;
+
+    // HTTP client for launch commands
+    private static final HttpClient httpClient = HttpClient.newHttpClient();
+    private static final String API_BASE_URL = "http://localhost:5050";
 
     public static void main(String[] args) {
         loadConfig("config.properties");
@@ -16,19 +25,25 @@ public class Client {
         System.out.println("Starting robot client...");
 
         try {
-            Socket socket = new Socket(HOST, PORT);
-            PrintStream out = new PrintStream(socket.getOutputStream());
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            Scanner input = new Scanner(System.in);
 
+            System.out.println("===Launch Phase===");
             System.out.println("Connected! Ready to launch robot.");
             System.out.println("Usage: launch <type> <name>");
             System.out.println("Usage: launch <type> <name>");
             System.out.println("Available types: sniper, soldier, hitbot");
 
-            myRobotName = LaunchHandler.handleLaunchProcess(input, out, in);
+            Scanner input = new Scanner(System.in);
+            myRobotName = LaunchHandler.handleLaunchProcess(input);
 
-            Thread listener = new Thread(() -> ServerCommunicator.listenToServer(in, myRobotName));
+            System.out.println("Connecting to game server....");
+            gameSocket = new Socket(HOST, PORT);
+            gameOut= new PrintStream(gameSocket.getOutputStream());
+            gameIn= new BufferedReader(new InputStreamReader(gameSocket.getInputStream()));
+
+
+
+
+            Thread listener = new Thread(() -> ServerCommunicator.listenToServer(gameIn, myRobotName));
             listener.setDaemon(true);
             listener.start();
 
@@ -40,8 +55,8 @@ public class Client {
 
                 try {
                     JsonObject request = CommandParser.parseCommand(cmd, myRobotName);
-                    out.println(request);
-                    out.flush();
+                    gameOut.println(request);
+                    gameOut.flush();
                 } catch (Exception e) {
                     System.out.println("Bad command: " + e.getMessage());
                     System.out.print(myRobotName + " > ");
