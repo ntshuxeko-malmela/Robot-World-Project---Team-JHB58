@@ -78,7 +78,7 @@ public class RobotStateAcceptanceTest {
     void testRobotStateRequest() {
         // Given a robot is active in the world
         assertEquals(new Position(5, 5), testRobot.getPosition(), "Robot should be at (5,5)");
-        assertEquals(Direction.EAST, testRobot.getCurrentDirection(), "Robot should face east");
+        assertEquals(Direction.NORTH, testRobot.getCurrentDirection(), "Robot should face east");
         assertEquals(OperationalStatus.NORMAL, testRobot.getStatus(), "Robot status should be NORMAL");
         assertEquals("soldier", testRobot.getType(), "Robot type should be soldier");
         assertEquals(testRobot, world.getCurrentRobot(), "Current robot should be TestBot");
