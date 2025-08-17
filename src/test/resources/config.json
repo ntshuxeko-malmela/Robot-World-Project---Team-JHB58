@@ -1,0 +1,14 @@
+{
+  "HEIGHT": 20,
+  "WIDTH": 20,
+  "HOST": "localhost",
+  "PORT": 5000,
+  "VISIBILITY": 5,
+  "REPAIR_DURATION": 2,
+  "RELOAD_DURATION": 2,
+  "MAX_SHIELD": 5,
+  "MAX_SHOTS": 5,
+  "OBSTACLE_MODE": "Random",
+  "DB_PATH": "test.db"
+}
+

@@ -1,7 +1,7 @@
 package za.co.wethinkcode.robots.infrastructure.config;
 
-import java.io.IOException;
-import java.util.Properties;
+import com.google.gson.JsonObject;
+import java.io.FileReader;
 
 /**
  * The Config class is responsible for loading and storing configuration settings for the robot simulation.
@@ -28,30 +28,22 @@ public class Config {
      * @param env The environment name (e.g., "dev", "prod"), or null for default.
      * @throws RuntimeException If configuration loading or validation fails.
      */
-    public static void loadConfig(String env) {
-        ConfigurationLoader loader = new ConfigurationLoader();
-        EnvironmentConfigHandler envHandler = new EnvironmentConfigHandler(loader);
-        ConfigurationValidator validator = new ConfigurationValidator();
-
+    public static void loadConfig(String configFile) {
         try {
-            Properties properties = envHandler.loadEnvironmentConfig(env);
-            validator.validate(properties);
-
-            HEIGHT = Integer.parseInt(properties.getProperty("HEIGHT"));
-            WIDTH = Integer.parseInt(properties.getProperty("WIDTH"));
-            HOST = properties.getProperty("HOST");
-            PORT = Integer.parseInt(properties.getProperty("PORT"));
-            VISIBILITY = Integer.parseInt(properties.getProperty("VISIBILITY"));
-            REPAIR_DURATION = Integer.parseInt(properties.getProperty("REPAIR_DURATION"));
-            RELOAD_DURATION = Integer.parseInt(properties.getProperty("RELOAD_DURATION"));
-            MAX_SHIELD = Integer.parseInt(properties.getProperty("MAX_SHIELD"));
-            MAX_SHOTS = Integer.parseInt(properties.getProperty("MAX_SHOTS"));
-            OBSTACLE_MODE = properties.getProperty("OBSTACLE_MODE");
-            DB_PATH = properties.getProperty("DB_PATH");
-        } catch (IOException e) {
+            JsonObject config = ConfigurationLoader.loadConfiguration(configFile);
+            HEIGHT = config.get("HEIGHT").getAsInt();
+            WIDTH = config.get("WIDTH").getAsInt();
+            HOST = config.get("HOST").getAsString();
+            PORT = config.get("PORT").getAsInt();
+            VISIBILITY = config.get("VISIBILITY").getAsInt();
+            REPAIR_DURATION = config.get("REPAIR_DURATION").getAsInt();
+            RELOAD_DURATION = config.get("RELOAD_DURATION").getAsInt();
+            MAX_SHIELD = config.get("MAX_SHIELD").getAsInt();
+            MAX_SHOTS = config.get("MAX_SHOTS").getAsInt();
+            OBSTACLE_MODE = config.get("OBSTACLE_MODE").getAsString();
+            DB_PATH = config.get("DB_PATH").getAsString();
+        } catch (Exception e) {
             throw new RuntimeException("Failed to load configuration: " + e.getMessage(), e);
-        } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Invalid configuration: " + e.getMessage(), e);
         }
     }
 
