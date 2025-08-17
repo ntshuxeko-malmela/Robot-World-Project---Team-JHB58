@@ -2,6 +2,7 @@ package za.co.wethinkcode.robots.presentation.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import kotlin.Pair;
 import za.co.wethinkcode.robots.application.Commands.server.DumpCommand;
 import za.co.wethinkcode.robots.application.Commands.server.RestoreCommand;
 import za.co.wethinkcode.robots.application.Commands.server.RobotsCommand;
@@ -152,11 +153,11 @@ public class ServerCommandHandler {
         }
         String worldName = command.getAsJsonArray("arguments").get(0).getAsString();
         try {
-            World restoredWorld = worldDatabaseManager.loadWorld(worldName);
+            Pair<World, JsonObject> restoredWorld = worldDatabaseManager.loadWorld(worldName);
             if (restoredWorld == null) {
                 return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("World '" + worldName + "' not found")).toString();
             }
-            MultiServers.setWorldInstance(restoredWorld);
+            MultiServers.setWorldInstance(restoredWorld.getFirst());
             JsonObject data = new JsonObject();
             data.addProperty("message", "World '" + worldName + "' restored successfully");
             return ServerResponseFormatter.createSuccessResponse(data, "Restored").toString();
