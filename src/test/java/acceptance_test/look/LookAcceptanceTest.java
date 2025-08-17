@@ -16,7 +16,7 @@ import org.json.JSONObject;
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static za.co.wethinkcode.robots.domain.model.Direction.*;
+import za.co.wethinkcode.robots.domain.model.Direction;
 
 public class LookAcceptanceTest {
     private World world;
@@ -39,7 +39,7 @@ public class LookAcceptanceTest {
 
         // Create test robot HAL at (0,0), facing NORTH by default
         testRobot = createTestRobot("HAL", new Position(0, 0));
-        testRobot.setCurrentDirection(NORTH);
+        testRobot.setCurrentDirection(Direction.NORTH);
         world.addRobot(testRobot);
         world.setCurrentRobot(testRobot);
 
@@ -64,7 +64,7 @@ public class LookAcceptanceTest {
     }
 
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, "soldier");
+        Robot robot = new Robot(name, Direction.NORTH);
         robot.setPosition(position);
         return robot;
     }
@@ -77,7 +77,7 @@ public class LookAcceptanceTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look NORTH Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -95,13 +95,13 @@ public class LookAcceptanceTest {
     @DisplayName("AT-11.1b: Look detects robot to the EAST")
     void testLookDetectsRobotEast() {
         // Change HAL direction to EAST to see robot BOSS at (1,0)
-        testRobot.setCurrentDirection(EAST);
+        testRobot.setCurrentDirection(Direction.EAST);
 
         JSONObject command = new JSONObject()
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look EAST Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -118,13 +118,13 @@ public class LookAcceptanceTest {
     @Test
     @DisplayName("AT-11.1c: Look detects nothing to the SOUTH")
     void testLookDetectsNothingSouth() {
-        testRobot.setCurrentDirection(SOUTH);
+        testRobot.setCurrentDirection(Direction.SOUTH);
 
         JSONObject command = new JSONObject()
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look SOUTH Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -137,13 +137,13 @@ public class LookAcceptanceTest {
     @Test
     @DisplayName("AT-11.1d: Look detects nothing to the WEST")
     void testLookDetectsNothingWest() {
-        testRobot.setCurrentDirection(WEST);
+        testRobot.setCurrentDirection(Direction.WEST);
 
         JSONObject command = new JSONObject()
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look WEST Response: " + response);
 
         JSONObject result = new JSONObject(response);

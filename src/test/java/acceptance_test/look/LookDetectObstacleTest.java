@@ -17,6 +17,7 @@ import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static za.co.wethinkcode.robots.domain.model.Direction.NORTH;
+import za.co.wethinkcode.robots.domain.model.Direction;
 
 public class LookDetectObstacleTest {
     private World world;
@@ -38,9 +39,9 @@ public class LookDetectObstacleTest {
         setWorldField("obstacleList", emptyMaze.getObstacles());
 
         // Create robot HAL at (0,0) facing NORTH
-        testRobot = new Robot("HAL", "soldier");
+        testRobot = new Robot("HAL", Direction.NORTH);
         testRobot.setPosition(new Position(0, 0));
-        testRobot.setCurrentDirection(NORTH);
+        testRobot.setCurrentDirection(Direction.NORTH);
         world.addRobot(testRobot);
         world.setCurrentRobot(testRobot);
 
@@ -55,7 +56,7 @@ public class LookDetectObstacleTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look Response: " + response);
 
         JSONObject result = new JSONObject(response);

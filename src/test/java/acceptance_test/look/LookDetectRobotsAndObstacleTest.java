@@ -5,6 +5,7 @@ import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.maze.Maze;
@@ -39,7 +40,7 @@ public class LookDetectRobotsAndObstacleTest {
         setField(world, "obstacleList", emptyMaze.getObstacles());
 
         // Launch HAL at (0,0) facing NORTH
-        hal = new Robot("HAL", "soldier");
+        hal = new Robot("HAL", Direction.NORTH);
         hal.setPosition(new Position(0, 0));
         hal.setCurrentDirection(NORTH);
         world.addRobot(hal);
@@ -51,7 +52,7 @@ public class LookDetectRobotsAndObstacleTest {
         // Add 3 other robots at (0,1) — same as the obstacle
         List<String> robotNames = List.of("R2D2", "BOSS", "OPTIMUS", "WALL-E", "MEGA", "EVA", "SAM");
         for (int i = 0; i < 7; i++) {
-            Robot bot = new Robot(robotNames.get(i), "soldier");
+            Robot bot = new Robot(robotNames.get(i), Direction.NORTH);
             bot.setPosition(new Position(0, 1));  // same position
             world.addRobot(bot);
         }
@@ -64,7 +65,7 @@ public class LookDetectRobotsAndObstacleTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
         System.out.println("Look Response: " + response);
 
         JSONObject result = new JSONObject(response);

@@ -8,6 +8,7 @@ import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.model.Direction;
 import org.json.JSONObject;
 
 import java.lang.reflect.Field;
@@ -56,7 +57,7 @@ public class MoveForwardEdgeAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, "soldier");
+        Robot robot = new Robot(name, Direction.NORTH);
         robot.setPosition(position);
         return robot;
     }
@@ -73,7 +74,7 @@ public class MoveForwardEdgeAcceptanceTest {
         command.put("command", "forward");
         command.put("robot", "HAL");
         command.put("steps", 5);
-        String response = world.handleCommand(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString());
 
         // Then the robot should stay at (0,0)
         JSONObject result = new JSONObject(response);

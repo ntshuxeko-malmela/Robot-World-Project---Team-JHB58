@@ -64,7 +64,7 @@ public class WorldRobotDeathPitAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, "soldier"); // Use soldier type
+        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }

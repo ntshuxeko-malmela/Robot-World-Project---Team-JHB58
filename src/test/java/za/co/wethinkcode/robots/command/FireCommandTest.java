@@ -57,6 +57,7 @@ public class FireCommandTest {
         when(shooter.getPosition()).thenReturn(new Position(0, 0));
         when(shooter.getCurrentDirection()).thenReturn(SOUTH);
         when(target.getPosition()).thenReturn(new Position(0, 1));
+        when(target.state()).thenReturn("{\"status\":\"OK\"}");
 
         JsonObject response = fireCommand.execute(mockWorld);
 

@@ -16,7 +16,7 @@ class MazeTest {
     void setUp() {
         System.setProperty("OBSTACLE_MODE", "Random");
         System.setProperty("WIDTH", "10");
-        Config.loadConfig("config.properties");
+        Config.loadConfig("config.json");
     }
 
     /**

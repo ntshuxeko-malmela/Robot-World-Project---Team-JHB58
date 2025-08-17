@@ -3,6 +3,7 @@ package acceptance_test.WorldTests;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.maze.Maze;
@@ -62,7 +63,7 @@ public class WorldPositionValidationAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, "soldier"); // Use soldier type
+        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }

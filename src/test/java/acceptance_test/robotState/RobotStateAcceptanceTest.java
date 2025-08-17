@@ -65,7 +65,7 @@ public class RobotStateAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, "soldier"); // Use soldier type
+        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }
@@ -84,7 +84,8 @@ public class RobotStateAcceptanceTest {
         assertEquals(testRobot, world.getCurrentRobot(), "Current robot should be TestBot");
 
         // When I send the state command
-        JsonObject state = testRobot.state();
+        String stateStr = testRobot.state();
+        com.google.gson.JsonObject state = new com.google.gson.JsonParser().parse(stateStr).getAsJsonObject();
 
         // Then I should receive a JSON response showing:
         // position [x, y]

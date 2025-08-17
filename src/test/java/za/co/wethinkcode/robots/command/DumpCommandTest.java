@@ -60,7 +60,7 @@ public class DumpCommandTest {
         r1StateJson.addProperty("shields", "3");
         r1StateJson.addProperty("shots", "2");
         r1StateJson.addProperty("status", "NORMAL");
-        when(robot1.state()).thenReturn(r1StateJson);
+        when(robot1.state()).thenReturn(r1StateJson.toString());
 
         JsonObject r2StateJson = new JsonObject();
         r2StateJson.addProperty("name", "R2");
@@ -69,7 +69,7 @@ public class DumpCommandTest {
         r2StateJson.addProperty("shields", "4");
         r2StateJson.addProperty("shots", "1");
         r2StateJson.addProperty("status", "REPAIR");
-        when(robot2.state()).thenReturn(r2StateJson);
+        when(robot2.state()).thenReturn(r2StateJson.toString());
 
         List<Robot> robotList = new ArrayList<>();
         robotList.add(robot1);
