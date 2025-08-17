@@ -2,13 +2,20 @@ package za.co.wethinkcode.robots.presentation.client;
 
 import com.google.gson.JsonObject;
 
+/**
+ * Validates command input strings entered by the client.
+ * <p>
+ * Ensures that all robot commands follow the expected syntax and constraints
+ * before being sent to the server.
+ */
 public class ClientInputValidator {
 
     /**
      * Validates the command input string.
+     *
      * @param input The command input to validate.
-     * @return true if the input is valid, false otherwise.
-     * @throws IllegalArgumentException with specific error message if validation fails.
+     * @return true if the input is valid.
+     * @throws IllegalArgumentException if the command is invalid, with a message describing the issue.
      */
     public static boolean validateCommand(String input) throws IllegalArgumentException {
         if (input == null || input.trim().isEmpty()) {
@@ -40,9 +47,17 @@ public class ClientInputValidator {
         }
     }
 
+    /**
+     * Validates the launch command.
+     *
+     * @param parts The command split into parts.
+     * @return true if the launch command is valid.
+     * @throws IllegalArgumentException if the command format or values are invalid.
+     */
     private static boolean validateLaunchCommand(String[] parts) {
         if (parts.length != 3 && parts.length != 5) {
-            throw new IllegalArgumentException("Launch command requires: launch <type> <name> or launch <type> <name> <shields> <shots>");
+            throw new IllegalArgumentException(
+                    "Launch command requires: launch <type> <name> or launch <type> <name> <shields> <shots>");
         }
         String type = parts[1];
         if (!type.equals("sniper") && !type.equals("soldier") && !type.equals("hitbot")) {
@@ -62,6 +77,13 @@ public class ClientInputValidator {
         return true;
     }
 
+    /**
+     * Validates movement commands like "forward" or "back".
+     *
+     * @param parts The command split into parts.
+     * @return true if the movement command is valid.
+     * @throws IllegalArgumentException if the number of steps is invalid or not a positive number.
+     */
     private static boolean validateMovementCommand(String[] parts) {
         if (parts.length != 2) {
             throw new IllegalArgumentException("Movement command requires: " + parts[0] + " <steps>");
@@ -77,6 +99,13 @@ public class ClientInputValidator {
         return true;
     }
 
+    /**
+     * Validates turn commands.
+     *
+     * @param parts The command split into parts.
+     * @return true if the turn command is valid.
+     * @throws IllegalArgumentException if the direction is not "left" or "right".
+     */
     private static boolean validateTurnCommand(String[] parts) {
         if (parts.length != 2) {
             throw new IllegalArgumentException("Turn command requires: turn <left|right>");
