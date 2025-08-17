@@ -6,22 +6,33 @@ import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
-import za.co.wethinkcode.robots.infrastructure.persistence.PersistenceExceptionHandler;
 
+/**
+ * Handles console commands for managing the robot world.
+ * <p>
+ * Supports commands like save, restore, dump, and quit.
+ */
 public class ConsoleCommandHandler {
 
     private final World world;
     private final WorldDatabaseManager worldDatabaseManager;
 
+    /**
+     * Creates a ConsoleCommandHandler with the given World and WorldDatabaseManager.
+     *
+     * @param world The World instance to manage.
+     * @param worldDatabaseManager The database manager for saving and loading worlds.
+     */
     public ConsoleCommandHandler(World world, WorldDatabaseManager worldDatabaseManager) {
         this.world = world;
         this.worldDatabaseManager = worldDatabaseManager;
     }
 
     /**
-     * Processes console commands.
-     * @param command The console command string.
-     * @return The formatted response string.
+     * Processes a console command string and returns a formatted response.
+     *
+     * @param command The console command to process.
+     * @return A formatted response string, either success or error.
      */
     public String processConsoleCommand(String command) {
         if (command == null || command.trim().isEmpty()) {
@@ -49,6 +60,12 @@ public class ConsoleCommandHandler {
         }
     }
 
+    /**
+     * Handles the "save" command to save the current world state.
+     *
+     * @param parts The command split into parts.
+     * @return Formatted success or error message.
+     */
     private String handleSaveCommand(String[] parts) {
         if (parts.length != 2) {
             return ConsoleDisplayFormatter.formatError("Save command requires: save <world_name>");
@@ -62,6 +79,12 @@ public class ConsoleCommandHandler {
         }
     }
 
+    /**
+     * Handles the "restore" command to load a world state from the database.
+     *
+     * @param parts The command split into parts.
+     * @return Formatted success or error message.
+     */
     private String handleRestoreCommand(String[] parts) {
         if (parts.length != 2) {
             return ConsoleDisplayFormatter.formatError("Restore command requires: restore <world_name>");
@@ -78,10 +101,20 @@ public class ConsoleCommandHandler {
         }
     }
 
+    /**
+     * Handles the "quit" command to indicate server shutdown.
+     *
+     * @return Formatted message indicating server shutdown.
+     */
     private String handleQuitCommand() {
         return ConsoleDisplayFormatter.formatSuccess("Server shutting down");
     }
 
+    /**
+     * Handles the "dump" command to display the current state of the world.
+     *
+     * @return Formatted string with details of robots, obstacles, and world dimensions.
+     */
     private String handleDumpCommand() {
         StringBuilder output = new StringBuilder();
         output.append("World State:\n");
