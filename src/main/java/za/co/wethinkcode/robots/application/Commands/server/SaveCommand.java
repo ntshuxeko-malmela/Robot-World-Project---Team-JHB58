@@ -146,7 +146,7 @@ public class SaveCommand extends Command {
                 return response;
             }
 
-            worldDBManager = new WorldDatabaseManager("world.db");
+            worldDBManager = new WorldDatabaseManager("robotWorldsPU");
 
             // Handle existing world name
             if (worldDBManager.ifNameExists(getWorldName())) {

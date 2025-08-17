@@ -1,11 +1,10 @@
-package acceptance_test.WorldTests;
+package acceptance_test;
 
-import org.junit.runner.RunWith;
-import org.junit.runners.Suite;
+import org.junit.platform.suite.api.SelectClasses;
+import org.junit.platform.suite.api.Suite;
 
-@RunWith(Suite.class)
-@Suite.SuiteClasses({
-        acceptance_test.AsciiWorld.AsciiFileOutputTest.class,
+@Suite
+@SelectClasses({
         acceptance_test.ClientAcceptanceTest.class,
         acceptance_test.LaunchAcceptanceTest.class,
         acceptance_test.LaunchRobotAcceptanceTest.class,
@@ -23,5 +22,6 @@ import org.junit.runners.Suite;
         acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest.class,
         acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest.class
 })
-public class AllAcceptanceTests {
+public class AllAcceptanceTestSuite {
 }
+

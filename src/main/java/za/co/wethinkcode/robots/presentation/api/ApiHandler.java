@@ -28,7 +28,7 @@ public class ApiHandler {
      */
     private static IWorldDataAccess getDatabase() {
         if (database == null) {
-            database = new WorldDatabaseManager("world.db");
+            database = new WorldDatabaseManager("robotWorldsPU");
         }
         return database;
     }

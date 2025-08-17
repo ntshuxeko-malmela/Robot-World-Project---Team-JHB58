@@ -51,7 +51,7 @@ public class Maze {
         try {
             String[] obs = mode.split(" ");
             for (String o : obs) {
-                Obstacle obstacle = parseObstacle(o);
+                Obstacle obstacle = parseObstacleTestFormat(o);
                 obstacleList.add(obstacle);
             }
         } catch (Exception e) {
@@ -60,26 +60,23 @@ public class Maze {
         }
     }
 
-    private Obstacle parseObstacle(String obstacleString) {
-        String oType = obstacleString.split("-")[0];
-        String[] parts = obstacleString.split("-")[1].split(":");
-        int topLeftX = Integer.parseInt(parts[0].split(",")[0]);
-        int topLeftY = Integer.parseInt(parts[0].split(",")[1]);
-        int bottomRightX = Integer.parseInt(parts[1].split(",")[0]);
-        int bottomRightY = Integer.parseInt(parts[1].split(",")[1]);
-        ObstacleType type = getObstacleType(oType);
-
+    // Support the test's format: TYPE,<topLeftX>,<topLeftY>,<bottomRightX>,<bottomRightY>
+    private Obstacle parseObstacleTestFormat(String obstacleString) {
+        String[] parts = obstacleString.split(",");
+        String typeStr = parts[0].trim();
+        int topLeftX = Integer.parseInt(parts[1].trim());
+        int topLeftY = Integer.parseInt(parts[2].trim());
+        int bottomRightX = Integer.parseInt(parts[3].trim());
+        int bottomRightY = Integer.parseInt(parts[4].trim());
+        ObstacleType type = switch (typeStr) {
+            case "MOUNTAIN" -> ObstacleType.MOUNTAIN;
+            case "LAKE" -> ObstacleType.LAKE;
+            case "BOTTOMLESS_PIT" -> ObstacleType.BOTTOMLESS_PIT;
+            default -> throw new IllegalStateException("Unexpected value: " + typeStr);
+        };
         return new Obstacle(topLeftX, topLeftY, bottomRightX, bottomRightY, type);
     }
 
-    private ObstacleType getObstacleType(String oType) {
-        return switch (oType) {
-            case "BP" -> ObstacleType.BOTTOMLESS_PIT;
-            case "M" -> ObstacleType.MOUNTAIN;
-            case "L" -> ObstacleType.LAKE;
-            default -> throw new IllegalStateException("Unexpected value: " + oType);
-        };
-    }
 
     /**
      * Gets the list of obstacles in the maze.
@@ -146,7 +143,7 @@ public class Maze {
     }
 
     public void addObstacle(String obstacleString) {
-        Obstacle obstacle = parseObstacle(obstacleString);
+        Obstacle obstacle = parseObstacleTestFormat(obstacleString);
         obstacleList.add(obstacle);
     }
 

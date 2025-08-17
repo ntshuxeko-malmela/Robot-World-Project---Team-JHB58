@@ -39,7 +39,7 @@ acceptance-test:
 	@echo $$! > server.pid
 	@sleep 5
 	@echo "Running acceptance tests against My codebase server..."
-	@mvn -Pacceptance-tests -Dtest=acceptance_test.WorldTests.AllAcceptanceTests test
+	@mvn -Pacceptance-tests -Dtest=acceptance_test.AllAcceptanceTests test
 	@echo "Killing My codebase server..."
 	@if [ -f server.pid ]; then kill `cat server.pid` 2>/dev/null || true; rm -f server.pid; fi
 
@@ -223,4 +223,3 @@ docker-clean:
 	@docker rmi robot-worlds-server:$(current_version) robot-worlds-server:latest 2>/dev/null || true
 	@rm -f robot-worlds-server-*.tar 2>/dev/null || true
 	@echo "Docker cleanup completed"
-

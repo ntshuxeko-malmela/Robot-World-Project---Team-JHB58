@@ -108,7 +108,7 @@ public class RestoreCommand extends Command {
         System.out.println("Restoring " + worldName + "....");
         WorldDatabaseManager worldDBManager = null;
         try {
-            worldDBManager = new WorldDatabaseManager("world.db");
+            worldDBManager = new WorldDatabaseManager("robotWorldsPU");
             Pair<World, JsonObject> restoredWorld = worldDBManager.loadWorld(worldName);
 
             if (restoredWorld != null) {

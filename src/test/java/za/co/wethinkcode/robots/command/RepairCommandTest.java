@@ -34,7 +34,7 @@ public class RepairCommandTest {
         repairCommand = RepairCommand.getInstance();
         when(mockRobot.getName()).thenReturn("TestBot");
         try {
-            Config.loadConfig("config.properties");
+            Config.loadConfig("config.json");
             if (Config.REPAIR_DURATION <= 0) {
                 Config.REPAIR_DURATION = 5;
             }

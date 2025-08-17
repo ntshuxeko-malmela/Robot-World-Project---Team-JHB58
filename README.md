@@ -1,5 +1,4 @@
-
-# 🤖 Robot World Project — Team JHB29 🌍
+# 🤖 Robot World Project — Team JHB58 🌍
 
 ## 🚀 A Java-Based Multi-Client Robot Simulation
 
@@ -15,6 +14,9 @@
 * [🔮 Future Improvements](#-future-improvements)
 * [👥 Team Members](#-team-members)
 * [💻 How to Run](#-how-to-run)
+* [🧪 How to Test](#-how-to-test)
+* [🤝 Contributing](#-contributing)
+* [📫 Contact](#-contact)
 
 ---
 
@@ -50,7 +52,7 @@
   "command": "forward",
   "arguments": { "steps": 5 }
 }
-````
+```
 
 ---
 
@@ -150,20 +152,34 @@ reload
 
 ---
 
-### 🛠️ Example Server Console Commands:
-
-```
-robots
-dump
-quit
-```
+## 👥 Team Members
+- [Member 1 Name](mailto:email1@example.com)
+- [Member 2 Name](mailto:email2@example.com)
+- [Member 3 Name](mailto:email3@example.com)
+- [Member 4 Name](mailto:email4@example.com)
 
 ---
 
-## 📌 Notes
+## 🧪 How to Test
 
-* The server must be started **before any clients connect**
-* Server GUI opens automatically — no extra input required
-* Each client should be run in its own terminal session
+To run the full test suite (including acceptance and unit tests):
+
+```bash
+mvn test
+```
+
+Test reports can be found in the `target/surefire-reports/` directory after running tests.
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please fork the repository and submit a merge request. For major changes, open an issue first to discuss what you would like to change.
+
+---
+
+## 📫 Contact
+
+For questions or support, please contact the team via email or open an issue in the repository.
 
 ---

@@ -11,6 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import acceptance_test.clienthelpermethods.TestExecutor;
+import org.junit.runner.RunWith;
+import org.junit.runners.Suite;
 
 /**
  * Acceptance tests for robot look command in an empty world.

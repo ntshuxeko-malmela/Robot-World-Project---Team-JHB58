@@ -103,7 +103,7 @@ public class MultiServers implements Runnable {
     }
 
     private void loadConfigAndOverride() {
-        Config.loadConfig("config.properties");
+        Config.loadConfig("config.json");
         ConfigOverrideHelper.OverRideConfigProperties(this);
     }
 

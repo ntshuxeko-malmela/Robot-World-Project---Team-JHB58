@@ -26,7 +26,7 @@ public class WorldRobotAdditionAcceptanceTest {
     @BeforeEach
     void setUp() throws Exception {
         // Ensure Config is properly loaded first
-        Config.loadConfig("config.properties");
+        Config.loadConfig("config.json");
 
         // Create world using the standard configuration
         // This ensures compatibility with both reference server and MultiServer
