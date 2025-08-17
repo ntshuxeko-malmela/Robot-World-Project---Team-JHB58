@@ -8,14 +8,30 @@ import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
 import java.util.Scanner;
 
+/**
+ * A command that handles saving the current world state to the database.
+ * This command manages the process of persisting the current world configuration
+ * including all robots, obstacles, and world state.
+ * <p>
+ * The command follows the singleton pattern to ensure only one instance exists.
+ * It provides both direct execution and console input handling capabilities.
+ */
 public class SaveCommand extends Command {
     private static SaveCommand instance;
     private String worldName;
 
-    public SaveCommand() {
+    /**
+     * Private constructor to enforce singleton pattern.
+     */
+    private SaveCommand() {
         super("save");
     }
 
+    /**
+     * Returns the singleton instance of SaveCommand.
+     *
+     * @return the singleton SaveCommand instance
+     */
     public static synchronized SaveCommand getInstance() {
         if (instance == null) {
             instance = new SaveCommand();
@@ -23,18 +39,37 @@ public class SaveCommand extends Command {
         return instance;
     }
 
+    /**
+     * Sets the name to be used for saving the world.
+     *
+     * @param worldName the name to give the saved world
+     */
     public void setWorldName(String worldName) {
         this.worldName = worldName;
     }
 
+    /**
+     * Gets the currently set world name for saving.
+     *
+     * @return the name set for the world to be saved
+     */
     public String getWorldName() {
         return this.worldName;
     }
 
+    /**
+     * Executes the save command, persisting the current world state.
+     * Validates that a world name has been specified before proceeding.
+     *
+     * @param world the world instance to save (unused as it gets current world from MultiServers)
+     * @return JsonObject containing:
+     *         - "result": "OK" if successful, "ERROR" if failed
+     *         - "data": {
+     *             "message": status message
+     *           }
+     */
     @Override
     public JsonObject execute(World world) {
-        // This method should handle the save logic when called from World.handleCommandAndGetResponse()
-        // But save is typically a server command, not a robot command, so this might not be used
         if (worldName == null || worldName.isEmpty()) {
             JsonObject error = new JsonObject();
             error.addProperty("result", "ERROR");
@@ -46,6 +81,14 @@ public class SaveCommand extends Command {
         return save();
     }
 
+    /**
+     * Processes console input for the save command.
+     * Validates the input format and initiates the save process.
+     * Provides user feedback about the operation's success or failure.
+     *
+     * @param input the user input containing the save command and world name
+     * @param servers the MultiServers instance containing the world to save
+     */
     public void handleInput(String input, MultiServers servers) {
         String[] parts = input.trim().split("\\s+");
         if (parts.length < 2) {
@@ -58,7 +101,6 @@ public class SaveCommand extends Command {
             setWorldName(name);
             JsonObject result = this.save();
 
-            // Print result based on success/failure
             if (result.has("result") && "OK".equals(result.get("result").getAsString())) {
                 System.out.println("World '" + name + "' saved successfully.");
             } else if (result.has("result") && "ERROR".equals(result.get("result").getAsString())) {
@@ -73,12 +115,27 @@ public class SaveCommand extends Command {
         }
     }
 
+    /**
+     * Performs the actual saving of the current world to the database.
+     * <p>
+     * This method:
+     * - Checks if a world name exists and prompts for overwrite confirmation
+     * - Handles user cancellation of overwrite operations
+     * - Persists the complete world state to the database
+     * - Manages database connections and resources
+     *
+     * @return JsonObject containing:
+     *         - "result": "OK" if successful, "ERROR" if failed, "status": "cancelled" if user cancelled
+     *         - "data": {
+     *             "message": detailed status message
+     *           }
+     *         - "world": world details (if successful)
+     */
     public JsonObject save() {
         System.out.println("Saving world: " + worldName + "...");
 
         WorldDatabaseManager worldDBManager = null;
         try {
-            // Get current world from MultiServers
             World currentWorld = MultiServers.getServer().getWorld();
             if (currentWorld == null) {
                 JsonObject response = new JsonObject();
@@ -91,7 +148,7 @@ public class SaveCommand extends Command {
 
             worldDBManager = new WorldDatabaseManager("world.db");
 
-            // Check if world name already exists
+            // Handle existing world name
             if (worldDBManager.ifNameExists(getWorldName())) {
                 System.out.println("World '" + getWorldName() + "' already exists. Overwrite? (yes/no)");
                 Scanner scanner = new Scanner(System.in);
@@ -127,7 +184,6 @@ public class SaveCommand extends Command {
             return response;
 
         } catch (Exception e) {
-            // Handle any exception
             JsonObject response = new JsonObject();
             response.addProperty("result", "ERROR");
 
@@ -137,7 +193,6 @@ public class SaveCommand extends Command {
 
             return response;
         } finally {
-            // Always close the database connection
             if (worldDBManager != null) {
                 try {
                     worldDBManager.close();
@@ -148,4 +203,3 @@ public class SaveCommand extends Command {
         }
     }
 }
-
