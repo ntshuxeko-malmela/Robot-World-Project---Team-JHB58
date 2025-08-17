@@ -85,7 +85,7 @@ class DatabseTest {
         WorldDatabaseManager db = new WorldDatabaseManager("test.db");
 
         // This would actually test with a real in-memory DB
-        try (Connection conn = db.connection) {
+        try (Connection conn = db.getConnection()) {
             assertNotNull(conn);
         }
         db.close();

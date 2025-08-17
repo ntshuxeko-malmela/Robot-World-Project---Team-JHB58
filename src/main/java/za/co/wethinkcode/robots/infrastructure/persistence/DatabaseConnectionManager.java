@@ -1,43 +1,30 @@
 package za.co.wethinkcode.robots.infrastructure.persistence;
 
-import za.co.wethinkcode.robots.infrastructure.config.Config;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
 
 import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.SQLException;
 
 /**
- * DatabaseConnectionManager manages database connections for the robot simulation.
+ * Manages JPA connections.
  */
 public class DatabaseConnectionManager {
-    private Connection connection;
+    private final EntityManagerFactory emf;
 
-    /**
-     * Gets a connection to the database specified in Config.DB_PATH.
-     *
-     * @return A database Connection object.
-     * @throws SQLException If a database access error occurs.
-     */
-    public Connection getConnection() throws SQLException {
-        if (connection == null || connection.isClosed()) {
-            if (Config.DB_PATH == null) {
-                throw new SQLException("DB_PATH is not configured. Call Config.loadConfig() first.");
-            }
-            connection = DriverManager.getConnection("jdbc:sqlite:" + Config.DB_PATH);
-            connection.setAutoCommit(false); // Manage transactions manually
+    public DatabaseConnectionManager(String persistenceUnitName) throws SQLException {
+        try {
+            emf = Persistence.createEntityManagerFactory(persistenceUnitName);
+        } catch (Exception e) {
+            throw new SQLException("Failed to initialize JPA: " + e.getMessage(), e);
         }
-        return connection;
     }
 
-    /**
-     * Closes the database connection if it is open.
-     *
-     * @throws SQLException If a database access error occurs.
-     */
+    public Connection getConnection() throws SQLException {
+        return emf.createEntityManager().unwrap(Connection.class);
+    }
+
     public void closeConnection() throws SQLException {
-        if (connection != null && !connection.isClosed()) {
-            connection.commit();
-            connection.close();
-        }
+        emf.close();
     }
 }
