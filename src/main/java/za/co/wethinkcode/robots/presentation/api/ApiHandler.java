@@ -13,82 +13,44 @@ import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
 import java.sql.SQLException;
 
-/**
- * Handles API requests related to RobotWorld operations.
- * <p>
- * Provides endpoints for fetching worlds and launching robots, with proper JSON responses.
- */
 public class ApiHandler {
-    private static IWorldDataAccess database = null;
+    private final static IWorldDataAccess database;
 
-    /**
-     * Returns the current database instance or initializes it if null.
-     *
-     * @return IWorldDataAccess instance
-     */
-    private static IWorldDataAccess getDatabase() {
-        if (database == null) {
-            database = new WorldDatabaseManager("robotWorldsPU");
-        }
-        return database;
+    static {
+        database = new WorldDatabaseManager("world.db");
     }
+    //scenario 1:get the current world(add interface things later)
 
-    /**
-     * Allows tests to inject a mock database.
-     *
-     * @param mockDb Mock database instance to use
-     */
-    public static void setDatabase(IWorldDataAccess mockDb) {
-        database = mockDb;
-    }
-
-    /**
-     * Retrieves the current active world from the database and returns it as JSON.
-     *
-     * @param context Javalin HTTP context for the request/response
-     */
-    public static void getCurrentWorld(Context context) {
+    public static void getCurrentWorld(Context context){
         try {
-            JsonObject worldJson = getDatabase().getCurrentWorld();
+            JsonObject worldJson = database.getCurrentWorld();
             if (worldJson != null) {
                 context.json(worldJson);
             } else {
                 context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("No activeWorld found"));
             }
-        } catch (Exception e) {
-            context.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .json(createErrorResponse("Failed to get current world: " + e.getMessage()));
+        }catch(Exception e){
+            context.status(HttpStatus.INTERNAL_SERVER_ERROR).json(createErrorResponse("Failed to get current world: "+e.getMessage()));
         }
     }
-
-    /**
-     * Retrieves a world by name from the database and returns it as JSON.
-     *
-     * @param context Javalin HTTP context for the request/response
-     */
-    public static void getWorldByName(Context context) {
-        String name = context.pathParam("world");
-        try {
-            JsonObject worldJson = getDatabase().getWorldByName(name);
-            if (worldJson != null) {
+    //scenario 2 get by name
+    public static void getWorldByName( Context context){
+        String name=context.pathParam("world");
+        try{
+            JsonObject worldJson =database.getWorldByName(name);
+            if (worldJson!=null) {
                 context.json(worldJson);
-            } else {
-                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("World " + name + " not found"));
+            }else{
+                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("World "+name+" not found"));
             }
         } catch (Exception e) {
             context.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .json(createErrorResponse("Failed to get world: " + e.getMessage()));
         }
     }
+    // add launch robot later here
+    // Simplified Launch Robot API Handler - Add this method to your ApiHandler class
 
-    /**
-     * Handles the launch robot API request.
-     * <p>
-     * Validates robot name, ensures world exists, executes the launch command,
-     * and returns the JSON response from the World.
-     *
-     * @param context Javalin HTTP context for the request/response
-     */
     public static void launchRobot(Context context) {
         String robotName = context.pathParam("name");
 
@@ -98,14 +60,14 @@ public class ApiHandler {
             JsonObject requestJson = JsonParser.parseString(requestBody).getAsJsonObject();
 
             // Get current world from database
-            JsonObject currentWorldJson = getDatabase().getCurrentWorld();
+            JsonObject currentWorldJson = database.getCurrentWorld();
             if (currentWorldJson == null) {
                 context.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .json(createLaunchErrorResponse("No active world available"));
                 return;
             }
 
-            // Get or create World instance
+            // Get the actual World instance from MultiServers or create one
             World world = getOrCreateWorldInstance(currentWorldJson);
             if (world == null) {
                 context.status(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -113,25 +75,31 @@ public class ApiHandler {
                 return;
             }
 
-            // Check if robot name is already taken
+            // Check if robot name is already taken in this world
             if (isRobotInWorld(world, robotName)) {
                 context.status(HttpStatus.CONFLICT)
                         .json(createLaunchErrorResponse("Robot name '" + robotName + "' is already taken"));
                 return;
             }
 
-            // Execute the world's command handling for launch
+            // Use the World's existing command handling system
+            // The World class already handles launch commands through handleCommandAndGetResponse
             String commandResponse = world.handleCommandAndGetResponse(requestBody);
 
-            // Parse and return response
+            // Parse the response from World
             JsonObject worldResponse = JsonParser.parseString(commandResponse).getAsJsonObject();
+
+            // Check if launch was successful
             if ("OK".equals(worldResponse.get("result").getAsString())) {
+                // Register robot with MultiServers if needed
                 Robot launchedRobot = world.getCurrentRobot();
                 if (launchedRobot != null) {
                     registerRobotWithServer(launchedRobot, world);
                 }
+
                 context.status(HttpStatus.OK).json(worldResponse);
             } else {
+                // Launch failed - return the error from World
                 context.status(HttpStatus.BAD_REQUEST).json(worldResponse);
             }
 
@@ -141,31 +109,41 @@ public class ApiHandler {
         }
     }
 
-    /** Checks if a robot with the given name exists in the world. */
+    // Helper method to check if robot already exists in world
     private static boolean isRobotInWorld(World world, String robotName) {
         return world.getRobots().stream()
                 .anyMatch(robot -> robot.getName().equals(robotName));
     }
 
-    /** Retrieves an existing world instance or creates a new one based on JSON data. */
+    // Helper method to get or create World instance
     private static World getOrCreateWorldInstance(JsonObject worldJson) {
         try {
+            // This depends on how you manage World instances in MultiServers
+            // Option 1: Get existing world from MultiServers
             return MultiServers.getServer().getWorld();
+
+            // Option 2: Or create a new World instance based on JSON data
+            // int width = worldJson.get("width").getAsInt();
+            // int height = worldJson.get("height").getAsInt();
+            // return new World(false, width, height, null);
+
         } catch (Exception e) {
             return null;
         }
     }
 
-    /** Registers a robot in the server/world management system. */
+    // Helper method to register robot with server system
     private static void registerRobotWithServer(Robot robot, World world) {
         try {
+            // Register with MultiServers or your server management system
             world.addRobot(robot);
         } catch (Exception e) {
+            // Log error but don't fail the launch
             System.err.println("Failed to register robot with server: " + e.getMessage());
         }
     }
 
-    /** Builds a standardized JSON response for launch errors. */
+    // Simplified error response method
     private static JsonObject createLaunchErrorResponse(String message) {
         JsonObject response = new JsonObject();
         response.addProperty("result", "ERROR");
@@ -177,14 +155,14 @@ public class ApiHandler {
         return response;
     }
 
-    /** Builds a standardized JSON response for generic errors. */
+
     private static JsonObject createErrorResponse(String message) {
         JsonObject error = new JsonObject();
         error.addProperty("error", message);
         return error;
     }
 
-    /** Cleans up resources such as the database connection when the server shuts down. */
+    // Cleanup method to be called when server shuts down
     public static void close() {
         try {
             if (database != null) {
