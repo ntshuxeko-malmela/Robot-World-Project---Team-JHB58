@@ -25,6 +25,7 @@ public class Client {
     /** The name of the robot controlled by this client. */
     private static String myRobotName;
 
+
     /** Socket used for communication with the game server. */
     private static Socket gameSocket;
 
