@@ -1,77 +1,55 @@
 package za.co.wethinkcode.robots.application.Commands.robot.look;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.application.Commands.robot.look.DetectedObjectDetails;
 import za.co.wethinkcode.robots.domain.world.World;
 
-
 /**
- * Handles the "look" command.
- * Determines visible objects around the current robot up to the configured visibility range,
- * considering obstacle types for line of sight. Reports all seen objects.
+ * Command to look around and detect objects in the world.
  */
 public class LookCommand extends Command {
-
-    private static LookCommand instance;
+    private static final LookCommand instance = new LookCommand("look");
 
     /**
-     * Constructs a LookCommand, setting the command name to "look".
+     * Constructs a new LookCommand with the specified name.
+     *
+     * @param name The name of the command
      */
-    public LookCommand() {
-        super("look");
+    private LookCommand(String name) {
+        super(name);
     }
-
 
     /**
      * Gets the singleton instance of LookCommand.
      *
      * @return The singleton instance of LookCommand
      */
-    public static synchronized LookCommand getInstance() {
-        if (instance == null) {
-            instance = new LookCommand();
-        }
+    public static Command getInstance() {
         return instance;
     }
 
     /**
-     * Executes the look command for the current robot.
-     * Scans surroundings, respecting visibility limits and obstacle types,
-     * and returns a JSON response with all seen objects.
+     * Executes the look command to detect objects around the robot.
      *
-     * @param world The game world providing state information.
-     * @return A JsonObject detailing seen objects or an error if the look cannot be performed.
+     * @param world The world in which the command is executed
+     * @return A JsonObject containing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        JsonArray objectsJsonArray;
-
-        Robot currentRobot = world.getCurrentRobot();
-        if (currentRobot == null) {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "Cannot perform 'look': No robot context active.");
+        try {
+            DetectedObjectDetails detector = new DetectedObjectDetails(world.getCurrentRobot().getPosition(), world);
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Looked around");
+            data.add("objects", detector.getSeenObjectDetails());
             response.add("data", data);
-            return response;
-        }
-        Position currentPos = currentRobot.getPosition();
-        if (currentPos == null) {
+        } catch (Exception e) {
             response.addProperty("result", "ERROR");
-            data.addProperty("message", "Cannot perform 'look': Robot has not been positioned.");
+            data.addProperty("message", "Failed to look: " + e.getMessage());
             response.add("data", data);
-            return response;
         }
-        DetectedObjectDetails details = new DetectedObjectDetails(currentPos, world);
-        objectsJsonArray = details.getSeenObjectDetails();
-
-        response.addProperty("result", "OK");
-        data.add("objects", objectsJsonArray);
-        response.add("data", data);
-
         return response;
     }
 }

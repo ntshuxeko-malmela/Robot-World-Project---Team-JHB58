@@ -3,6 +3,7 @@ package za.co.wethinkcode.robots.infrastructure.persistence;
 import jakarta.persistence.EntityManager;
 import za.co.wethinkcode.robots.domain.robot.IRobotRepository;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import java.util.List;
 
@@ -34,12 +35,35 @@ public class DatabaseRobotRepository implements IRobotRepository {
      * @param worldId The ID of the world these robots belong to
      * @throws PersistenceExceptionHandler.PersistenceException If persistence fails
      *
-     * @implNote This implementation is intentionally empty as persistence
-     *           is handled by cascade operations from the World entity
+     * @implNote This implementation delegates to WorldDatabaseManager to save the world,
+     *           ensuring robots are persisted via cascade from the World entity
      */
     @Override
     public void saveRobots(List<Robot> robots, int worldId) throws PersistenceExceptionHandler.PersistenceException {
-        // Handled by World.persist() due to cascade
+        EntityManager em = worldDatabaseManager.getEntityManager();
+        try {
+            em.getTransaction().begin();
+            // Load the world to associate robots with it
+            World world = em.find(World.class, worldId);
+            if (world != null) {
+                world.getRobots().clear();
+                for (Robot robot : robots) {
+                    if (robot.getWorld() == null) {
+                        robot.setWorld(world);
+                    }
+                    world.getRobots().add(robot);
+                }
+                em.merge(world); // Persist world and cascade to robots
+            }
+            em.getTransaction().commit();
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to save robots", e);
+        } finally {
+            em.close();
+        }
     }
 
     /**
@@ -54,7 +78,7 @@ public class DatabaseRobotRepository implements IRobotRepository {
      */
     @Override
     public List<Robot> loadRobotsForWorld(int worldId) throws PersistenceExceptionHandler.PersistenceException {
-        EntityManager em = worldDatabaseManager.getEntityManagerFactory().createEntityManager();
+        EntityManager em = worldDatabaseManager.getEntityManager();
         try {
             return em.createQuery("SELECT r FROM Robot r WHERE r.world.id = :worldId", Robot.class)
                     .setParameter("worldId", worldId)

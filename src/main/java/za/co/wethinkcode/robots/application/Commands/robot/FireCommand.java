@@ -1,9 +1,8 @@
 package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.domain.model.Position;
-import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.application.Commands.Command;
+import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
@@ -32,7 +31,7 @@ public class FireCommand extends Command {
      *
      * @return the singleton FireCommand instance
      */
-    public static synchronized FireCommand getInstance() {
+    public static synchronized Command getInstance() {
         if (instance == null) instance = new FireCommand();
         return instance;
     }

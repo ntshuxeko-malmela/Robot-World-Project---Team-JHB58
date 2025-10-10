@@ -8,7 +8,7 @@ import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.domain.world.WorldGUI;
+import za.co.wethinkcode.robots.presentation.gui.WorldGUI;
 import za.co.wethinkcode.robots.domain.model.UpdateResponse;
 import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.model.Direction;

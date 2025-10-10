@@ -1,9 +1,8 @@
 package za.co.wethinkcode.robots.infrastructure.server;
 
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
-import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
+import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -81,5 +80,33 @@ public class NetworkServerManager {
         } catch (IOException e) {
             System.err.println("Error closing server: " + e.getMessage());
         }
+    }
+
+    public World getWorld() {
+        return world;
+    }
+
+    public ServerCommandHandler getCommandHandler() {
+        return commandHandler;
+    }
+
+    public ServerEventNotifier getEventNotifier() {
+        return eventNotifier;
+    }
+
+    public ServerSocket getServerSocket() {
+        return serverSocket;
+    }
+
+    public ExecutorService getExecutorService() {
+        return executorService;
+    }
+
+    public boolean isRunning() {
+        return running;
+    }
+
+    public void setRunning(boolean running) {
+        this.running = running;
     }
 }

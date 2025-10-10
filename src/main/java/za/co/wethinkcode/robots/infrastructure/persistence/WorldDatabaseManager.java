@@ -7,13 +7,12 @@ import jakarta.persistence.Persistence;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import kotlin.Pair;
-import za.co.wethinkcode.robots.domain.maze.Maze;
-import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
-import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import za.co.wethinkcode.robots.domain.world.World;
+
+import java.util.List;
 
 /**
  * Manages world persistence using JPA, implementing IWorldDataAccess.
@@ -31,224 +30,246 @@ import za.co.wethinkcode.robots.domain.world.World;
  * @see IWorldDataAccess
  */
 public class WorldDatabaseManager implements IWorldDataAccess {
-    private final EntityManagerFactory emf;// defining the creator
-    private final DatabaseRobotRepository robotRepository;
+    private final EntityManagerFactory entityManagerFactory;
 
-    /**
-     * Constructs a new WorldDatabaseManager with the specified persistence unit.
-     * @param persistenceUnitName The name of the persistence unit to use
-     */
     public WorldDatabaseManager(String persistenceUnitName) {
-        emf = Persistence.createEntityManagerFactory(persistenceUnitName);// create a worker
-        robotRepository = new DatabaseRobotRepository(this);
+        this.entityManagerFactory = Persistence.createEntityManagerFactory(persistenceUnitName);
     }
 
     /**
-     * Gets the EntityManagerFactory used by this manager.
-     * @return The EntityManagerFactory instance
-     */
-    public EntityManagerFactory getEntityManagerFactory() {
-        return emf;
-    }
-
-    /**
-     * Checks if a world with the given name exists in the database.
-     * @param worldName The name of the world to check
-     * @return true if the world exists, false otherwise
-     */
-    public boolean ifNameExists(String worldName) {
-        EntityManager em = emf.createEntityManager();
-        try {
-            Long count = em.createQuery("SELECT COUNT(w) FROM World w WHERE w.name = :name", Long.class)
-                    .setParameter("name", worldName)
-                    .getSingleResult();
-            return count > 0;
-        } finally {
-            em.close();
-        }
-    }
-
-    /**
-     * Saves a world and its associated entities to the database.
-     * @param world The world to save
-     * @param name The name to assign to the world
-     * @return JsonObject representing the saved world state
-     * @throws Exception If persistence fails
+     * Saves a world state with the given name.
+     *
+     * @param world The world to persist
+     * @param name Identifier for the world
+     * @return JSON representation of the saved world
+     * @throws Exception if persistence fails
      */
     @Override
     public JsonObject saveWorld(World world, String name) throws Exception {
-        EntityManager em = emf.createEntityManager();
+        EntityManager em = entityManagerFactory.createEntityManager();
         try {
             em.getTransaction().begin();
-            if (ifNameExists(name)) {
-                deleteWorldByName(name);
-            }
-            world.setName(name);
+            world.setName(name); // Set the name before persisting
+            // Ensure all robots have their associatedWorld set to this world
             for (Robot robot : world.getRobots()) {
-                robot.setWorld(world);
+                if (robot.getWorld() == null) {
+                    robot.setWorld(world);
+                }
             }
-            for (Obstacle obstacle : world.getObstacles()) {
-                obstacle.setWorld(world);
-            }
-            em.persist(world);
+            em.merge(world); // Merge to handle existing or new entities
             em.getTransaction().commit();
-            return worldToJson(world);
+            return createWorldJson(world);
         } catch (Exception e) {
-            em.getTransaction().rollback();
-            throw new Exception("Failed to save world", e);
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to save world", e);
         } finally {
             em.close();
         }
     }
 
     /**
-     * Loads a world from the database by name.
-     * @param name The name of the world to load
-     * @return Pair containing the World entity and its JSON representation
-     * @throws Exception If loading fails
+     * Restores a world by name.
+     *
+     * @param name The world identifier
+     * @return Pair containing the World object and its JSON representation,
+     * or null if not found
+     * @throws Exception if restoration fails
      */
     @Override
-    public Pair<World,JsonObject> loadWorld(String name) throws Exception {
-        EntityManager em = emf.createEntityManager();
+    public Pair<World, JsonObject> loadWorld(String name) throws Exception {
+        EntityManager em = entityManagerFactory.createEntityManager();
         try {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", name)
                     .getSingleResult();
-            JsonObject worldJson=worldToJson(world);
-            return new Pair<>(world,worldJson);
+            JsonObject worldJson = createWorldJson(world);
+            return new Pair<>(world, worldJson);
         } catch (NoResultException e) {
             return null;
         } catch (Exception e) {
-            throw new Exception("Failed to load world", e);
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to load world", e);
         } finally {
             em.close();
         }
     }
 
     /**
-     * Gets the JSON representation of the current active world.
-     * @return JsonObject representing the current world, or null if none active
+     * Gets JSON representation of the currently active world.
+     *
+     * @return World state as JSON
      */
     @Override
     public JsonObject getCurrentWorld() {
-        World world = MultiServers.getServer().getWorld();
-        if(world==null){
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            World currentWorld = em.createQuery("SELECT w FROM World w ORDER BY w.id DESC", World.class)
+                    .setMaxResults(1)
+                    .getSingleResult();
+            return createWorldJson(currentWorld);
+        } catch (NoResultException e) {
             return null;
+        } catch (Exception e) {
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to get current world", e);
+        } finally {
+            em.close();
         }
-        return worldToJson(world);
     }
 
     /**
-     * Gets a world by name in JSON format.
-     * @param name The name of the world to retrieve
-     * @return JsonObject representing the world, or null if not found
-     * @throws Exception If retrieval fails
+     * Gets JSON representation of a named world.
+     *
+     * @param name World identifier
+     * @return World state as JSON or null if not found
+     * @throws Exception if database access fails
      */
     @Override
     public JsonObject getWorldByName(String name) throws Exception {
-        EntityManager em = emf.createEntityManager();
+        EntityManager em = entityManagerFactory.createEntityManager();
         try {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", name)
                     .getSingleResult();
-            return worldToJson(world);
+            return createWorldJson(world);
         } catch (NoResultException e) {
             return null;
         } catch (Exception e) {
-            throw new Exception("Failed to fetch world by name", e);
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to get world by name", e);
         } finally {
             em.close();
         }
     }
 
     /**
-     * Deletes a world by name from the database.
-     * @param worldName The name of the world to delete
+     * Checks if a world exists.
+     *
+     * @param name World identifier to check
+     * @return true if world exists in persistence
+     * @throws Exception if database access fails
      */
-    public void deleteWorldByName(String worldName) {
-        EntityManager em = emf.createEntityManager();
+    @Override
+    public boolean worldExists(String name) throws Exception {
+        EntityManager em = entityManagerFactory.createEntityManager();
+        try {
+            long count = em.createQuery("SELECT COUNT(w) FROM World w WHERE w.name = :name", Long.class)
+                    .setParameter("name", name)
+                    .getSingleResult();
+            return count > 0;
+        } catch (Exception e) {
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to check world existence", e);
+        } finally {
+            em.close();
+        }
+    }
+
+    /**
+     * Deletes a world by name.
+     *
+     * @param name World identifier to delete
+     * @return true if deletion succeeded, false otherwise
+     * @throws Exception if deletion fails
+     */
+    @Override
+    public boolean deleteWorld(String name) throws Exception {
+        EntityManager em = entityManagerFactory.createEntityManager();
         try {
             em.getTransaction().begin();
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
-                    .setParameter("name", worldName)
+                    .setParameter("name", name)
                     .getSingleResult();
             em.remove(world);
             em.getTransaction().commit();
+            return true;
         } catch (NoResultException e) {
-            // World not found, nothing to delete
+            return false;
+        } catch (Exception e) {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            throw new PersistenceExceptionHandler.PersistenceException("Failed to delete world", e);
         } finally {
             em.close();
         }
     }
 
     /**
-     * Provided for test compatibility. Not supported in JPA version.
-     * @throws UnsupportedOperationException Always throws this exception
+     * Closes persistence resources.
+     *
+     * @throws Exception if closing fails
      */
-    public boolean ifNameExists(java.sql.Connection connection, String worldName) throws java.sql.SQLException {
-        throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
+    @Override
+    public void close() throws Exception {
+        if (entityManagerFactory != null && entityManagerFactory.isOpen()) {
+            entityManagerFactory.close();
+        }
     }
 
     /**
-     * Provided for test compatibility. Not supported in JPA version.
-     * @throws UnsupportedOperationException Always throws this exception
+     * Gets a new EntityManager instance for database operations.
+     *
+     * @return A new EntityManager
      */
-    public World restoreWorld(java.sql.Connection conn, String name) throws java.sql.SQLException {
-        throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
+    public EntityManager getEntityManager() {
+        return entityManagerFactory.createEntityManager();
     }
 
     /**
-     * Provided for test compatibility. Not supported in JPA version.
-     * @throws UnsupportedOperationException Always throws this exception
+     * Creates a JSON representation of a World object.
+     *
+     * @param world The world to serialize
+     * @return JsonObject containing the world's data
      */
-    public java.sql.Connection getConnection() {
-        throw new UnsupportedOperationException("JPA version does not support direct Connection usage.");
-    }
-
-    /**
-     * Closes the EntityManagerFactory and releases resources.
-     * @throws java.sql.SQLException If closing fails
-     */
-    public void close() throws java.sql.SQLException {
-        emf.close();
-    }
-
-    /**
-     * Converts a World object into a JsonObject with all its properties.
-     * @param world The World instance to convert
-     * @return JsonObject representing the world
-     */
-    public JsonObject worldToJson(World world) {
+    private JsonObject createWorldJson(World world) {
         JsonObject worldJson = new JsonObject();
-
-        // Basic world properties
-        worldJson.addProperty("name", world.getWorldname());
+        worldJson.addProperty("name", world.getName());
         worldJson.addProperty("width", world.getWorldwidth());
         worldJson.addProperty("height", world.getWorldheight());
+        worldJson.add("obstacles", createObstaclesJson(world.getObstacles()));
+        worldJson.add("robots", createRobotsJson(world.getRobots()));
+        return worldJson;
+    }
 
-        // Robots
-        JsonArray robotsArray = new JsonArray();
-        for (Robot robot : world.getRobots()) {
+    /**
+     * Creates a JSON array of obstacles.
+     *
+     * @param obstacles List of obstacles to serialize
+     * @return JsonArray of obstacle data
+     */
+    private JsonArray createObstaclesJson(List<Obstacle> obstacles) {
+        JsonArray obstaclesJson = new JsonArray();
+        for (Obstacle obstacle : obstacles) {
+            JsonObject objJson = new JsonObject();
+            objJson.addProperty("type", obstacle.getType().toString());
+            objJson.addProperty("topLeftX", obstacle.getTopLeft().getX());
+            objJson.addProperty("topLeftY", obstacle.getTopLeft().getY());
+            objJson.addProperty("bottomRightX", obstacle.getBottomRight().getX());
+            objJson.addProperty("bottomRightY", obstacle.getBottomRight().getY());
+            obstaclesJson.add(objJson);
+        }
+        return obstaclesJson;
+    }
+
+    /**
+     * Creates a JSON array of robots.
+     *
+     * @param robots List of robots to serialize
+     * @return JsonArray of robot data
+     */
+    private JsonArray createRobotsJson(List<Robot> robots) {
+        JsonArray robotsJson = new JsonArray();
+        for (Robot robot : robots) {
             JsonObject robotJson = new JsonObject();
             robotJson.addProperty("name", robot.getName());
             robotJson.addProperty("type", robot.getType().toString());
-            robotJson.addProperty("x", robot.getPosition().getX());
-            robotJson.addProperty("y", robot.getPosition().getY());
-            robotsArray.add(robotJson);
+            robotJson.addProperty("positionX", robot.getPosition().getX());
+            robotJson.addProperty("positionY", robot.getPosition().getY());
+            robotJson.addProperty("direction", robot.getCurrentDirection().toString());
+            robotJson.addProperty("shields", robot.getShield());
+            robotJson.addProperty("shots", robot.getShots());
+            robotJson.addProperty("status", robot.getStatus().toString());
+            robotsJson.add(robotJson);
         }
-        worldJson.add("robots", robotsArray);
-
-        // Obstacles
-        JsonArray obstaclesArray = new JsonArray();
-        for (Obstacle obstacle : world.getObstacles()) {
-            JsonObject obstacleJson = new JsonObject();
-            obstacleJson.addProperty("type", obstacle.getType().toString());
-            obstacleJson.addProperty("x", obstacle.getPosition().getX());
-            obstacleJson.addProperty("y", obstacle.getPosition().getY());
-            obstaclesArray.add(obstacleJson);
-        }
-        worldJson.add("obstacles", obstaclesArray);
-
-        return worldJson;
+        return robotsJson;
     }
 }

@@ -2,142 +2,51 @@ package za.co.wethinkcode.robots.presentation.server;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import kotlin.Pair;
-import za.co.wethinkcode.robots.application.Commands.server.DumpCommand;
-import za.co.wethinkcode.robots.application.Commands.server.RestoreCommand;
-import za.co.wethinkcode.robots.application.Commands.server.RobotsCommand;
-import za.co.wethinkcode.robots.application.Commands.server.SaveCommand;
-import za.co.wethinkcode.robots.application.services.MultiServerEngine;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
-import za.co.wethinkcode.robots.presentation.server.console.ConsoleDisplayFormatter;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
-import java.io.IOException;
-import java.util.Scanner;
 
 /**
- * Handles server commands, both console-based and client-based.
+ * Handles server-side commands received from clients or console.
  */
 public class ServerCommandHandler {
     private final World world;
-    private final WorldDatabaseManager worldDatabaseManager;
-    private final RobotCommandHandler robotCommandHandler;
+    private final IWorldDataAccess worldDatabaseManager;
 
     public ServerCommandHandler(World world, WorldDatabaseManager worldDatabaseManager) {
         this.world = world;
         this.worldDatabaseManager = worldDatabaseManager;
-        this.robotCommandHandler = new RobotCommandHandler(world);
     }
 
     /**
-     * Handles a single JSON command from a client.
-     * @param commandJson The JSON command string.
-     * @return The JSON response string.
+     * Handles a command from a JSON request.
+     *
+     * @param request The JSON request object
+     * @return JsonObject response
      */
-    public String handleCommand(String commandJson) {
+    public JsonObject handleCommand(JsonObject request, World world) {
+        String command = request.get("command").getAsString().toLowerCase();
         try {
-            if (!ServerInputValidator.validateCommand(commandJson)) {
-                return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("Invalid command format")).toString();
-            }
-
-            JsonObject command = JsonParser.parseString(commandJson).getAsJsonObject();
-            String cmd = command.get("command").getAsString().toLowerCase();
-
-            switch (cmd) {
-                case "save":
-                    return handleSaveCommand(command);
-                case "restore":
-                    return handleRestoreCommand(command);
-                case "dump":
-                    return handleDumpCommand();
-                case "robots":
-                    return handleRobotsCommand();
-                default:
-                    return robotCommandHandler.processCommand(commandJson);
-            }
-        } catch (IllegalArgumentException e) {
-            return ServerErrorHandler.handleInvalidCommand(e).toString();
+            return (JsonObject) switch (command) {
+                case "save" -> JsonParser.parseString(handleSaveCommand(request));
+                case "restore" -> JsonParser.parseString(handleRestoreCommand(request));
+                case "dump" -> JsonParser.parseString(handleDumpCommand());
+                case "robots" -> JsonParser.parseString(handleRobotsCommand());
+                default -> ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("Unsupported command: " + command));
+            };
         } catch (Exception e) {
-            return ServerErrorHandler.handleGeneralError(e).toString();
-        }
-    }
-
-    /**
-     * Handles console commands from a Scanner input.
-     * @param scanner The input scanner.
-     * @param worldInstance The world instance.
-     * @param server The MultiServerEngine instance.
-     * @param servers The MultiServers instance.
-     */
-    public static void handleCommands(Scanner scanner, World worldInstance, MultiServerEngine server, MultiServers servers) {
-        while (true) {
-            System.out.print("Server Command> ");
-
-            String input;
-            try {
-                input = readUserInput(scanner);
-            } catch (Exception e) {
-                System.out.println("Input error, shutting down server: " + e.getMessage());
-                break;
-            }
-            String[] parts = input.split("\\s+");
-            String command = parts[0].toLowerCase();
-
-            if (processQuitCommand(command, server)) {
-                return;
-            }
-
-            processOtherCommands(command, input, worldInstance, servers);
-        }
-    }
-
-    private static String readUserInput(Scanner scanner) {
-        return scanner.nextLine().toLowerCase().trim();
-    }
-
-    private static boolean processQuitCommand(String command, MultiServerEngine server) {
-        if (command.equals("quit") || command.equals("shutdown")) {
-            System.out.println("Shutting down server...");
-            server.broadcastMessage("quit");
-            try {
-                server.shutdown();
-            } catch (IOException e) {
-                System.out.println("Error shutting down: " + e.getMessage());
-            }
-            return true;
-        }
-        return false;
-    }
-
-    private static void processOtherCommands(String command, String input, World worldInstance, MultiServers servers) {
-        switch (command) {
-            case "dump":
-                DumpCommand.getInstance().dump(worldInstance);
-                break;
-            case "robots":
-                RobotsCommand.getInstance().printRobots(worldInstance);
-                break;
-            case "save":
-                SaveCommand.getInstance().handleInput(input, servers);
-                break;
-            case "restore":
-                RestoreCommand.getInstance().handleInput(input);
-                break;
-            default:
-                System.out.println("Unknown command: " + command);
-                break;
+            return ServerErrorHandler.handleGeneralError(e);
         }
     }
 
     private String handleSaveCommand(JsonObject command) {
-        if (!command.has("arguments") || command.getAsJsonArray("arguments").size() != 1) {
-            return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("Save command requires one argument: world_name")).toString();
-        }
         String worldName = command.getAsJsonArray("arguments").get(0).getAsString();
         try {
+            world.setName(worldName);
             worldDatabaseManager.saveWorld(world, worldName);
             JsonObject data = new JsonObject();
             data.addProperty("message", "World '" + worldName + "' saved successfully");
@@ -148,12 +57,9 @@ public class ServerCommandHandler {
     }
 
     private String handleRestoreCommand(JsonObject command) {
-        if (!command.has("arguments") || command.getAsJsonArray("arguments").size() != 1) {
-            return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("Restore command requires one argument: world_name")).toString();
-        }
         String worldName = command.getAsJsonArray("arguments").get(0).getAsString();
         try {
-            Pair<World, JsonObject> restoredWorld = worldDatabaseManager.loadWorld(worldName);
+            kotlin.Pair<World, JsonObject> restoredWorld = worldDatabaseManager.loadWorld(worldName);
             if (restoredWorld == null) {
                 return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("World '" + worldName + "' not found")).toString();
             }

@@ -149,7 +149,7 @@ public class SaveCommand extends Command {
             worldDBManager = new WorldDatabaseManager("robotWorldsPU");
 
             // Handle existing world name
-            if (worldDBManager.ifNameExists(getWorldName())) {
+            if (worldDBManager.worldExists(getWorldName())) {
                 System.out.println("World '" + getWorldName() + "' already exists. Overwrite? (yes/no)");
                 Scanner scanner = new Scanner(System.in);
                 String response = scanner.nextLine().trim();
@@ -164,7 +164,7 @@ public class SaveCommand extends Command {
                 }
 
                 // Delete existing world before saving new one
-                worldDBManager.deleteWorldByName(getWorldName());
+                worldDBManager.deleteWorld(getWorldName());
             }
 
             // Save the world

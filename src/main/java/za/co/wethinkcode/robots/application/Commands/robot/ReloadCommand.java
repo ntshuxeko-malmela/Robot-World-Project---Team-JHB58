@@ -5,19 +5,18 @@ import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
- * The ReloadCommand class represents a command to reload a robot's shots.
- * It extends the Command class and implements the execute method to perform the reload action.
+ * Command to reload the robot's ammunition.
  */
 public class ReloadCommand extends Command {
-
-    private static ReloadCommand instance;
+    private static final ReloadCommand instance = new ReloadCommand("reload");
 
     /**
-     * Private constructor for ReloadCommand.
-     * Sets the command name to "reload".
+     * Constructs a new ReloadCommand with the specified name.
+     *
+     * @param name The name of the command
      */
-    private ReloadCommand() {
-        super("reload");
+    private ReloadCommand(String name) {
+        super(name);
     }
 
     /**
@@ -25,37 +24,30 @@ public class ReloadCommand extends Command {
      *
      * @return The singleton instance of ReloadCommand
      */
-    public static synchronized ReloadCommand getInstance() {
-        if (instance == null) {
-            instance = new ReloadCommand();
-        }
+    public static Command getInstance() {
         return instance;
     }
 
     /**
-     * Executes the reload command in the given world.
-     * It reloads the shots and returns the result.
+     * Executes the reload command to replenish the robot's ammunition.
      *
-     * @param world the world in which the command is executed
-     * @return a JsonObject containing the result of the fire command
+     * @param world The world in which the command is executed
+     * @return A JsonObject containing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        String result,message;
-
-        if (world.getCurrentRobot().reload()){
-            result = "OK";
-            message = "Done";
-        }else {
-            result = "ERROR";
-            message = "Reload failed";
+        try {
+            world.reloadRobot();
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Robot reloaded");
+            response.add("data", data);
+        } catch (Exception e) {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "Failed to reload: " + e.getMessage());
+            response.add("data", data);
         }
-
-        response.addProperty("result", result);
-        data.addProperty("message", message);
-        response.add("data", data);
         return response;
     }
 }

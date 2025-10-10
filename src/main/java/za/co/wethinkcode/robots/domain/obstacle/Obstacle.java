@@ -35,209 +35,85 @@ public class Obstacle {
     @Column(name = "bottom_right_y")
     private int bottomRightY;
 
-    @Column(name = "obstacle_size")
-    private int obstacleSize;
-
     @Enumerated(EnumType.STRING)
-    @Column(name = "type")
     private ObstacleType type;
-
-    @Column(name = "name")
-    private String name;
 
     @ManyToOne
     @JoinColumn(name = "world_id")
     private World world;
 
     /**
-     * Default constructor required by JPA.
+     * Default constructor for JPA.
      */
-    public Obstacle() {}
+    public Obstacle() {
+    }
 
     /**
-     * Creates an obstacle with explicit boundary coordinates.
+     * Constructs an obstacle with specified coordinates and type.
      *
-     * @param topLeftX The x-coordinate of the top-left corner
-     * @param topLeftY The y-coordinate of the top-left corner
-     * @param bottomRightX The x-coordinate of the bottom-right corner
-     * @param bottomRightY The y-coordinate of the bottom-right corner
-     * @param type The type of obstacle (WALL, MOUNTAIN, etc.)
+     * @param topLeftX Top-left X coordinate
+     * @param topLeftY Top-left Y coordinate
+     * @param bottomRightX Bottom-right X coordinate
+     * @param bottomRightY Bottom-right Y coordinate
+     * @param type The type of obstacle
      */
     public Obstacle(int topLeftX, int topLeftY, int bottomRightX, int bottomRightY, ObstacleType type) {
         this.topLeftX = topLeftX;
         this.topLeftY = topLeftY;
         this.bottomRightX = bottomRightX;
         this.bottomRightY = bottomRightY;
-        this.obstacleSize = bottomRightX - topLeftX;
         this.type = type;
-        this.name = "OBSTACLE";
     }
 
     /**
-     * Creates a square obstacle with specified center position and size.
+     * Constructs an obstacle centered at a position with given size and type.
      *
-     * @param topLeftX The x-coordinate of the top-left corner
-     * @param topLeftY The y-coordinate of the top-left corner
-     * @param size The length of each side of the square obstacle
-     * @param type The type of obstacle (WALL, MOUNTAIN, etc.)
+     * @param centerX Center X coordinate
+     * @param centerY Center Y coordinate
+     * @param size The size of the obstacle (assumed square)
+     * @param type The type of obstacle
      */
-    public Obstacle(int topLeftX, int topLeftY, int size, ObstacleType type) {
-        this.topLeftX = topLeftX;
-        this.topLeftY = topLeftY;
-        this.obstacleSize = size;
-        this.bottomRightX = topLeftX + size;
-        this.bottomRightY = topLeftY + size;
+    public Obstacle(int centerX, int centerY, int size, ObstacleType type) {
+        this.topLeftX = centerX - size / 2;
+        this.topLeftY = centerY - size / 2;
+        this.bottomRightX = centerX + size / 2;
+        this.bottomRightY = centerY + size / 2;
         this.type = type;
-        this.name = type + " " + size;
     }
 
-    /**
-     * Gets the bottom-right position of the obstacle.
-     *
-     * @return Position object representing the bottom-right corner
-     */
-    public Position getBottomRight() {
-        return new Position(bottomRightX, bottomRightY);
-    }
-
-    /**
-     * Gets the center position of the obstacle.
-     *
-     * @return Position object representing the center point
-     */
-    public Position getPosition() {
-        return new Position(topLeftX + obstacleSize, topLeftY + obstacleSize);
-    }
-
-    /**
-     * Gets the top-left position of the obstacle.
-     *
-     * @return Position object representing the top-left corner
-     */
     public Position getTopLeft() {
         return new Position(topLeftX, topLeftY);
     }
 
-    /**
-     * Gets the type of this obstacle.
-     *
-     * @return The ObstacleType enum value
-     */
+    public Position getBottomRight() {
+        return new Position(bottomRightX, bottomRightY);
+    }
+
     public ObstacleType getType() {
         return type;
     }
 
-    /**
-     * Checks if this obstacle blocks the specified position.
-     *
-     * @param position The position to check
-     * @return true if the position is within this obstacle's boundaries, false otherwise
-     */
     public boolean blocksPosition(Position position) {
-        return position.getX() >= this.topLeftX &&
-                position.getX() <= this.bottomRightX &&
-                position.getY() >= this.topLeftY &&
-                position.getY() <= this.bottomRightY;
+        return position.isIn(getTopLeft(), getBottomRight());
     }
 
-    /**
-     * Checks if this obstacle blocks the path between two positions.
-     *
-     * @param a The starting position
-     * @param b The ending position
-     * @return true if the straight line path between a and b intersects this obstacle, false otherwise
-     */
     public boolean blocksPath(Position a, Position b) {
-        if (a.getX() == b.getX()) { // Vertical path
-            return a.getX() >= this.topLeftX &&
-                    a.getX() <= this.bottomRightX &&
-                    ((a.getY() >= this.topLeftY && b.getY() <= this.bottomRightY) ||
-                            (b.getY() >= this.topLeftY && a.getY() <= this.bottomRightY));
-        } else if (a.getY() == b.getY()) { // Horizontal path
-            return a.getY() >= this.topLeftY &&
-                    a.getY() <= this.bottomRightY &&
-                    ((a.getX() >= this.topLeftX && b.getX() <= this.bottomRightX) ||
-                            (b.getX() >= this.topLeftX && a.getX() <= this.bottomRightX));
-        }
-        return false;
+        int minX = Math.min(a.getX(), b.getX());
+        int maxX = Math.max(a.getX(), b.getX());
+        int minY = Math.min(a.getY(), b.getY());
+        int maxY = Math.max(a.getY(), b.getY());
+
+        return maxX >= topLeftX && minX <= bottomRightX &&
+                maxY >= topLeftY && minY <= bottomRightY;
     }
 
-    /**
-     * Checks if this obstacle overlaps with another obstacle.
-     *
-     * @param anotherObstacle The other obstacle to check against
-     * @return true if any part of the obstacles overlap, false otherwise
-     */
-    public boolean isOverlapping(Obstacle anotherObstacle) {
-        for (int x = anotherObstacle.getTopLeft().getX(); x < anotherObstacle.getBottomRight().getX(); x++) {
-            for (int y = anotherObstacle.getTopLeft().getY(); y < anotherObstacle.getBottomRight().getY(); y++) {
-                if (blocksPosition(new Position(x, y))) {
-                    return true;
-                }
-            }
-        }
-        return false;
+    public boolean isOverlapping(Obstacle other) {
+        return !(bottomRightX < other.topLeftX || topLeftX > other.bottomRightX ||
+                bottomRightY < other.topLeftY || topLeftY > other.bottomRightY);
     }
 
-    /**
-     * Returns a string representation of the obstacle.
-     *
-     * @return String in format "TYPE : { TopLeft-> (x,y) BottomRight-> (x,y) }"
-     */
     @Override
     public String toString() {
-        Position topLeft = new Position(topLeftX, topLeftY);
-        Position bottomRight = new Position(bottomRightX, bottomRightY);
-        return type + " : { " + "TopLeft-> " + topLeft + " BottomRight-> " + bottomRight + " } ";
-    }
-
-    // Standard getters and setters with documentation
-
-    /**
-     * Gets the name of this obstacle.
-     * @return The obstacle name
-     */
-    public String getName() {
-        return name;
-    }
-
-    /**
-     * Gets the top-left x-coordinate.
-     * @return x-coordinate of top-left corner
-     */
-    public int getTopLeftX() {
-        return topLeftX;
-    }
-
-    /**
-     * Gets the top-left y-coordinate.
-     * @return y-coordinate of top-left corner
-     */
-    public int getTopLeftY() {
-        return topLeftY;
-    }
-
-    /**
-     * Gets the bottom-right x-coordinate.
-     * @return x-coordinate of bottom-right corner
-     */
-    public int getBottomRightX() {
-        return bottomRightX;
-    }
-
-    /**
-     * Gets the bottom-right y-coordinate.
-     * @return y-coordinate of bottom-right corner
-     */
-    public int getBottomRightY() {
-        return bottomRightY;
-    }
-
-    /**
-     * Sets the world this obstacle belongs to.
-     * @param world The World instance
-     */
-    public void setWorld(World world) {
-        this.world = world;
+        return type + " at [" + topLeftX + "," + topLeftY + "] to [" + bottomRightX + "," + bottomRightY + "]";
     }
 }

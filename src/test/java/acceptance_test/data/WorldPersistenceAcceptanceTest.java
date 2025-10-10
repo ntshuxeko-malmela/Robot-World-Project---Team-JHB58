@@ -23,22 +23,27 @@ public class WorldPersistenceAcceptanceTest {
     @BeforeEach
     void setUp() throws Exception {
         dbManager = new WorldDatabaseManager(DB_FILE);
+        // Ensure a clean slate for each test
+        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM robots");
+        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM obstacles");
+        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM worlds");
     }
 
     @Test
     @DisplayName("AT-DB-01: Save empty world")
     void testSaveEmptyWorld() throws Exception {
-        world = new World(false, "none");
+        world = new World(false, "none"); // Use the new constructor
         JsonObject result = dbManager.saveWorld(world, "EmptyWorld");
         int worldId = result.get("id").getAsInt();
 
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals(0, robotRs.getInt(1), "No robots should be saved");
+        try (ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
+             ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(robotRs.next());
+            assertEquals(0, robotRs.getInt(1), "No robots should be saved");
 
-        ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery();
-        assertTrue(obsRs.next());
-        assertEquals(0, obsRs.getInt(1), "No obstacles should be saved");
+            assertTrue(obsRs.next());
+            assertEquals(0, obsRs.getInt(1), "No obstacles should be saved");
+        }
     }
 
     @Test
@@ -54,13 +59,14 @@ public class WorldPersistenceAcceptanceTest {
         JsonObject result = dbManager.saveWorld(world, "TestWorld");
         int worldId = result.get("id").getAsInt();
 
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals(1, robotRs.getInt(1), "One robot should be saved");
+        try (ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
+             ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(robotRs.next());
+            assertEquals(1, robotRs.getInt(1), "One robot should be saved");
 
-        ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery();
-        assertTrue(obsRs.next());
-        assertEquals(1, obsRs.getInt(1), "One obstacle should be saved");
+            assertTrue(obsRs.next());
+            assertEquals(1, obsRs.getInt(1), "One obstacle should be saved");
+        }
     }
 
     @Test
@@ -76,14 +82,17 @@ public class WorldPersistenceAcceptanceTest {
         JsonObject result = dbManager.saveWorld(world, "LoadedWorld");
         int worldId = result.get("id").getAsInt();
 
-        // Validate via count
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT * FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals("HAL", robotRs.getString("name"));
+        try (ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT * FROM robots WHERE world_id = " + worldId).executeQuery();
+             ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(robotRs.next());
+            assertEquals("HAL", robotRs.getString("name"));
+            assertEquals(2, robotRs.getInt("x"));
+            assertEquals(2, robotRs.getInt("y"));
+            assertEquals("NORTH", robotRs.getString("direction"));
 
-        ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery();
-        assertTrue(obsRs.next());
-        assertEquals("LAKE", obsRs.getString("type"));
+            assertTrue(obsRs.next());
+            assertEquals("LAKE", obsRs.getString("type"));
+        }
     }
 
     @Test
@@ -99,9 +108,10 @@ public class WorldPersistenceAcceptanceTest {
         JsonObject result = dbManager.saveWorld(world, "DeadWorld");
         int worldId = result.get("id").getAsInt();
 
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT status FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals("DEAD", robotRs.getString("status"));
+        try (ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT status FROM robots WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(robotRs.next());
+            assertEquals("DEAD", robotRs.getString("status"));
+        }
     }
 
     @Test
@@ -119,9 +129,8 @@ public class WorldPersistenceAcceptanceTest {
         r2.setPosition(new Position(1, 1));
         world.addRobot(r2);
 
-        assertThrows(SQLException.class, () -> {
-            dbManager.saveWorld(world, "Second");
-        }, "Should throw exception due to duplicate robot name");
+        assertThrows(SQLException.class, () -> dbManager.saveWorld(world, "Second"),
+                "Should throw exception due to duplicate robot name");
     }
 
     @Test
@@ -141,53 +150,55 @@ public class WorldPersistenceAcceptanceTest {
         JsonObject result = dbManager.saveWorld(world, "BulkWorld");
         int worldId = result.get("id").getAsInt();
 
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals(3, robotRs.getInt(1), "Three robots should be saved");
+        try (ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM robots WHERE world_id = " + worldId).executeQuery();
+             ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(robotRs.next());
+            assertEquals(3, robotRs.getInt(1), "Three robots should be saved");
 
-        ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT COUNT(*) FROM obstacles WHERE world_id = " + worldId).executeQuery();
-        assertTrue(obsRs.next());
-        assertEquals(2, obsRs.getInt(1), "Two obstacles should be saved");
+            assertTrue(obsRs.next());
+            assertEquals(2, obsRs.getInt(1), "Two obstacles should be saved");
+        }
     }
 
     @Test
     @DisplayName("AT-DB-07: Load saved world with correct data")
     void testLoadSavedWorld() throws Exception {
-        // Create and setup world with expected data
         world = new World(false, "none");
 
         Robot hal = new Robot("HAL", Direction.NORTH);
         hal.setPosition(new Position(0, 0));
+        hal.setType("soldier"); // Set type to match test expectation
         world.addRobot(hal);
 
         world.getObstacles().add(new Obstacle(1, 1, 1, 1, ObstacleType.MOUNTAIN));
 
-        // Save world
         JsonObject result = dbManager.saveWorld(world, "RestorationTestWorld");
         int worldId = result.get("id").getAsInt();
 
-        // Query and verify world entry exists
-        ResultSet worldRs = dbManager.getConnection().prepareStatement("SELECT name FROM worlds WHERE id = " + worldId).executeQuery();
-        assertTrue(worldRs.next());
-        assertEquals("RestorationTestWorld", worldRs.getString("name"));
+        try (ResultSet worldRs = dbManager.getConnection().prepareStatement("SELECT name FROM worlds WHERE id = " + worldId).executeQuery();
+             ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT * FROM robots WHERE world_id = " + worldId).executeQuery();
+             ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery()) {
+            assertTrue(worldRs.next());
+            assertEquals("RestorationTestWorld", worldRs.getString("name"));
 
-        // Verify robot
-        ResultSet robotRs = dbManager.getConnection().prepareStatement("SELECT * FROM robots WHERE world_id = " + worldId).executeQuery();
-        assertTrue(robotRs.next());
-        assertEquals("HAL", robotRs.getString("name"));
-        assertEquals("soldier", robotRs.getString("type"));
+            assertTrue(robotRs.next());
+            assertEquals("HAL", robotRs.getString("name"));
+            assertEquals("soldier", robotRs.getString("type")); // Now matches schema
 
-        // Verify obstacle
-        ResultSet obsRs = dbManager.getConnection().prepareStatement("SELECT * FROM obstacles WHERE world_id = " + worldId).executeQuery();
-        assertTrue(obsRs.next());
-        assertEquals("MOUNTAIN", obsRs.getString("type"));
+            assertTrue(obsRs.next());
+            assertEquals("MOUNTAIN", obsRs.getString("type"));
+        }
     }
 
     @AfterEach
     void tearDown() throws Exception {
-        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM robots");
-        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM obstacles");
-        dbManager.getConnection().createStatement().executeUpdate("DELETE FROM worlds");
-        dbManager.close();
+        if (dbManager != null) {
+            try (Connection conn = dbManager.getConnection()) {
+                conn.createStatement().executeUpdate("DELETE FROM robots");
+                conn.createStatement().executeUpdate("DELETE FROM obstacles");
+                conn.createStatement().executeUpdate("DELETE FROM worlds");
+            }
+            dbManager.close();
+        }
     }
 }

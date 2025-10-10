@@ -8,7 +8,7 @@ import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.domain.world.WorldGUI;
+import za.co.wethinkcode.robots.presentation.gui.WorldGUI;
 
 import java.lang.reflect.Field;
 import java.util.List;

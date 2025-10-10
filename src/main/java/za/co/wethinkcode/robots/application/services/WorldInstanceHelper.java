@@ -18,7 +18,6 @@ public class WorldInstanceHelper {
      * Creates and configures a new World instance based on the provided parameters.
      * <p>
      * This method:
-     * - Determines whether to enable GUI based on environment
      * - Configures the world with the specified obstacle mode
      * - Adds obstacles to the maze if specified in the command
      *
@@ -31,10 +30,7 @@ public class WorldInstanceHelper {
      */
     public static World createInstance(MultiServers command, Maze maze, ObstacleType type) {
         String mazeConfig = Config.OBSTACLE_MODE;
-        // Disable GUI in headless environments or test mode
-        boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless() &&
-                !Boolean.parseBoolean(System.getProperty("test.mode", "false"));
-        World world = new World(enableGUI, mazeConfig);
+        World world = new World(mazeConfig);
 
         if (!command.getObstacle().equalsIgnoreCase("none")) {
             try {

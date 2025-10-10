@@ -5,63 +5,52 @@ import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
- * The Turn class represents a command to turn the robot in a specified direction.
- * It extends the Command class and implements the execute method to perform the turn action.
+ * Command to turn a robot left or right in the world.
  */
 public class TurnCommand extends Command {
-
-    private static TurnCommand instance;
+    private static final TurnCommand instance = new TurnCommand("turn");
 
     /**
-     * Private constructor to create a Turn command with a direction argument.
+     * Constructs a new TurnCommand with the specified name.
      *
-     * @param argument the direction to turn ("left" or "right")
+     * @param name The name of the command
      */
-    private TurnCommand(String argument) {
-        super("turn", argument);
+    private TurnCommand(String name) {
+        super(name);
     }
 
     /**
-     * Gets a TurnCommand instance with the given direction.
-     * 
-     * @param direction the direction to turn ("left" or "right")
-     * @return A TurnCommand instance configured for the specified direction
+     * Gets the singleton instance of TurnCommand, configured with the given direction.
+     *
+     * @param direction The direction to turn (left or right)
+     * @return The singleton instance of TurnCommand
      */
-    public static synchronized TurnCommand getInstance(String direction) {
-        if (instance == null) instance = new TurnCommand(direction);
+    public static Command getInstance(String direction) {
         instance.setArgument(direction);
         return instance;
     }
 
     /**
-     * Executes the turn command, which changes the direction of the robot.
-     * The direction is determined by the argument passed to the command.
+     * Executes the turn command to rotate the robot.
      *
-     * @param world the world in which the robot is located
-     * @return a JsonObject containing the result of the command execution
+     * @param world The world in which the command is executed
+     * @return A JsonObject containing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        boolean turn;
-
-        if (getArgument().equals("\"right\"")){
-            turn = true;
-        } else if (getArgument().equals("\"left\"")) {
-            turn = false;
-        }
-        else {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "Invalid command, please enter 'turn <right/left>'.");
+        try {
+            boolean success = "left".equalsIgnoreCase(getArgument()) ?
+                    world.turnRobotLeft() : world.turnRobotRight();
+            response.addProperty("result", success ? "OK" : "ERROR");
+            data.addProperty("message", success ? "Turned " + getArgument() : "Failed to turn");
             response.add("data", data);
-            return response;
+        } catch (Exception e) {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "Invalid turn direction: " + e.getMessage());
+            response.add("data", data);
         }
-        world.getCurrentRobot().updateDirection(turn);
-
-        response.addProperty("result", "OK");
-        data.addProperty("message", "Done");
-        response.add("data", data);
         return response;
     }
 }

@@ -73,73 +73,86 @@ public class Client {
             gameOut = new PrintStream(gameSocket.getOutputStream());
             gameIn = new BufferedReader(new InputStreamReader(gameSocket.getInputStream()));
 
-            // Start listener thread
-            Thread listener = new Thread(() -> ServerCommunicator.listenToServer(gameIn, myRobotName));
-            listener.setDaemon(true);
-            listener.start();
+            // Start listener thread for server messages
+            new Thread(Client::listenForServerMessages).start();
 
             // Command loop
             while (true) {
-                String cmd = input.nextLine().trim();
-                if (cmd.isEmpty()) {
-                    continue;
+                System.out.print(myRobotName + "> ");
+                String command = input.nextLine().trim();
+                if ("quit".equalsIgnoreCase(command)) {
+                    sendCommandToServer(command);
+                    break;
                 }
-
-                try {
-                    JsonObject request = CommandParser.parseCommand(cmd, myRobotName);
-                    gameOut.println(request);
-                    gameOut.flush();
-                } catch (Exception e) {
-                    System.out.println("Bad command: " + e.getMessage());
-                    System.out.print(myRobotName + " > ");
-                }
+                sendCommandToServer(command);
             }
-
         } catch (IOException e) {
-            System.out.println("Connection failed: " + e.getMessage());
-            System.out.println("Is the server running?");
+            System.err.println("Connection error: " + e.getMessage());
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        } finally {
+            closeResources();
         }
     }
 
     /**
-     * Formats a JSON response received from the server into a user-friendly string.
-     *
-     * @param responseJson the raw JSON response from the server
-     * @return a formatted response string
+     * Listens for messages from the server and prints formatted responses.
      */
-    public static String formatServerResponse(JsonObject responseJson) {
-        return ResponseFormatter.formatServerResponse(responseJson);
+    private static void listenForServerMessages() {
+        try {
+            String response;
+            while ((response = gameIn.readLine()) != null) {
+                JsonObject responseJson = new JsonParser().parse(response).getAsJsonObject();
+                System.out.println(ResponseFormatter.formatServerResponse(responseJson.toString()));
+            }
+        } catch (IOException e) {
+            System.err.println("Error receiving server message: " + e.getMessage());
+        }
     }
 
     /**
-     * Formats the state of the game from a JSON object.
+     * Sends a command to the server in JSON format.
      *
-     * @param state the JSON object containing the state
-     * @return a formatted string representation of the state
+     * @param command The command string to send
      */
-    public static String formatState(JsonObject state) {
-        return ResponseFormatter.showState(state);
+    private static void sendCommandToServer(String command) {
+        try {
+            JsonObject request = buildRequestJson(command);
+            gameOut.println(request.toString());
+        } catch (Exception e) {
+            System.err.println("Error sending command: " + e.getMessage());
+        }
     }
 
     /**
-     * Formats the state of the game for a specific robot.
+     * Builds a JSON request object from a command string.
      *
-     * @param state the JSON object containing the state
-     * @param name the name of the robot whose state is being displayed
-     * @return a formatted string representation of the state
+     * @param command The command string (e.g., "forward 5")
+     * @return JsonObject representing the request
      */
-    public static String formatState(JsonObject state, String name) {
-        return ResponseFormatter.showState(state, name);
+    private static JsonObject buildRequestJson(String command) {
+        JsonObject request = new JsonObject();
+        request.addProperty("robot", myRobotName);
+        String[] parts = command.split(" ");
+        request.addProperty("command", parts[0]);
+        JsonArray args = new JsonArray();
+        for (int i = 1; i < parts.length; i++) {
+            args.add(parts[i]);
+        }
+        request.add("arguments", args);
+        return request;
     }
 
     /**
-     * Builds a JSON command object that can be sent to the server.
-     *
-     * @param command the command string entered by the user
-     * @param robotName the name of the robot executing the command
-     * @return a JSON object representing the command
+     * Closes all client resources (socket, streams).
      */
-    public static JsonObject buildJsonCommand(String command, String robotName) {
-        return CommandParser.parseCommand(command, robotName);
+    private static void closeResources() {
+        try {
+            if (gameIn != null) gameIn.close();
+            if (gameOut != null) gameOut.close();
+            if (gameSocket != null) gameSocket.close();
+        } catch (IOException e) {
+            System.err.println("Error closing resources: " + e.getMessage());
+        }
     }
 }

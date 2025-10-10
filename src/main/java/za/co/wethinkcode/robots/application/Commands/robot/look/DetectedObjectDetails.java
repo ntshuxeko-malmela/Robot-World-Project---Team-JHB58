@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 
@@ -253,31 +254,91 @@ public class DetectedObjectDetails {
     }
 
     /**
-     * Determines the cardinal direction from currentPos to robotPos, or null if not cardinal.
+     * Determines the cardinal direction from currentPos to robotPos.
+     *
+     * @param currentPos Current position
+     * @param robotPos Target robot position
+     * @return The direction, or null if not cardinal
      */
     private Direction getDirectionToRobot(Position currentPos, Position robotPos) {
-        if (currentPos.getX() == robotPos.getX()) {
-            return robotPos.getY() > currentPos.getY() ? SOUTH : NORTH;
-        } else if (currentPos.getY() == robotPos.getY()) {
-            return robotPos.getX() > currentPos.getX() ? EAST : WEST;
-        }
-        return null;
+        int dx = robotPos.getX() - currentPos.getX();
+        int dy = robotPos.getY() - currentPos.getY();
+        if (dx == 0 && dy > 0) return SOUTH;
+        if (dx == 0 && dy < 0) return NORTH;
+        if (dy == 0 && dx > 0) return EAST;
+        if (dy == 0 && dx < 0) return WEST;
+        return null; // Not in cardinal direction
     }
 
     /**
-     * Checks if a direction is blocked by a mountain.
+     * Checks if the view in a direction is blocked by a mountain.
+     *
+     * @param direction The direction to check
+     * @param obstaclesByDirection Map of obstacles by direction
+     * @return true if blocked by mountain, false otherwise
      */
     private boolean isDirectionBlockedByMountain(Direction direction, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        return obstaclesByDirection.getOrDefault(direction, Collections.emptyList()).stream()
-                .anyMatch(obj -> obj.getType().equals("MOUNTAIN"));
+        List<ObjectDetail> obstacles = obstaclesByDirection.getOrDefault(direction, Collections.emptyList());
+        return obstacles.stream().anyMatch(detail -> "MOUNTAIN".equals(detail.getType()));
     }
 
     /**
-     * Checks if an object at a specific distance is behind a mountain.
+     * Checks if an object at a given distance is behind any mountain in the direction.
+     *
+     * @param direction The direction
+     * @param distance The distance to the object
+     * @param obstaclesByDirection Map of obstacles by direction
+     * @return true if the object is behind a mountain, false otherwise
      */
-    private boolean isBehindMountain(Direction direction, int objectDistance, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        return obstaclesByDirection.getOrDefault(direction, Collections.emptyList()).stream()
-                .filter(obj -> obj.getType().equals("MOUNTAIN"))
-                .noneMatch(mountain -> mountain.getDistance() < objectDistance);
+    private boolean isBehindMountain(Direction direction, int distance, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
+        List<ObjectDetail> obstacles = obstaclesByDirection.getOrDefault(direction, Collections.emptyList());
+        return obstacles.stream()
+                .filter(detail -> "MOUNTAIN".equals(detail.getType()))
+                .allMatch(detail -> detail.getDistance() > distance);
+    }
+}
+
+/**
+ * Inner class representing details of a detected object.
+ */
+class ObjectDetail {
+    private final String type;
+    private final int distance;
+    private final Direction direction;
+    private String name;
+    private ObstacleType obstacleType;
+
+    public ObjectDetail(String type, int distance, Direction direction) {
+        this.type = type;
+        this.distance = distance;
+        this.direction = direction;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    public int getDistance() {
+        return distance;
+    }
+
+    public Direction getDirection() {
+        return direction;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public ObstacleType getObstacleType() {
+        return obstacleType;
+    }
+
+    public void setObstacleType(ObstacleType obstacleType) {
+        this.obstacleType = obstacleType;
     }
 }

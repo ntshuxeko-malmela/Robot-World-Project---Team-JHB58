@@ -3,64 +3,45 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.domain.robot.Robot; // Import Robot
 
 /**
- * Handles the "state" command.
- * This command doesn't modify the world state but signals that the current
- * robot's state information should be included in the response.
- * The actual state data is typically added by the calling handler method.
+ * Command to retrieve the current state of a robot.
  */
 public class StateCommand extends Command {
-    private static StateCommand instance;
-
+    private static final StateCommand instance = new StateCommand("state");
 
     /**
-     * Private constructor for StateCommand.
-     * Sets the command name to "state".
+     * Constructs a new StateCommand with the specified name.
+     *
+     * @param name The name of the command
      */
-    public StateCommand() {
-        super("state");
+    private StateCommand(String name) {
+        super(name);
     }
 
     /**
      * Gets the singleton instance of StateCommand.
-     * 
+     *
      * @return The singleton instance of StateCommand
      */
-    public static synchronized StateCommand getInstance() {
-        if (instance == null) {
-            instance = new StateCommand();
-        }
+    public static Command getInstance() {
         return instance;
     }
 
     /**
-     * Executes the state command.
-     * Checks if a current robot context exists and returns a basic success
-     * or error JSON response. The detailed state is added later by the caller.
+     * Executes the state command to retrieve the robot's current state.
      *
-     * @param world The World object, used here mainly to check for the current robot.
-     * @return A JsonObject indicating success or failure (if no robot is active).
+     * @param world The world in which the command is executed
+     * @return A JsonObject containing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-
-        Robot currentRobot = world.getCurrentRobot();
-
-        if (currentRobot == null) {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "No active robot. Cannot get state.");
-        } else {
-
-            response.addProperty("result", "OK");
-            data.addProperty("message", "Robot state follows.");
-        }
-
+        response.addProperty("result", "OK");
+        data.addProperty("message", "Current robot state");
         response.add("data", data);
-
+        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject());
         return response;
     }
 }

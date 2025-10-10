@@ -5,57 +5,49 @@ import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
- * The RepairCommand class represents a command to repair a robot's shields.
- * It extends the Command class and implements the execute method to perform the repair action.
+ * Command to repair the robot's health or shields.
  */
 public class RepairCommand extends Command {
-
-    private static RepairCommand instance;
+    private static final RepairCommand instance = new RepairCommand("repair");
 
     /**
-     * Private constructor for RepairCommand.
-     * Sets the command name to "repair".
+     * Constructs a new RepairCommand with the specified name.
+     *
+     * @param name The name of the command
      */
-    private RepairCommand() {
-        super("repair");
+    private RepairCommand(String name) {
+        super(name);
     }
 
     /**
      * Gets the singleton instance of RepairCommand.
-     * 
+     *
      * @return The singleton instance of RepairCommand
      */
-    public static synchronized RepairCommand getInstance() {
-        if (instance == null) {
-            instance = new RepairCommand();
-        }
+    public static Command getInstance() {
         return instance;
     }
 
     /**
-     * Executes the repair command in the given world.
-     * It repairs the robot's shields and returns the result.
+     * Executes the repair command to restore the robot's health or shields.
      *
-     * @param world the world in which the command is executed
-     * @return a JsonObject containing the result of the repair command
+     * @param world The world in which the command is executed
+     * @return A JsonObject containing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        String result,message;
-
-        if (world.getCurrentRobot().repair()){
-            result = "OK";
-            message = "Done";
-        }else {
-            result = "ERROR";
-            message = "Repair failed";
+        try {
+            world.repairRobot();
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Robot repaired");
+            response.add("data", data);
+        } catch (Exception e) {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "Failed to repair: " + e.getMessage());
+            response.add("data", data);
         }
-
-        response.addProperty("result", result);
-        data.addProperty("message", message);
-        response.add("data", data);
         return response;
     }
 }

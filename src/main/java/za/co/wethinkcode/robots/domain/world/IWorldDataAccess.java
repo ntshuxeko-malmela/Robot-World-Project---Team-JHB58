@@ -29,6 +29,10 @@ public interface IWorldDataAccess {
      */
     Pair<World, JsonObject> loadWorld(String name) throws Exception;
 
+    public boolean worldExists(String name) throws Exception;
+
+    public boolean deleteWorld(String name) throws Exception;
+
     /**
      * Gets JSON representation of the currently active world
      * @return World state as JSON

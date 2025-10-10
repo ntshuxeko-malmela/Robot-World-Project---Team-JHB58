@@ -79,7 +79,6 @@ public class Position {
         return switch (direction) {
             case NORTH, SOUTH -> Math.abs(y - anotherPosition.getY());
             case EAST, WEST -> Math.abs((x - anotherPosition.getX()));
-
         };
     }
 

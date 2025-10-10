@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import kotlin.Pair;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.presentation.server.Server;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import za.co.wethinkcode.robots.domain.world.World;
 import java.sql.SQLException;
@@ -112,7 +113,12 @@ public class RestoreCommand extends Command {
             Pair<World, JsonObject> restoredWorld = worldDBManager.loadWorld(worldName);
 
             if (restoredWorld != null) {
-                MultiServers.getServer().setWorld(restoredWorld.getFirst());
+                Server server = MultiServers.getServer();
+                if (server != null) {
+                    server.setWorld(restoredWorld.getFirst());
+                }
+                // Use setWorldInstance to update all servers and the static world consistently
+                MultiServers.setWorldInstance(restoredWorld.getFirst());
 
                 JsonObject response = new JsonObject();
                 response.addProperty("result", "OK");

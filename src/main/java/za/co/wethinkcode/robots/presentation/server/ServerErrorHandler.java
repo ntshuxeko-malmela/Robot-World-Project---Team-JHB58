@@ -11,7 +11,7 @@ public class ServerErrorHandler {
      * @param context The context of the error (e.g., "accepting", "reading", "writing").
      * @return A JSON error response.
      */
-    public static JsonObject handleIOException(IOException e, String context) {
+    public static JsonObject handleIOException(Exception e, String context) {
         return ServerResponseFormatter.createErrorResponse("Network error during " + context + ": " + e.getMessage());
     }
 

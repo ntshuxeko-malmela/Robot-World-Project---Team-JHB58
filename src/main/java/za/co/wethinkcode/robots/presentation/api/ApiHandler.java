@@ -84,7 +84,7 @@ public class ApiHandler {
 
             // Use the World's existing command handling system
             // The World class already handles launch commands through handleCommandAndGetResponse
-            String commandResponse = world.handleCommandAndGetResponse(requestBody);
+            String commandResponse = world.handleCommandAndGetResponse(requestBody).toString();
 
             // Parse the response from World
             JsonObject worldResponse = JsonParser.parseString(commandResponse).getAsJsonObject();

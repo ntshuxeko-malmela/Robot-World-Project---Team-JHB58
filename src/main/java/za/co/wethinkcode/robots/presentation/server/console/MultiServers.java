@@ -1,180 +1,224 @@
 package za.co.wethinkcode.robots.presentation.server.console;
 
-import picocli.CommandLine;
-import za.co.wethinkcode.flow.Recorder;
 import za.co.wethinkcode.robots.application.services.MultiServerEngine;
-import za.co.wethinkcode.robots.application.services.Server;
 import za.co.wethinkcode.robots.application.services.WorldInstanceHelper;
 import za.co.wethinkcode.robots.domain.maze.Maze;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
-import za.co.wethinkcode.robots.infrastructure.server.*;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.infrastructure.server.ServerShutdownHelper;
+import za.co.wethinkcode.robots.infrastructure.server.ServerStartupHelper;
+import za.co.wethinkcode.robots.infrastructure.server.TestEnvironmentHelper;
+import za.co.wethinkcode.robots.infrastructure.server.UnitTestModeHandler;
+import za.co.wethinkcode.robots.presentation.api.ApiServer;
+import za.co.wethinkcode.robots.presentation.server.Server;
 import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
-import za.co.wethinkcode.robots.presentation.server.ServerPromptHelper;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Scanner;
-import java.util.concurrent.ConcurrentHashMap;
 
+public class MultiServers {
+    private static World world;
+    private static MultiServerEngine serverEngine;
+    private static ApiServer apiServer;
+    private static final Map<String, Server> clientHandlerMap = new HashMap<>();
 
-@CommandLine.Command(name="Multi-server",
-        mixinStandardHelpOptions = true,
-        version="1.0",
-        description = "command line server inputs")
-
-/**
- * MultiServers class to handle multiple client connections and server commands.
- */
-public class MultiServers implements Runnable {
-    public static final ConcurrentHashMap<String, Server> clientHandlerMap = new ConcurrentHashMap<>();
-
-    private static MultiServerEngine server;
-    private static boolean isUnitTestMode = false;
-    private static MultiServers servers;
-    public static MultiServerEngine getServer() {
-        return server;
-    }
-    private static World worldInstance;
-
-
-
-    @CommandLine.Option(names = {"-p", "--port"}, description = "port number to connect to", required = false, defaultValue = "5000")
+    private String obstacle;
     private int port;
 
-    @CommandLine.Option(names = {"-hei", "--height"}, description = "world size", required = false, defaultValue = "-1")
-    private int height;
+    public MultiServers(String[] args) {
+        this.port = 5000;
+        this.obstacle = "none";
 
-    @CommandLine.Option(names = {"-w", "--width"}, description = "world size", required = false, defaultValue = "-1")
-    private int width;
-
-
-    @CommandLine.Option(names = {"-o", "--obstacle"}, description = "position of obstacle in the world or none", defaultValue = "none")
-    private String obstacle;
-
-    public int getPort() {
-        return port;
-    }
-
-    public int getHeight() {
-        return height;
-    }
-
-    public int getWidth() {
-        return width;
+        for (int i = 0; i < args.length; i++) {
+            switch (args[i]) {
+                case "-p":
+                    if (i + 1 < args.length) {
+                        try {
+                            this.port = Integer.parseInt(args[i + 1]);
+                            i++;
+                        } catch (NumberFormatException e) {
+                            System.err.println("Invalid port number: " + args[i + 1] + ", using default port " + this.port);
+                        }
+                    }
+                    break;
+                case "-o":
+                    if (i + 1 < args.length) {
+                        this.obstacle = args[i + 1];
+                        i++;
+                    }
+                    break;
+            }
+        }
     }
 
     public String getObstacle() {
         return obstacle;
     }
 
-
-
-    @Override
-    public void run() {
-        ObstacleType type = ObstacleType.MOUNTAIN;
-
-        loadConfigAndOverride();
-
-        Maze maze = createMazeWithObstacle();
-
-        worldInstance = createWorldInstance(maze);
-        server = new MultiServerEngine(worldInstance);
-
-        if (!startServerOnPort()) {
-            return;
-        }
-
-        if (shouldExitAfterAcceptanceTest()) {
-            shutdownServer();
-            return;
-        }
-
-        if (isConsoleUnavailable()) {
-            handleUnitTestMode();
-            return;
-        }
-
-        Scanner scanner = new Scanner(System.in);
-        addShutdownHook(scanner);
-
-        handleServerCommands(scanner);
-
-        shutdownServerAndScanner(scanner);
+    public int getPort() {
+        return port;
     }
 
-    private void loadConfigAndOverride() {
+    public static void main(String[] args) {
         Config.loadConfig("config.json");
-        ConfigOverrideHelper.OverRideConfigProperties(this);
-    }
 
-    private Maze createMazeWithObstacle() {
-        Maze maze = new Maze(" ");
-        if (obstacle != null && !obstacle.equalsIgnoreCase("none")) {
-            try {
-                maze.addObstacle(obstacle);
-            } catch (Exception e) {
-                System.out.println("Failed to add obstacle: " + e.getMessage());
+        MultiServers command = new MultiServers(args);
+        Maze maze = new Maze(command.getObstacle());
+        world = WorldInstanceHelper.createInstance(command, maze, ObstacleType.BOTTOMLESS_PIT);
+        ServerCommandHandler commandHandler = new ServerCommandHandler(world, new WorldDatabaseManager("robotWorldsPU"));
+
+        serverEngine = new MultiServerEngine(world, commandHandler);
+        apiServer = new ApiServer();
+
+        boolean isUnitTestMode = Boolean.parseBoolean(System.getProperty("unit.test.mode", "false"));
+        if (isUnitTestMode) {
+            UnitTestModeHandler.handleUnitTestMode(serverEngine, () -> System.setProperty("unit.test.running", "true"));
+        } else {
+            if (startServers(command.getPort())) {
+                handleConsoleInput();
+            } else {
+                System.err.println("Server startup failed. Exiting.");
+                System.exit(1);
             }
         }
-        return maze;
+
+        if (TestEnvironmentHelper.shouldExitAfterAcceptanceTest()) {
+            System.exit(0);
+        }
     }
 
-    private World createWorldInstance(Maze maze) {
-        return new World(false, width, height, maze);
+    private static boolean startServers(int port) {
+        try {
+            if (ServerStartupHelper.startServer(serverEngine, port)) {
+                apiServer.start(5050);
+                System.out.println("Servers started successfully on port " + port + " (API on 5050)");
+                return true;
+            } else {
+                System.err.println("Failed to start MultiServerEngine on port " + port);
+                return false;
+            }
+        } catch (Exception e) {
+            System.err.println("Error starting servers: " + e.getMessage());
+            return false;
+        }
     }
 
-    private boolean startServerOnPort() {
-        return ServerStartupHelper.startServer(server, port);
+    private static void handleConsoleInput() {
+        Scanner scanner = new Scanner(System.in);
+        ServerShutdownHelper.addShutdownHook(serverEngine, scanner);
+
+        while (true) {
+            printServerPrompt();
+            String input = scanner.nextLine().trim().toLowerCase();
+            switch (input) {
+                case "quit":
+                    ServerShutdownHelper.shutdownServerAndCloseScanner(serverEngine, scanner);
+                    apiServer.stop();
+                    System.out.println("Server shutdown complete.");
+                    return;
+                case "clients":
+                    listClients();
+                    break;
+                case "status":
+                    displayWorldStatus();
+                    break;
+                case "restart":
+                    restartServers();
+                    break;
+                case "help":
+                    displayHelp();
+                    break;
+                default:
+                    System.out.println("Unknown command: " + input + ". Type 'help' for available commands.");
+                    break;
+            }
+        }
     }
 
-    private boolean shouldExitAfterAcceptanceTest() {
-        return TestEnvironmentHelper.shouldExitAfterAcceptanceTest();
+    private static void listClients() {
+        synchronized (clientHandlerMap) {
+            if (clientHandlerMap.isEmpty()) {
+                System.out.println("No clients connected.");
+            } else {
+                System.out.println("Connected clients: " + clientHandlerMap.size());
+                for (Map.Entry<String, Server> entry : clientHandlerMap.entrySet()) {
+                    System.out.println(" - Client ID: " + entry.getKey());
+                }
+            }
+        }
     }
 
-    private void shutdownServer() {
-        ServerShutdownHelper.shutdownServer(server);
+    private static void displayWorldStatus() {
+        System.out.println("World Status:");
+        System.out.println(" - Width: " + Config.WIDTH);
+        System.out.println(" - Height: " + Config.HEIGHT);
+        System.out.println(" - Obstacle Mode: " + Config.OBSTACLE_MODE);
+        System.out.println(" - Port: " + Config.PORT);
+        System.out.println(" - Database: " + Config.DB_PATH);
+        if (world != null) {
+            System.out.println(" - Robots in World: " + world.getRobots().size());
+        } else {
+            System.out.println(" - World: Not initialized");
+        }
     }
 
-    private boolean isConsoleUnavailable() {
-        return System.console() == null;
+    private static void restartServers() {
+        System.out.println("Restarting servers...");
+        ServerShutdownHelper.shutdownServerAndCloseScanner(serverEngine, null);
+        apiServer.stop();
+        if (startServers(Config.PORT)) {
+            System.out.println("Servers restarted successfully");
+        } else {
+            System.err.println("Failed to restart servers");
+        }
     }
 
-    private void handleUnitTestMode() {
-        UnitTestModeHandler.handleUnitTestMode(server, () -> isUnitTestMode = true);
-    }
-
-    private void addShutdownHook(Scanner scanner) {
-        ServerShutdownHelper.addShutdownHook(server, scanner);
-    }
-
-    private void handleServerCommands(Scanner scanner) {
-        ServerCommandHandler.handleCommands(scanner, worldInstance, server, this);
-    }
-
-    private void shutdownServerAndScanner(Scanner scanner) {
-        ServerShutdownHelper.shutdownServerAndCloseScanner(server, scanner);
-    }
-
-
-    static {
-        new Recorder().logRun();
+    private static void displayHelp() {
+        System.out.println("Available commands:");
+        System.out.println("  clients  - List all connected clients");
+        System.out.println("  status   - Display world and server status");
+        System.out.println("  restart  - Restart the server");
+        System.out.println("  quit     - Shutdown the server and exit");
+        System.out.println("  help     - Show this help message");
     }
 
     public static void printServerPrompt() {
-        ServerPromptHelper.printPrompt(isUnitTestMode);
+        System.out.print("Server> ");
     }
 
-
-    public static void main(String[] args) {
-        int exitCode = (new CommandLine(new MultiServers())).execute(args);
-        System.exit(exitCode);
+    public static Map<String, Server> getClientHandlerMap() {
+        return clientHandlerMap;
     }
 
-    public static void setWorldInstance(World worldInstance) {
-        MultiServers.worldInstance = worldInstance;
+    public static Server getServer() {
+        synchronized (clientHandlerMap) {
+            if (clientHandlerMap.isEmpty()) {
+                return null;
+            }
+            return clientHandlerMap.values().iterator().next();
+        }
     }
 
-    public static World getWorldInstance(){
-        return worldInstance;
+    public static void setWorldInstance(World newWorld) {
+        world = newWorld;
+        if (serverEngine != null) {
+            serverEngine.setWorld(world);
+        }
+        synchronized (clientHandlerMap) {
+            for (Server server : clientHandlerMap.values()) {
+                server.setWorld(newWorld);
+            }
+        }
+    }
+
+    public static World getWorld() {
+        return world;
+    }
+
+    public static void setWorld(World world) {
+        MultiServers.world = world;
     }
 }

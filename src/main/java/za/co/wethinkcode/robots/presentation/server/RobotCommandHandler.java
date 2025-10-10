@@ -21,7 +21,7 @@ public class RobotCommandHandler {
      */
     public String processCommand(String commandJson) {
         try {
-            String response = world.handleCommandAndGetResponse(commandJson);
+            String response = world.handleCommandAndGetResponse(commandJson).toString();
             JsonObject responseJson = com.google.gson.JsonParser.parseString(response).getAsJsonObject();
             if (responseJson.has("result") && "OK".equalsIgnoreCase(responseJson.get("result").getAsString())) {
                 updateRobotState(responseJson);

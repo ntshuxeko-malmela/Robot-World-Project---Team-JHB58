@@ -2,7 +2,7 @@ package acceptance_test.WorldGui;
 
 import org.junit.jupiter.api.Test;
 import za.co.wethinkcode.robots.domain.world.World;
-import za.co.wethinkcode.robots.domain.world.WorldGUI;
+import za.co.wethinkcode.robots.presentation.gui.WorldGUI;
 
 import static org.junit.jupiter.api.Assertions.*;
 

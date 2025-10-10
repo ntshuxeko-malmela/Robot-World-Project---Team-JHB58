@@ -1,8 +1,9 @@
-package za.co.wethinkcode.robots.domain.world;
+package za.co.wethinkcode.robots.presentation.gui;
 
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
 
 import javax.swing.*;
 import java.awt.*;
@@ -113,7 +114,7 @@ public class WorldGUI {
         frame.setSize(400, 560);
         frame.setAlwaysOnTop(true);
         frame.setVisible(true);
-        }
+    }
 
     public void createPanel(int height,int width,JPanel worldGrid){
         for (int y = 0; y < height; y++) {
@@ -148,7 +149,7 @@ public class WorldGUI {
         }
 
         // Clear icons at old positions if robot moved
-       movedBots();
+        movedBots();
 
 
 
