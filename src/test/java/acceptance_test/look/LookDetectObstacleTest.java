@@ -31,7 +31,7 @@ public class LookDetectObstacleTest {
         setConfig("OBSTACLE_MODE", "none");
 
         // Create world with empty maze
-        world = new World(false);
+        world = new World("none");
         Maze emptyMaze = new Maze("none");
 
         // Inject empty maze into world
@@ -56,7 +56,7 @@ public class LookDetectObstacleTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Look Response: " + response);
 
         JSONObject result = new JSONObject(response);

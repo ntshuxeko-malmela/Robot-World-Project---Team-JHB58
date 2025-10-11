@@ -46,10 +46,10 @@ public class Server implements Runnable {
      * The main method that runs the server and handles client requests.
      */
     public void run() {
-        try(PrintStream out = new PrintStream(socket.getOutputStream());
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+        try (PrintStream out = new PrintStream(socket.getOutputStream());
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
             String messageFromClient;
-            while((messageFromClient = in.readLine()) != null) {
+            while ((messageFromClient = in.readLine()) != null) {
                 // Handle simple quit command
                 if ("quit".equalsIgnoreCase(messageFromClient.trim())) {
                     sendQuit();
@@ -57,7 +57,7 @@ public class Server implements Runnable {
                 }
 
                 try {
-                    JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject();
+                    JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject(); // Updated parse
                     robotName = request.get("robot").getAsString();
                     if (!MultiServers.getClientHandlerMap().containsKey(robotName)) {
                         MultiServers.getClientHandlerMap().put(robotName, this);
@@ -77,16 +77,16 @@ public class Server implements Runnable {
                     break;
                 }
             }
-        } catch (SocketException e){
+        } catch (SocketException e) {
             System.out.println("Client Socket has been closed " + e.getMessage());
-        } catch(IOException ex) {
+        } catch (IOException ex) {
             System.out.println("Error with taking input " + ex.getMessage());
             throw new RuntimeException(ex);
         }
     }
 
     /**
-     * Sends a reload message to the client indicating that the reload command was successful.
+     * Sends a repair message to the client indicating that the repair command was successful.
      * It includes the current state of the robot in the response.
      */
     public void sendRepairMessage() {
@@ -94,13 +94,12 @@ public class Server implements Runnable {
         JsonObject data = new JsonObject();
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
-        response.add("data", data );
-        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject());
+        response.add("data", data);
+        response.add("state", JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject()); // Updated parse
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
-
         } catch (IOException e) {
             System.out.println("Repair message unable to send" + e);
             throw new RuntimeException(e);
@@ -116,13 +115,12 @@ public class Server implements Runnable {
         JsonObject data = new JsonObject();
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
-        response.add("data", data );
-        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject() );
+        response.add("data", data);
+        response.add("state", JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject()); // Updated parse
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
-
         } catch (IOException e) {
             System.out.println("Reload message unable to send" + e);
             throw new RuntimeException(e);
@@ -138,12 +136,12 @@ public class Server implements Runnable {
         JsonObject data = new JsonObject();
         response.addProperty("result", "OK");
         data.addProperty("message", "QUIT");
-        response.add("data", data );
+        response.add("data", data);
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
-            socket.close();  // Close the socket to terminate client
+            socket.close(); // Close the socket to terminate client
             MultiServers.getClientHandlerMap().remove(robotName); // Clean up map
         } catch (IOException e) {
             System.out.println("Quit message unable to send" + e);
@@ -155,7 +153,7 @@ public class Server implements Runnable {
      * Handles the command received from the client.
      *
      * @param commandName The name of the command to execute.
-     * @param args       The arguments for the command.
+     * @param args The arguments for the command.
      * @return A JsonObject containing the response to be sent back to the client.
      */
     private JsonObject handleCommand(String commandName, JsonArray args) {
@@ -204,7 +202,7 @@ public class Server implements Runnable {
 
         Robot currentRobot = world.getCurrentRobot();
         if (response.has("result") && "OK".equals(response.get("result").getAsString())) {
-            response.add("state", com.google.gson.JsonParser.parseString(currentRobot.state()).getAsJsonObject());
+            response.add("state", JsonParser.parseString(currentRobot.state()).getAsJsonObject()); // Updated parse
             if (currentRobot.getStatus() != OperationalStatus.DEAD) {
                 currentRobot.setStatus(OperationalStatus.NORMAL);
             }

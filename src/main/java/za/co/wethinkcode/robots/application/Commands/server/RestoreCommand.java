@@ -3,6 +3,7 @@ package za.co.wethinkcode.robots.application.Commands.server;
 import com.google.gson.JsonObject;
 import kotlin.Pair;
 import za.co.wethinkcode.robots.application.Commands.Command;
+import za.co.wethinkcode.robots.application.services.MultiServerEngine;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.presentation.server.Server;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
@@ -113,7 +114,7 @@ public class RestoreCommand extends Command {
             Pair<World, JsonObject> restoredWorld = worldDBManager.loadWorld(worldName);
 
             if (restoredWorld != null) {
-                Server server = MultiServers.getServer();
+                MultiServerEngine server = MultiServers.getServer();
                 if (server != null) {
                     server.setWorld(restoredWorld.getFirst());
                 }

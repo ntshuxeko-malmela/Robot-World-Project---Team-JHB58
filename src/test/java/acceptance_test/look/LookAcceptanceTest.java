@@ -30,7 +30,7 @@ public class LookAcceptanceTest {
         setConfigField("OBSTACLE_MODE", "none");
 
         // Create world and maze with no obstacles initially
-        world = new World(false);
+        world = new World("none");
         Maze testMaze = new Maze("none");
 
         // Inject maze and obstacles list via reflection to the world
@@ -77,7 +77,7 @@ public class LookAcceptanceTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Look NORTH Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -101,7 +101,7 @@ public class LookAcceptanceTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Look EAST Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -124,7 +124,7 @@ public class LookAcceptanceTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Look SOUTH Response: " + response);
 
         JSONObject result = new JSONObject(response);
@@ -143,7 +143,7 @@ public class LookAcceptanceTest {
                 .put("command", "look")
                 .put("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Look WEST Response: " + response);
 
         JSONObject result = new JSONObject(response);

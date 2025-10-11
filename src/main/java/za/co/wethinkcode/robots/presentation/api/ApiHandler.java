@@ -3,7 +3,6 @@ package za.co.wethinkcode.robots.presentation.api;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import io.javalin.http.Context;
-
 import io.javalin.http.HttpStatus;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
@@ -14,43 +13,56 @@ import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 import java.sql.SQLException;
 
 public class ApiHandler {
-    private final static IWorldDataAccess database;
+    private static IWorldDataAccess database;
 
     static {
-        database = new WorldDatabaseManager("world.db");
+        // Lazy initialization to allow override by setDatabase
+        if (database == null) {
+            database = new WorldDatabaseManager("robotWorldsPU");
+        }
     }
-    //scenario 1:get the current world(add interface things later)
 
-    public static void getCurrentWorld(Context context){
+    /**
+     * Sets the database instance for world data access.
+     * This method allows overriding the default database for testing or configuration purposes.
+     *
+     * @param db the IWorldDataAccess implementation to use
+     */
+    public static void setDatabase(IWorldDataAccess db) {
+        database = db;
+    }
+
+    // Scenario 1: Get the current world (add interface things later)
+    public static void getCurrentWorld(Context context) {
         try {
             JsonObject worldJson = database.getCurrentWorld();
             if (worldJson != null) {
                 context.json(worldJson);
             } else {
-                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("No activeWorld found"));
+                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("No active world found"));
             }
-        }catch(Exception e){
-            context.status(HttpStatus.INTERNAL_SERVER_ERROR).json(createErrorResponse("Failed to get current world: "+e.getMessage()));
+        } catch (Exception e) {
+            context.status(HttpStatus.INTERNAL_SERVER_ERROR).json(createErrorResponse("Failed to get current world: " + e.getMessage()));
         }
     }
-    //scenario 2 get by name
-    public static void getWorldByName( Context context){
-        String name=context.pathParam("world");
-        try{
-            JsonObject worldJson =database.getWorldByName(name);
-            if (worldJson!=null) {
+
+    // Scenario 2: Get by name
+    public static void getWorldByName(Context context) {
+        String name = context.pathParam("world");
+        try {
+            JsonObject worldJson = database.getWorldByName(name);
+            if (worldJson != null) {
                 context.json(worldJson);
-            }else{
-                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("World "+name+" not found"));
+            } else {
+                context.status(HttpStatus.NOT_FOUND).json(createErrorResponse("World " + name + " not found"));
             }
         } catch (Exception e) {
             context.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .json(createErrorResponse("Failed to get world: " + e.getMessage()));
         }
     }
-    // add launch robot later here
-    // Simplified Launch Robot API Handler - Add this method to your ApiHandler class
 
+    // Simplified Launch Robot API Handler
     public static void launchRobot(Context context) {
         String robotName = context.pathParam("name");
 
@@ -83,7 +95,6 @@ public class ApiHandler {
             }
 
             // Use the World's existing command handling system
-            // The World class already handles launch commands through handleCommandAndGetResponse
             String commandResponse = world.handleCommandAndGetResponse(requestBody).toString();
 
             // Parse the response from World
@@ -154,7 +165,6 @@ public class ApiHandler {
 
         return response;
     }
-
 
     private static JsonObject createErrorResponse(String message) {
         JsonObject error = new JsonObject();

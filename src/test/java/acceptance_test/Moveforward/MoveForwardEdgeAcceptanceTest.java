@@ -27,7 +27,7 @@ public class MoveForwardEdgeAcceptanceTest {
         setConfigField("OBSTACLE_MODE", "none"); // No obstacles
 
         // Initialize world with GUI disabled
-        world = new World(false);
+        world = new World("none");
 
         // Set test-specific Maze with no obstacles
         Maze testMaze = new Maze("none");
@@ -74,7 +74,7 @@ public class MoveForwardEdgeAcceptanceTest {
         command.put("command", "forward");
         command.put("robot", "HAL");
         command.put("steps", 5);
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
 
         // Then the robot should stay at (0,0)
         JSONObject result = new JSONObject(response);

@@ -44,7 +44,7 @@ class WorldTest {
     @BeforeEach
     void setUp() {
         // Create World without GUI to avoid GUI initialization issues in tests
-        world = new World(false);
+        world = new World("none");
         robot = new Robot("TestBot", Direction.NORTH);
         world.addRobot(robot);
         world.setCurrentRobot(robot);
@@ -88,7 +88,7 @@ class WorldTest {
     @Test
     void testBottomlessPitKillsRobot() {
         // Create a mock world to control obstacles
-        World spyWorld = spy(new World(false));
+        World spyWorld = spy(new World("none"));
         Robot testRobot = new Robot("PitTestBot", Direction.NORTH);
         spyWorld.addRobot(testRobot);
         spyWorld.setCurrentRobot(testRobot);
@@ -279,7 +279,7 @@ class WorldTest {
 
         Position newPosition = new Position(10, 10);
         // The current implementation does not check for robot obstruction, so expect true
-        assertTrue(world.isLaunchAllowed(newPosition));
+        assertTrue(world.isNewPositionAllowed(newPosition));
     }
 
     @Test

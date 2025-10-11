@@ -19,6 +19,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Scanner;
 
+/**
+ * Manages multiple server instances, including a MultiServerEngine and an API server,
+ * with support for console commands and test mode handling.
+ */
 public class MultiServers {
     private static World world;
     private static MultiServerEngine serverEngine;
@@ -28,6 +32,11 @@ public class MultiServers {
     private String obstacle;
     private int port;
 
+    /**
+     * Initializes the MultiServers instance with command-line arguments.
+     *
+     * @param args Command-line arguments (e.g., -p for port, -o for obstacle mode)
+     */
     public MultiServers(String[] args) {
         this.port = 5000;
         this.obstacle = "none";
@@ -62,6 +71,11 @@ public class MultiServers {
         return port;
     }
 
+    /**
+     * Main entry point to start the server and API instances.
+     *
+     * @param args Command-line arguments for port and obstacle configuration
+     */
     public static void main(String[] args) {
         Config.loadConfig("config.json");
 
@@ -193,13 +207,13 @@ public class MultiServers {
         return clientHandlerMap;
     }
 
-    public static Server getServer() {
-        synchronized (clientHandlerMap) {
-            if (clientHandlerMap.isEmpty()) {
-                return null;
-            }
-            return clientHandlerMap.values().iterator().next();
-        }
+    /**
+     * Returns the MultiServerEngine instance managing the server.
+     *
+     * @return the MultiServerEngine instance, or null if not initialized
+     */
+    public static MultiServerEngine getServer() {
+        return serverEngine; // Updated to return MultiServerEngine
     }
 
     public static void setWorldInstance(World newWorld) {

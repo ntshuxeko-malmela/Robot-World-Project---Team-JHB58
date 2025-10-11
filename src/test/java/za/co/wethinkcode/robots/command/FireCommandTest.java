@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.application.Commands.robot.FireCommand;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
@@ -23,7 +24,7 @@ public class FireCommandTest {
     private World mockWorld;
     private Robot shooter;
     private Robot target;
-    private FireCommand fireCommand;
+    private Command fireCommand;
     private Obstacle mountainObstacle;
 
     /**
@@ -181,8 +182,8 @@ public class FireCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        FireCommand instance1 = FireCommand.getInstance();
-        FireCommand instance2 = FireCommand.getInstance();
+        Command instance1 = FireCommand.getInstance();
+        Command instance2 = FireCommand.getInstance();
         assertSame(instance1, instance2);
     }
 }

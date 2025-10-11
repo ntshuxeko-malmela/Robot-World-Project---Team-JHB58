@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.application.Commands.robot.look.LookCommand;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
@@ -25,7 +26,7 @@ public class LookCommandTest {
     private World mockWorld;
     private Robot currentRobot;
     private Robot otherRobot;
-    private LookCommand lookCommand;
+    private Command lookCommand;
     private Obstacle obstacle;
 
     /**
@@ -209,8 +210,8 @@ public class LookCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        LookCommand instance1 = LookCommand.getInstance();
-        LookCommand instance2 = LookCommand.getInstance();
+        Command instance1 = LookCommand.getInstance();
+        Command instance2 = LookCommand.getInstance();
         assertSame(instance1, instance2);
     }
 }

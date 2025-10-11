@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.MoveCommand;
 import za.co.wethinkcode.robots.domain.world.World;
 
@@ -14,7 +15,7 @@ import static za.co.wethinkcode.robots.domain.model.UpdateResponse.*;
 public class MoveCommandTest {
 
     private World mockWorld;
-    private MoveCommand command;
+    private Command command;
 
     /**
      * Prepares mocks and command instance before each test.
@@ -139,7 +140,7 @@ public class MoveCommandTest {
     @Test
     @DisplayName("When command name is invalid, execute throws IllegalArgumentException")
     void testNegativeSteps() {
-        MoveCommand negativeCommand = MoveCommand.getInstance("forward", "-5");
+        Command negativeCommand = MoveCommand.getInstance("forward", "-5");
 
         JsonObject response = negativeCommand.execute(mockWorld);
 
@@ -156,8 +157,8 @@ public class MoveCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        MoveCommand instance1 = MoveCommand.getInstance("forward", "1");
-        MoveCommand instance2 = MoveCommand.getInstance("forward", "1");
+        Command instance1 = MoveCommand.getInstance("forward", "1");
+        Command instance2 = MoveCommand.getInstance("forward", "1");
         assertSame(instance1, instance2);
     }
 

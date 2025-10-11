@@ -102,7 +102,7 @@ public class Client {
         try {
             String response;
             while ((response = gameIn.readLine()) != null) {
-                JsonObject responseJson = new JsonParser().parse(response).getAsJsonObject();
+                JsonObject responseJson = new JsonObject().getAsJsonObject(response);
                 System.out.println(ResponseFormatter.formatServerResponse(responseJson.toString()));
             }
         } catch (IOException e) {
@@ -154,5 +154,25 @@ public class Client {
         } catch (IOException e) {
             System.err.println("Error closing resources: " + e.getMessage());
         }
+    }
+
+    /**
+     * Formats a JSON response received from the server into a user-friendly string.
+     *
+     * @param responseJson the raw JSON response from the server
+     * @return a formatted response string
+     */
+    public static String formatServerResponse(JsonObject responseJson) {
+        return ResponseFormatter.formatServerResponse(responseJson.toString());
+    }
+
+    /**
+     * Formats the state of the game from a JSON object.
+     *
+     * @param state the JSON object containing the state
+     * @return a formatted string representation of the state
+     */
+    public static String formatState(JsonObject state) {
+        return ResponseFormatter.showState(state);
     }
 }

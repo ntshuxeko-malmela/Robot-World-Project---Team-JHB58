@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.RepairCommand;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 import za.co.wethinkcode.robots.domain.robot.Robot;
@@ -22,7 +23,7 @@ public class RepairCommandTest {
 
     private World mockWorld;
     private Robot mockRobot;
-    private RepairCommand repairCommand;
+    private Command repairCommand;
 
     /**
      * Prepares mocks and command instance before each test.
@@ -135,8 +136,8 @@ public class RepairCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        RepairCommand instance1 = RepairCommand.getInstance();
-        RepairCommand instance2 = RepairCommand.getInstance();
+        Command instance1 = RepairCommand.getInstance();
+        Command instance2 = RepairCommand.getInstance();
         assertSame(instance1, instance2);
     }
 }

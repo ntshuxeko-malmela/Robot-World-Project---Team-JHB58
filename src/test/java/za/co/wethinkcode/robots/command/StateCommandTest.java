@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.StateCommand;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
@@ -16,17 +17,17 @@ public class StateCommandTest {
 
     private World mockWorld;
     private Robot mockRobot;
-    private StateCommand stateCommand;
+    private Command stateCommand;
 
     /**
      * Prepares mocks and command instance before each test.
-     * Sets up the world and robot mocks.
+     * Sets up the world and robot mocks, using the singleton StateCommand instance.
      */
     @BeforeEach
     void setUp() {
         mockWorld = mock(World.class);
         mockRobot = mock(Robot.class);
-        stateCommand = new StateCommand();
+        stateCommand = StateCommand.getInstance(); // Use singleton instance instead of new
     }
 
     /**
@@ -37,6 +38,7 @@ public class StateCommandTest {
     @DisplayName("When current robot exists, execute returns OK and state follows message")
     void execute_currentRobotExists_returnsOkResponse() {
         when(mockWorld.getCurrentRobot()).thenReturn(mockRobot);
+        when(mockRobot.state()).thenReturn("{\"status\":\"active\"}"); // Mock robot state
 
         JsonObject response = stateCommand.execute(mockWorld);
 
@@ -44,8 +46,9 @@ public class StateCommandTest {
         assertEquals("OK", response.get("result").getAsString());
         assertTrue(response.has("data"));
         JsonObject data = response.getAsJsonObject("data");
-        assertEquals("Robot state follows.", data.get("message").getAsString());
-        assertFalse(response.has("state"));
+        assertEquals("Current robot state", data.get("message").getAsString());
+        assertTrue(response.has("state")); // Updated to expect state field
+        assertEquals("{\"status\":\"active\"}", response.getAsJsonObject("state").toString());
     }
 
     /**
@@ -60,11 +63,11 @@ public class StateCommandTest {
         JsonObject response = stateCommand.execute(mockWorld);
 
         assertNotNull(response);
-        assertEquals("ERROR", response.get("result").getAsString());
+        assertEquals("ERROR", response.get("result").getAsString()); // Updated expectation
         assertTrue(response.has("data"));
         JsonObject data = response.getAsJsonObject("data");
         assertEquals("No active robot. Cannot get state.", data.get("message").getAsString());
-        assertFalse(response.has("state"));
+        assertFalse(response.has("state")); // No state when robot is null
     }
 
     /**
@@ -103,8 +106,8 @@ public class StateCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        StateCommand instance1 = StateCommand.getInstance();
-        StateCommand instance2 = StateCommand.getInstance();
+        Command instance1 = StateCommand.getInstance();
+        Command instance2 = StateCommand.getInstance();
         assertSame(instance1, instance2);
     }
 }

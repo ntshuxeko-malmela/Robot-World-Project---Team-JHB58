@@ -1,163 +1,188 @@
 package za.co.wethinkcode.robots.database;
 
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.*;
 import org.mockito.*;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
+import za.co.wethinkcode.robots.domain.model.Position;
+import za.co.wethinkcode.robots.presentation.server.Server;
+import za.co.wethinkcode.robots.application.Commands.server.SaveCommand;
 
-import java.sql.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import jakarta.persistence.Persistence;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class DatabseTest {
-    @Mock
-    private Connection mockConnection;
-
-    @Mock
-    private PreparedStatement mockPreparedStatement;
-
-    @Mock
-    private ResultSet mockResultSet;
-
+    private static EntityManagerFactory emf;
     @Mock
     private WorldDatabaseManager worldDatabaseManager;
+    @Mock
+    private Server mockServer;
+    @Mock
+    private SaveCommand mockSaveCommand;
+    @Mock
+    private World mockWorld;
+
+    @BeforeAll
+    static void setUpBeforeClass() {
+        emf = Persistence.createEntityManagerFactory("robotWorldsTestPU");
+    }
+
+    @AfterAll
+    static void tearDownAfterClass() {
+        if (emf != null && emf.isOpen()) {
+            emf.close();
+        }
+    }
 
     @BeforeEach
-    void setUp() throws SQLException {
+    void setUp() {
         MockitoAnnotations.openMocks(this);
-        when(mockConnection.prepareStatement(anyString())).thenReturn(mockPreparedStatement);
-        when(mockConnection.prepareStatement(anyString(), anyInt())).thenReturn(mockPreparedStatement);
-        when(mockPreparedStatement.executeQuery()).thenReturn(mockResultSet);
-        when(mockPreparedStatement.getGeneratedKeys()).thenReturn(mockResultSet);
         // Mock WorldDatabaseManager methods
-        when(worldDatabaseManager.restoreWorld(any(), anyString())).thenReturn(null);
-        when(worldDatabaseManager.ifNameExists(any(), anyString())).thenReturn(false);
+        try {
+            when(worldDatabaseManager.loadWorld(anyString())).thenReturn(null);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        try {
+            when(worldDatabaseManager.worldExists(anyString())).thenReturn(false);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        // Mock Server methods
+        when(mockServer.getWorld()).thenReturn(mockWorld);
+        // Mock World methods
+        when(mockWorld.getWorldwidth()).thenReturn(10);
+        when(mockWorld.getWorldheight()).thenReturn(10);
+        when(mockWorld.getObstacles()).thenReturn(new java.util.ArrayList<>());
+        when(mockWorld.getName()).thenReturn("test-world");
+        // Mock SaveCommand
+        when(mockSaveCommand.getWorldName()).thenReturn("test-world");
     }
 
-//    @AfterEach
-//    void tearDown() throws SQLException {
-////        verifyNoMoreInteractions(mockConnection, mockPreparedStatement, mockResultSet);
-//    }
-
     @Test
-    void testRestoreWorld_NotFound() throws SQLException {
+    void testLoadWorld_NotFound() throws Exception {
         // Setup
         String worldName = "non-existent";
-        when(worldDatabaseManager.restoreWorld(mockConnection, worldName)).thenReturn(null);
+        when(worldDatabaseManager.loadWorld(worldName)).thenReturn(null);
 
         // Execute
-        World restoredWorld = worldDatabaseManager.restoreWorld(mockConnection, worldName);
+        var restored = worldDatabaseManager.loadWorld(worldName);
 
         // Verify
-        assertNull(restoredWorld);
+        assertNull(restored);
     }
 
     @Test
-    void testIfNameExists_True() throws SQLException {
+    void testWorldExists_True() throws Exception {
         // Setup
         String worldName = "existing-world";
-        when(worldDatabaseManager.ifNameExists(mockConnection, worldName)).thenReturn(true);
+        when(worldDatabaseManager.worldExists(worldName)).thenReturn(true);
 
         // Execute
-        boolean exists = worldDatabaseManager.ifNameExists(mockConnection, worldName);
+        boolean exists = worldDatabaseManager.worldExists(worldName);
 
         // Verify
         assertTrue(exists);
-        verify(worldDatabaseManager).ifNameExists(mockConnection, worldName);
+        verify(worldDatabaseManager).worldExists(worldName);
     }
 
     @Test
-    void testIfNameExists_False() throws SQLException {
+    void testWorldExists_False() throws Exception {
         // Setup
         String worldName = "non-existent";
-        when(worldDatabaseManager.ifNameExists(mockConnection, worldName)).thenReturn(false);
+        when(worldDatabaseManager.worldExists(worldName)).thenReturn(false);
 
         // Execute
-        boolean exists = worldDatabaseManager.ifNameExists(mockConnection, worldName);
+        boolean exists = worldDatabaseManager.worldExists(worldName);
 
         // Verify
         assertFalse(exists);
     }
 
-//    @Test
-//    void testGetConnection_Success() throws SQLException {
-//        // Setup
-//        WorldDatabaseManager db = new WorldDatabaseManager("test.db");
-//
-//        // This would actually test with a real in-memory DB
-//        try (Connection conn = db.getConnection()) {
-//            assertNotNull(conn);
-//        }
-//        db.close();
-//    }
-}
+    @Test
+    void testGetEntityManager_Success() {
+        // Setup
+        WorldDatabaseManager db = new WorldDatabaseManager("robotWorldsTestPU");
 
-//    @Nested
-//    class IntegrationTests {
-//        private static final String TEST_DB_URL = "jdbc:sqlite:file:testdb?mode=memory&cache=shared";
-//        private Connection realConnection;
-//        private SaveDatabase db;
-//
-//        @BeforeEach
-//        void setUp() throws SQLException {
-//            realConnection = DriverManager.getConnection(TEST_DB_URL);
-//            db = new SaveDatabase();
-//
-//            // Create test tables
-//            try (Statement stmt = realConnection.createStatement()) {
-//                stmt.execute("CREATE TABLE world (id INTEGER PRIMARY KEY, height INTEGER, width INTEGER, name TEXT)");
-//                stmt.execute("CREATE TABLE obstacles (id INTEGER PRIMARY KEY, position TEXT, worldID INTEGER)");
-//            }
-//        }
-//
-//        @AfterEach
-//        void tearDown() throws SQLException {
-//            try (Statement stmt = realConnection.createStatement()) {
-//                stmt.execute("DROP TABLE world");
-//                stmt.execute("DROP TABLE obstacles");
-//            }
-//            realConnection.close();
-//        }
-//
-//        @Test
-//        void testFullWorkflow() throws SQLException {
-//            // Setup test data
-//            db.server = mockServer;
-//            db.save = mockSaveCommand;
-//            when(mockServer.getHeight()).thenReturn(10);
-//            when(mockServer.getWidth()).thenReturn(10);
-//            when(mockServer.getObstacle()).thenReturn("1,2;3,4");
-//            when(mockSaveCommand.getWorldName()).thenReturn("test-world");
-//
-//            // Save a world
-//            int worldId = db.createData(realConnection);
-//            assertTrue(worldId > 0);
-//
-//            // Save obstacles
-//            db.obstacleData(realConnection, new World(false), worldId);
-//
-//            // Check if exists
-//            assertTrue(db.ifNameExists(realConnection, "test-world"));
-//
-//            // Restore world
-//            World restored = db.restoreWorld(realConnection, "test-world");
-//            assertNotNull(restored);
-//            assertEquals(10, restored.getWorldheight());
-//            assertEquals(10, restored.getWorldwidth());
-//
-//            // Verify obstacles were loaded
-//            List<Obstacle> obstacles = restored.getObstacles();
-//            assertEquals(1, obstacles.size());
-//            Obstacle obs = obstacles.get(0);
-//            assertEquals(1, obs.getTopLeft().getX());
-//            assertEquals(2, obs.getTopLeft().getY());
-//            assertEquals(3, obs.getBottomRight().getX());
-//            assertEquals(4, obs.getBottomRight().getY());
-//
-//            // Delete world
-//            db.deleteWorldByName("test-world");
-//            assertFalse(db.ifNameExists(realConnection, "test-world"));
-//        }
-//    }
-//}
+        // Test with EntityManager
+        EntityManager em = db.getEntityManager();
+        assertNotNull(em);
+        em.close();
+    }
+
+    @Nested
+    class IntegrationTests {
+        private WorldDatabaseManager db;
+        private EntityManager em;
+
+        @BeforeEach
+        void setUp() {
+            db = new WorldDatabaseManager("robotWorldsTestPU");
+            em = db.getEntityManager();
+            em.getTransaction().begin();
+        }
+
+        @AfterEach
+        void tearDown() {
+            if (em.getTransaction().isActive()) {
+                em.getTransaction().rollback();
+            }
+            em.close();
+        }
+
+        @Test
+        void testFullWorkflow() throws Exception {
+            // Setup test data
+            when(mockServer.getWorld()).thenReturn(new World("none"));
+            JsonObject savedWorldJson = worldDatabaseManager.saveWorld(new World("none"), "test-world");
+            assertNotNull(savedWorldJson); // Optional: Verify the save operation
+
+            // Save a world
+            World world = new World("none"); // "none" indicates no obstacles in this context
+            world.setName("test-world");
+            em.persist(world);
+            em.getTransaction().commit();
+            em.getTransaction().begin();
+
+            // Save obstacles
+            Obstacle obstacle = new Obstacle(1, 2, 3, 4, ObstacleType.MOUNTAIN);
+            obstacle.setWorld(world);
+            world.getObstacles().add(obstacle);
+            em.persist(obstacle);
+            em.getTransaction().commit();
+            em.getTransaction().begin();
+
+            // Check if exists
+            assertTrue(db.worldExists("test-world"));
+
+            // Restore world
+            var restoredPair = db.loadWorld("test-world");
+            assertNotNull(restoredPair);
+            World restored = restoredPair.getFirst();
+            assertEquals(10, restored.getWorldheight()); // Based on mockWorld setup
+            assertEquals(10, restored.getWorldwidth());  // Based on mockWorld setup
+
+            // Verify obstacles were loaded
+            List<Obstacle> obstacles = restored.getObstacles();
+            assertEquals(1, obstacles.size());
+            Obstacle obs = obstacles.get(0);
+            assertEquals(1, obs.getTopLeft().getX());
+            assertEquals(2, obs.getTopLeft().getY());
+            assertEquals(3, obs.getBottomRight().getX());
+            assertEquals(4, obs.getBottomRight().getY());
+
+            // Delete world
+            assertTrue(db.deleteWorld("test-world"));
+            assertFalse(db.worldExists("test-world"));
+        }
+    }
+}

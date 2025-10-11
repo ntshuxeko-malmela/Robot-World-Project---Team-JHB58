@@ -2,6 +2,7 @@ package acceptance_test.robotState;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,7 +35,7 @@ public class RobotStateAcceptanceTest {
         setConfigField("MAX_SHIELD", 3); // Matches soldier type
 
         // Initialize world with GUI enabled
-        world = new World(false);
+        world = new World("none");
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -85,7 +86,7 @@ public class RobotStateAcceptanceTest {
 
         // When I send the state command
         String stateStr = testRobot.state();
-        com.google.gson.JsonObject state = new com.google.gson.JsonParser().parse(stateStr).getAsJsonObject();
+        JsonObject state = new JsonObject().getAsJsonObject(stateStr);
 
         // Then I should receive a JSON response showing:
         // position [x, y]

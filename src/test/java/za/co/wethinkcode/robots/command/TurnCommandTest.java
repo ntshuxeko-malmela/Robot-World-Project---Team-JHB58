@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.TurnCommand;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
@@ -15,7 +16,7 @@ public class TurnCommandTest {
 
     private World mockWorld;
     private Robot mockRobot;
-    private TurnCommand command;
+    private Command command;
 
     /**
      * Prepares mocks and command instance before each test.
@@ -87,7 +88,7 @@ public class TurnCommandTest {
     @Test
     @DisplayName("When current robot does not exist, execute returns ERROR")
     void testEmptyArgument() {
-        TurnCommand emptyCommand = TurnCommand.getInstance("");
+        Command emptyCommand = TurnCommand.getInstance("");
 
         JsonObject response = emptyCommand.execute(mockWorld);
 
@@ -116,8 +117,8 @@ public class TurnCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        TurnCommand instance1 = TurnCommand.getInstance("right");
-        TurnCommand instance2 = TurnCommand.getInstance("right");
+        Command instance1 = TurnCommand.getInstance("right");
+        Command instance2 = TurnCommand.getInstance("right");
         assertSame(instance1, instance2);
     }
 

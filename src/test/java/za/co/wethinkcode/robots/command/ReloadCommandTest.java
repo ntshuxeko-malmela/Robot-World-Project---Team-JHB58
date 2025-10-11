@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.application.Commands.robot.ReloadCommand;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
@@ -21,7 +22,7 @@ public class ReloadCommandTest {
 
     private World mockWorld;
     private Robot mockRobot;
-    private ReloadCommand reloadCommand;
+    private Command reloadCommand;
 
     /**
      * Prepares mocks and gets the singleton command instance before each test.
@@ -126,8 +127,8 @@ public class ReloadCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        ReloadCommand instance1 = ReloadCommand.getInstance();
-        ReloadCommand instance2 = ReloadCommand.getInstance();
+        Command instance1 = ReloadCommand.getInstance();
+        Command instance2 = ReloadCommand.getInstance();
         assertSame(instance1, instance2);
         assertSame(reloadCommand, instance1);
     }

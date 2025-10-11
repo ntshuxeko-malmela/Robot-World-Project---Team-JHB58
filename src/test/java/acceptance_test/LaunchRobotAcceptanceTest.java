@@ -29,7 +29,7 @@ public class LaunchRobotAcceptanceTest {
         setConfigField("OBSTACLE_MODE", "M-1,1:1,1"); // Mountain at (1,1)
 
         // Initialize world with GUI disabled
-        world = new World(false);
+        world = new World("none");
 
         // Set test-specific Maze with one obstacle
         Maze testMaze = new Maze("M-1,1:1,1");
@@ -70,7 +70,7 @@ public class LaunchRobotAcceptanceTest {
         // When launching a robot
         JsonObject command = createValidLaunchRequest(SOLDIER_TYPE, "Robot1");
         System.out.println("Sending launch command: " + command);
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
 
         // Then the robot should launch successfully in an unoccupied position
         JSONObject result = new JSONObject(response);
@@ -100,7 +100,7 @@ public class LaunchRobotAcceptanceTest {
         // Given a 2x2 world with a mountain at (1,1) and one robot
         JsonObject command1 = createValidLaunchRequest(SOLDIER_TYPE, "Robot1");
         System.out.println("Sending first launch command: " + command1);
-        String response1 = world.handleCommandAndGetResponse(command1.toString());
+        String response1 = world.handleCommandAndGetResponse(command1.toString()).toString();
         System.out.println("First response: " + response1);
         assertEquals("OK", new JSONObject(response1).getString("result"), "First launch should be successful");
 
@@ -113,7 +113,7 @@ public class LaunchRobotAcceptanceTest {
         // When launching a second robot
         JsonObject command2 = createValidLaunchRequest(SNIPER_TYPE, "Robot2");
         System.out.println("Sending second launch command: " + command2);
-        String response2 = world.handleCommandAndGetResponse(command2.toString());
+        String response2 = world.handleCommandAndGetResponse(command2.toString()).toString();
         System.out.println("Second response: " + response2);
 
         // Then the second robot should launch in a different valid position
@@ -140,7 +140,7 @@ public class LaunchRobotAcceptanceTest {
         for (int i = 0; i < validPositions.size(); i++) {
             JsonObject command = createValidLaunchRequest(SOLDIER_TYPE, "Robot" + (i + 1));
             System.out.println("Sending launch command " + (i + 1) + ": " + command);
-            String response = world.handleCommandAndGetResponse(command.toString());
+            String response = world.handleCommandAndGetResponse(command.toString()).toString();
             System.out.println("Response " + (i + 1) + ": " + response);
             JSONObject result = new JSONObject(response);
             assertEquals("OK", result.getString("result"),
@@ -155,7 +155,7 @@ public class LaunchRobotAcceptanceTest {
         // When attempting to launch another robot
         JsonObject command = createValidLaunchRequest(HITBOT_TYPE, "Robot4");
         System.out.println("Sending launch command for full world: " + command);
-        String response = world.handleCommandAndGetResponse(command.toString());
+        String response = world.handleCommandAndGetResponse(command.toString()).toString();
         System.out.println("Full world response: " + response);
 
         // Then an error response should be returned
