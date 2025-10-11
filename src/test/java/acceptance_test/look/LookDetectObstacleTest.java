@@ -16,7 +16,7 @@ import za.co.wethinkcode.robots.domain.world.World;
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static za.co.wethinkcode.robots.domain.model.Direction.NORTH;
+
 import za.co.wethinkcode.robots.domain.model.Direction;
 
 public class LookDetectObstacleTest {
@@ -46,7 +46,7 @@ public class LookDetectObstacleTest {
         world.setCurrentRobot(testRobot);
 
         // Place obstacle at (0,1)
-        world.getObstacles().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
+        world.getObstacleList().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
     }
 
     @Test

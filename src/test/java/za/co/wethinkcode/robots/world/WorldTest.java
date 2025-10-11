@@ -96,7 +96,7 @@ class WorldTest {
         // Create a bottomless pit obstacle
         Obstacle pit = new Obstacle(1, 1, 2, 2, ObstacleType.BOTTOMLESS_PIT);
         List<Obstacle> obstacles = Collections.singletonList(pit);
-        when(spyWorld.getObstacles()).thenReturn(obstacles);
+        when(spyWorld.getObstacleList()).thenReturn(obstacles);
 
         // Position robot next to pit and move into it
         testRobot.setPosition(new Position(0, 1));

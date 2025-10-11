@@ -64,7 +64,7 @@ public class LaunchRobotAcceptanceTest {
     @DisplayName("AT-10.1.1: Test robot launches in random unoccupied position")
     void testRobotLaunchesInRandomUnoccupiedPosition() {
         // Given a 2x2 world with a mountain at (1,1)
-        assertEquals(1, world.getObstacles().size(), "World should have one obstacle");
+        assertEquals(1, world.getObstacleList().size(), "World should have one obstacle");
         assertTrue(world.getBots().isEmpty(), "World should have no robots initially");
 
         // When launching a robot

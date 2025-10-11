@@ -48,7 +48,7 @@ public class LookAcceptanceTest {
         world.addRobot(otherRobot);
 
         // Add mountain obstacle at (0,1)
-        world.getObstacles().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
+        world.getObstacleList().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
     }
 
     private void setConfigField(String fieldName, Object value) throws Exception {

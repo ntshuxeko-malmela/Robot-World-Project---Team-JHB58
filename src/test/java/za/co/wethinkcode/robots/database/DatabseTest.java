@@ -7,7 +7,6 @@ import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
-import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.presentation.server.Server;
 import za.co.wethinkcode.robots.application.Commands.server.SaveCommand;
 
@@ -62,7 +61,7 @@ class DatabseTest {
         // Mock World methods
         when(mockWorld.getWorldwidth()).thenReturn(10);
         when(mockWorld.getWorldheight()).thenReturn(10);
-        when(mockWorld.getObstacles()).thenReturn(new java.util.ArrayList<>());
+        when(mockWorld.getObstacleList()).thenReturn(new java.util.ArrayList<>());
         when(mockWorld.getName()).thenReturn("test-world");
         // Mock SaveCommand
         when(mockSaveCommand.getWorldName()).thenReturn("test-world");
@@ -156,7 +155,7 @@ class DatabseTest {
             // Save obstacles
             Obstacle obstacle = new Obstacle(1, 2, 3, 4, ObstacleType.MOUNTAIN);
             obstacle.setWorld(world);
-            world.getObstacles().add(obstacle);
+            world.getObstacleList().add(obstacle);
             em.persist(obstacle);
             em.getTransaction().commit();
             em.getTransaction().begin();
@@ -172,7 +171,7 @@ class DatabseTest {
             assertEquals(10, restored.getWorldwidth());  // Based on mockWorld setup
 
             // Verify obstacles were loaded
-            List<Obstacle> obstacles = restored.getObstacles();
+            List<Obstacle> obstacles = restored.getObstacleList();
             assertEquals(1, obstacles.size());
             Obstacle obs = obstacles.get(0);
             assertEquals(1, obs.getTopLeft().getX());

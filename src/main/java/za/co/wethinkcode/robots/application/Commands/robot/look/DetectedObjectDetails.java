@@ -30,7 +30,7 @@ public class DetectedObjectDetails {
     public DetectedObjectDetails(Position currentPos, World world) {
         objectDetails = new CopyOnWriteArrayList<>();
 
-        Map<Direction, List<ObjectDetail>> obstaclesByDirection = detectObstacles(currentPos, world.getObstacles());
+        Map<Direction, List<ObjectDetail>> obstaclesByDirection = detectObstacles(currentPos, world.getObstacleList());
         Map<Direction, List<ObjectDetail>> edgesByDirection = detectEdges(currentPos, obstaclesByDirection);
         Map<Direction, List<ObjectDetail>> robotsByDirection = detectRobots(world.getBots(), currentPos, obstaclesByDirection);
 

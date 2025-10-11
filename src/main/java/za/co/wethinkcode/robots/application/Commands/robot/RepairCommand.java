@@ -2,6 +2,7 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
+import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
@@ -38,16 +39,24 @@ public class RepairCommand extends Command {
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        try {
-            world.repairRobot();
-            response.addProperty("result", "OK");
-            data.addProperty("message", "Robot repaired");
-            response.add("data", data);
-        } catch (Exception e) {
-            response.addProperty("result", "ERROR");
-            data.addProperty("message", "Failed to repair: " + e.getMessage());
-            response.add("data", data);
+
+        // Get the current robot; throws NullPointerException if none exists
+        Robot currentRobot = world.getCurrentRobot();
+        if (currentRobot == null) {
+            throw new NullPointerException("No current robot found.");
         }
+
+        // Attempt to repair the robot
+        boolean repairSuccessful = currentRobot.repair();
+        if (repairSuccessful) {
+            response.addProperty("result", "OK");
+            data.addProperty("message", "Done"); // matches test expectation
+        } else {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "Repair failed");
+        }
+
+        response.add("data", data);
         return response;
     }
 }

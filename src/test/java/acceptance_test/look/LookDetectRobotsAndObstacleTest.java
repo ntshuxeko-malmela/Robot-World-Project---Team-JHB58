@@ -47,7 +47,7 @@ public class LookDetectRobotsAndObstacleTest {
         world.setCurrentRobot(hal);
 
         // Add mountain at (0,1)
-        world.getObstacles().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
+        world.getObstacleList().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
 
         // Add 3 other robots at (0,1) — same as the obstacle
         List<String> robotNames = List.of("R2D2", "BOSS", "OPTIMUS", "WALL-E", "MEGA", "EVA", "SAM");

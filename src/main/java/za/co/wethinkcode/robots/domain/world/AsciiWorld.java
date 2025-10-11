@@ -6,7 +6,6 @@ import za.co.wethinkcode.robots.domain.robot.Robot;
 
 import java.io.FileWriter;
 import java.io.IOException;
-import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 
 /**
  * The AsciiWorld class is responsible for generating an ASCII representation of the world.
@@ -63,7 +62,7 @@ public class AsciiWorld {
     }
 
     private void fillObstaclesInGrid(String[][] grid) {
-        for (Obstacle obstacle : world.getObstacles()) {
+        for (Obstacle obstacle : world.getObstacleList()) {
             Position topLeft = obstacle.getTopLeft();
             Position bottomRight = obstacle.getBottomRight();
             String chr = switch (obstacle.getType()) {

@@ -58,7 +58,7 @@ public class LookCommandTest {
     @Test
     @DisplayName("When no obstacles or other robots, execute returns OK with edge objects")
     void testLookWithNoObjects() {
-        when(mockWorld.getObstacles()).thenReturn(new ArrayList<>());
+        when(mockWorld.getObstacleList()).thenReturn(new ArrayList<>());
         when(mockWorld.getBots()).thenReturn(List.of(currentRobot));
 
         JsonObject response = lookCommand.execute(mockWorld);
@@ -82,7 +82,7 @@ public class LookCommandTest {
     @DisplayName("When another robot is present, execute returns OK with robot data")
     void testLookWithRobot() {
         when(otherRobot.getPosition()).thenReturn(new Position(5, 8));
-        when(mockWorld.getObstacles()).thenReturn(new ArrayList<>());
+        when(mockWorld.getObstacleList()).thenReturn(new ArrayList<>());
         when(mockWorld.getBots()).thenReturn(Arrays.asList(currentRobot, otherRobot));
 
         JsonObject response = lookCommand.execute(mockWorld);
@@ -113,7 +113,7 @@ public class LookCommandTest {
         when(currentRobot.getPosition()).thenReturn(new Position(3, 5));
         when(obstacle.getTopLeft()).thenReturn(new Position(6, 5));
         when(obstacle.getBottomRight()).thenReturn(new Position(10, 10));
-        when(mockWorld.getObstacles()).thenReturn(List.of(obstacle));
+        when(mockWorld.getObstacleList()).thenReturn(List.of(obstacle));
         when(mockWorld.getBots()).thenReturn(List.of(currentRobot));
         when(obstacle.getType()).thenReturn(ObstacleType.MOUNTAIN);
 
@@ -149,7 +149,7 @@ public class LookCommandTest {
         when(obstacle.getBottomRight()).thenReturn(new Position(10, 10));
         when(obstacle.getType()).thenReturn(ObstacleType.MOUNTAIN);
         when(obstacle.getTopLeft()).thenReturn(new Position(7, 5));
-        when(mockWorld.getObstacles()).thenReturn(List.of(obstacle));
+        when(mockWorld.getObstacleList()).thenReturn(List.of(obstacle));
 
         JsonObject response = lookCommand.execute(mockWorld);
 

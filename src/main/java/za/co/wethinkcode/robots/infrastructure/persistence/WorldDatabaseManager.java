@@ -225,7 +225,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         worldJson.addProperty("name", world.getName());
         worldJson.addProperty("width", world.getWorldwidth());
         worldJson.addProperty("height", world.getWorldheight());
-        worldJson.add("obstacles", createObstaclesJson(world.getObstacles()));
+        worldJson.add("obstacles", createObstaclesJson(world.getObstacleList()));
         worldJson.add("robots", createRobotsJson(world.getRobots()));
         return worldJson;
     }

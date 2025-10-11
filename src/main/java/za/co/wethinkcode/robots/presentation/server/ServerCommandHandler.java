@@ -87,7 +87,7 @@ public class ServerCommandHandler {
                     .append(", Status: ").append(robot.getStatus()).append("\n");
         }
         output.append("Obstacles:\n");
-        for (Obstacle obstacle : world.getObstacles()) {
+        for (Obstacle obstacle : world.getObstacleList()) {
             output.append("  - ").append(obstacle.getType())
                     .append(" at ").append(obstacle.getTopLeft())
                     .append(" to ").append(obstacle.getBottomRight()).append("\n");

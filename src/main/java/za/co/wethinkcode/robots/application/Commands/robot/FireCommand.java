@@ -135,7 +135,7 @@ public class FireCommand extends Command {
      * @return true if an obstacle was hit, false otherwise
      */
     private boolean checkIfHitObstacle(World world, Robot currentRobot) {
-        for (Obstacle obstacle : world.getObstacles()) {
+        for (Obstacle obstacle : world.getObstacleList()) {
             if (obstacle.getType() == ObstacleType.MOUNTAIN) {
                 if (checkObstaclesInDirection(world, currentRobot)) {
                     return true;

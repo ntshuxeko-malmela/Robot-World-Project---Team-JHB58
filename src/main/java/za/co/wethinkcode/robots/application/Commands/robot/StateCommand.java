@@ -38,6 +38,12 @@ public class StateCommand extends Command {
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
+        if (world.getCurrentRobot() == null) {
+            response.addProperty("result", "ERROR");
+            data.addProperty("message", "No active robot. Cannot get state.");
+            response.add("data", data);
+            return response;
+        }
         response.addProperty("result", "OK");
         data.addProperty("message", "Current robot state");
         response.add("data", data);

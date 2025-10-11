@@ -208,7 +208,7 @@ public class WorldGUI {
      * Draws all obstacles in the world using their associated icons.
      */
     private void drawObstacles() {
-        for (Obstacle o : world.getObstacles()) {
+        for (Obstacle o : world.getObstacleList()) {
             creatingObstaclesIcon(o);
         }
     }

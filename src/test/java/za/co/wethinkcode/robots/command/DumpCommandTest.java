@@ -81,7 +81,7 @@ public class DumpCommandTest {
 
         when(mockWorld.getRobots()).thenReturn(robotList);
         when(mockWorld.getBots()).thenReturn(robotList);
-        when(mockWorld.getObstacles()).thenReturn(obstacleList);
+        when(mockWorld.getObstacleList()).thenReturn(obstacleList);
         when(mockWorld.getWorldheight()).thenReturn(10);
         when(mockWorld.getWorldwidth()).thenReturn(10);
     }
@@ -203,7 +203,7 @@ public class DumpCommandTest {
     @Test
     @DisplayName("dump command with no obstacles should print empty obstacles list")
     void testDump_NoObstacles_PrintsEmptyObstacles() {
-        when(mockWorld.getObstacles()).thenReturn(new ArrayList<>());
+        when(mockWorld.getObstacleList()).thenReturn(new ArrayList<>());
 
         dumpCommand.dump(mockWorld);
         String output = outContent.toString();

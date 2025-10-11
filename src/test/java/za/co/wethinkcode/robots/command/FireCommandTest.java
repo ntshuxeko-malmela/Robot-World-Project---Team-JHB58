@@ -129,7 +129,7 @@ public class FireCommandTest {
         when(target.getPosition()).thenReturn(new Position(0, 10));
 
         List<Obstacle> obstacles = Collections.singletonList(mountainObstacle);
-        when(mockWorld.getObstacles()).thenReturn(obstacles);
+        when(mockWorld.getObstacleList()).thenReturn(obstacles);
         when(mockWorld.isMovementObstructed(any(Position.class))).thenReturn(true);
 
         JsonObject response = fireCommand.execute(mockWorld);

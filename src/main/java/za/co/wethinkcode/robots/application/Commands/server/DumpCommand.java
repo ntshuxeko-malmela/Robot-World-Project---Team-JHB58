@@ -79,7 +79,7 @@ public class DumpCommand extends Command {
         }
 
         // Print obstacles
-        List<Obstacle> obstacles = world.getObstacles();
+        List<Obstacle> obstacles = world.getObstacleList();
         System.out.println("Obstacles currently in world:");
         if (obstacles != null && !obstacles.isEmpty()) {
             for (int i = 0; i < obstacles.size(); i++) {
