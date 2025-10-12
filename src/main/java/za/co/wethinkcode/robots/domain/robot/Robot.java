@@ -47,10 +47,10 @@ public class Robot {
     private int shots;
 
     @Column(name = "max_shields")
-    private final int maxShields;
+    private int maxShields;
 
     @Column(name = "max_shots")
-    private final int maxShots;
+    private int maxShots;
 
     @Column(name = "type")
     private String type;
@@ -60,14 +60,13 @@ public class Robot {
     private World world;
 
     @Transient
-    private final int bulletDistance;
+    private int bulletDistance;
 
     /** Default constructor required by JPA */
     public Robot() {
         this("Robot", "soldier");
     }
 
-    /** Constructs a robot with name and type */
     public Robot(String name, String type) {
         this.name = name;
         this.type = (type != null) ? type : "hitbot";
@@ -87,7 +86,6 @@ public class Robot {
         this.bulletDistance = 6 - this.maxShots;
     }
 
-    /** Constructs a robot with a specific position and direction */
     public Robot(String name, Direction currentDirection, int x, int y) {
         this(name, "soldier");
         this.currentDirection = currentDirection;
@@ -95,7 +93,7 @@ public class Robot {
         this.y = y;
     }
 
-    /** ---------------- Getters & Setters ---------------- */
+    // ---------------- Getters & Setters ----------------
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
 
@@ -120,54 +118,21 @@ public class Robot {
     public int getMaxShield() { return maxShields; }
     public int getMaxShots() { return maxShots; }
     public String getType() { return type; }
-
-    public int getBulletDistance() {
-        return bulletDistance;
-    }
+    public int getBulletDistance() { return bulletDistance; }
 
     public World getWorld() { return world; }
     public void setWorld(World world) { this.world = world; }
 
-    /** ---------------- Business Logic ---------------- */
-
-    /** Decrement shots by 1 */
+    // ---------------- Business Logic ----------------
     public void decrementShot() { if (shots > 0) shots--; }
+    public boolean reload() { if (shots < maxShots) { shots = maxShots; status = OperationalStatus.NORMAL; return true; } return false; }
+    public boolean repair() { if (shields < maxShields) { shields = maxShields; status = OperationalStatus.NORMAL; return true; } return false; }
+    public void updateDirection(boolean turnRight) { currentDirection = turnRight ? currentDirection.turnRight() : currentDirection.turnLeft(); }
 
-    /** Reloads shots and updates status */
-    public boolean reload() {
-        if (shots < maxShots) {
-            shots = maxShots;
-            status = OperationalStatus.NORMAL;
-            return true;
-        }
-        return false;
-    }
-
-    /** Repairs shields and updates status */
-    public boolean repair() {
-        if (shields < maxShields) {
-            shields = maxShields;
-            status = OperationalStatus.NORMAL;
-            return true;
-        }
-        return false;
-    }
-
-    /** Updates the robot's direction */
-    public void updateDirection(boolean turnRight) {
-        currentDirection = turnRight ? currentDirection.turnRight() : currentDirection.turnLeft();
-    }
-
-    /** ---------------- Shooting Logic ---------------- */
-
-    /**
-     * Attempts to hit a target robot.
-     * Returns true if hit, false otherwise.
-     */
+    // ---------------- Shooting Logic ----------------
     public boolean hit(Robot target) {
         if (shots <= 0) return false;
         decrementShot();
-
         boolean hitResult;
         switch (currentDirection) {
             case NORTH -> hitResult = target.gotHit(Direction.NORTH, this);
@@ -179,7 +144,6 @@ public class Robot {
         return hitResult;
     }
 
-    /** Checks if robot is hit by a bullet */
     private boolean gotHit(Direction bulletDir, Robot shooter) {
         int dx = this.x - shooter.getPosition().getX();
         int dy = this.y - shooter.getPosition().getY();
@@ -187,18 +151,27 @@ public class Robot {
         boolean isHit = switch (bulletDir) {
             case NORTH -> dx == 0 && dy < 0 && Math.abs(dy) <= shooter.getBulletDistance();
             case SOUTH -> dx == 0 && dy > 0 && dy <= shooter.getBulletDistance();
-            case EAST  -> dy == 0 && dx > 0 && dx <= shooter.getBulletDistance();
-            case WEST  -> dy == 0 && dx < 0 && Math.abs(dx) <= shooter.getBulletDistance();
+            case EAST -> dy == 0 && dx > 0 && dx <= shooter.getBulletDistance();
+            case WEST -> dy == 0 && dx < 0 && Math.abs(dx) <= shooter.getBulletDistance();
         };
 
         if (isHit) {
-            if (shields <= 0) status = OperationalStatus.DEAD;
-            else shields--;
+            if (shields <= 0) {
+                status = OperationalStatus.DEAD;
+            } else {
+                shields--;
+            }
         }
+
         return isHit;
     }
 
-    /** ---------------- JSON Representation ---------------- */
+    // ---------------- JSON Representation ----------------
+
+    /**
+     * Returns the current state of the robot as a JSON object.
+     * @return JsonObject representing robot state
+     */
     public JsonObject state() {
         JsonObject state = new JsonObject();
         JsonArray posArray = new JsonArray();
@@ -213,7 +186,8 @@ public class Robot {
         return state;
     }
 
-    /** ---------------- Equality & HashCode ---------------- */
+    // ---------------- Equality & HashCode ----------------
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;
@@ -225,4 +199,20 @@ public class Robot {
     public int hashCode() {
         return Objects.hash(name);
     }
+
+    // ---------------- ToString ----------------
+
+    @Override
+    public String toString() {
+        return "Robot{" +
+                "name='" + name + '\'' +
+                ", position=" + getPosition() +
+                ", direction=" + currentDirection +
+                ", status=" + status +
+                ", shields=" + shields +
+                ", shots=" + shots +
+                ", type='" + type + '\'' +
+                '}';
+    }
 }
+

@@ -79,8 +79,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
      */
     @Override
     public Pair<World, JsonObject> loadWorld(String name) throws Exception {
-        EntityManager em = entityManagerFactory.createEntityManager();
-        try {
+        try (EntityManager em = entityManagerFactory.createEntityManager()) {
             World world = em.createQuery("SELECT w FROM World w WHERE w.name = :name", World.class)
                     .setParameter("name", name)
                     .getSingleResult();
@@ -90,8 +89,6 @@ public class WorldDatabaseManager implements IWorldDataAccess {
             return null;
         } catch (Exception e) {
             throw new PersistenceExceptionHandler.PersistenceException("Failed to load world", e);
-        } finally {
-            em.close();
         }
     }
 
@@ -102,8 +99,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
      */
     @Override
     public JsonObject getCurrentWorld() {
-        EntityManager em = entityManagerFactory.createEntityManager();
-        try {
+        try (EntityManager em = entityManagerFactory.createEntityManager()) {
             World currentWorld = em.createQuery("SELECT w FROM World w ORDER BY w.id DESC", World.class)
                     .setMaxResults(1)
                     .getSingleResult();
@@ -112,8 +108,6 @@ public class WorldDatabaseManager implements IWorldDataAccess {
             return null;
         } catch (Exception e) {
             throw new PersistenceExceptionHandler.PersistenceException("Failed to get current world", e);
-        } finally {
-            em.close();
         }
     }
 

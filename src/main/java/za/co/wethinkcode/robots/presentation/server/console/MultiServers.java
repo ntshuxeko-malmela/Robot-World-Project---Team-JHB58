@@ -85,7 +85,7 @@ public class MultiServers {
         ServerCommandHandler commandHandler = new ServerCommandHandler(world, new WorldDatabaseManager("robotWorldsPU"));
 
         serverEngine = new MultiServerEngine(world, commandHandler);
-        apiServer = new ApiServer();
+        apiServer = new ApiServer("robotWorldsPU");
 
         boolean isUnitTestMode = Boolean.parseBoolean(System.getProperty("unit.test.mode", "false"));
         if (isUnitTestMode) {

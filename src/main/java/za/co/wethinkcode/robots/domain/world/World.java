@@ -2,7 +2,8 @@ package za.co.wethinkcode.robots.domain.world;
 
 import jakarta.persistence.*;
 import za.co.wethinkcode.robots.domain.model.*;
-import za.co.wethinkcode.robots.domain.obstacle.*;
+import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
+import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.presentation.gui.WorldGUI;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
@@ -32,11 +33,11 @@ public class World {
     private String name;
 
     /** List of robots in the world */
-    @OneToMany(mappedBy = "world", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "world", cascade = CascadeType.ALL, fetch=FetchType.LAZY, orphanRemoval = true)
     private List<Robot> robots = new ArrayList<>();
 
     /** List of obstacles in the world */
-    @OneToMany(mappedBy = "world", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "world", cascade = CascadeType.ALL, fetch=FetchType.LAZY, orphanRemoval = true)
     private List<Obstacle> obstacleList = new ArrayList<>();
 
     /** The maze that generates obstacles */
@@ -49,11 +50,11 @@ public class World {
 
     /** Top-left boundary of the world */
     @Transient
-    private final Position TOP_LEFT;
+    private Position TOP_LEFT;
 
     /** Bottom-right boundary of the world */
     @Transient
-    private final Position BOTTOM_RIGHT;
+    private Position BOTTOM_RIGHT;
 
     /** Optional GUI for the world */
     @Transient
@@ -61,7 +62,7 @@ public class World {
 
     /** Whether to enable GUI */
     @Transient
-    private final boolean GUI;
+    private boolean GUI;
 
     /**
      * Constructor to create a world.
@@ -92,10 +93,6 @@ public class World {
 
     // --------------------------------- Robot Management ---------------------------------
 
-    /**
-     * Sets the current robot by name.
-     * @param name The name of the robot to set as current
-     */
     public void setCurrentRobotByName(String name) {
         for (Robot r : robots) {
             if (r.getName().equals(name)) {
@@ -105,18 +102,10 @@ public class World {
         }
     }
 
-    /**
-     * Sets the current robot directly.
-     * @param robot The robot to set as current
-     */
     public void setCurrentRobot(Robot robot) {
         this.currentRobot = robot;
     }
 
-    /**
-     * Adds a robot to the world and assigns it a random free position.
-     * @param robot The robot to add
-     */
     public void addRobot(Robot robot) {
         robot.setPosition(findRandomOpenPosition());
         robot.setWorld(this);
@@ -124,9 +113,6 @@ public class World {
         currentRobot = robot;
     }
 
-    /**
-     * Deletes all robots that have a DEAD status.
-     */
     public void deleteDeadBots() {
         robots.removeIf(r -> r.getStatus() == OperationalStatus.DEAD);
         if (GUI && gui != null) gui.update();
@@ -134,49 +120,32 @@ public class World {
 
     // --------------------------------- Movement & Validation ---------------------------------
 
-    /**
-     * Checks if a new position is allowed for the current robot.
-     * Considers other robots and obstacles (except bottomless pits).
-     *
-     * @param newPosition The new position to check
-     * @return true if movement is allowed, false otherwise
-     */
     public boolean isNewPositionAllowed(Position newPosition) {
         if (newPosition == null) return false;
 
-        // Check for collision with other robots
         for (Robot r : robots) {
             if (r == null) continue;
-
-            // Skip the current robot safely
             if (r.equals(currentRobot)) continue;
 
             Position rPos = r.getPosition();
             if (rPos != null && rPos.equals(newPosition)) {
-                return false; // Obstructed by another robot
+                return false;
             }
         }
 
-        // Check obstacles (excluding bottomless pits)
         for (Obstacle o : obstacleList) {
             if (o == null) continue;
 
             if ((newPosition.isIn(o.getTopLeft(), o.getBottomRight())
                     || o.blocksPath(currentRobot.getPosition(), newPosition))
                     && o.getType() != ObstacleType.BOTTOMLESS_PIT) {
-                return false; // Obstructed by obstacle
+                return false;
             }
         }
 
-        return true; // free to move
+        return true;
     }
 
-
-    /**
-     * Checks if a new position is allowed for launching based on the current robot's positions and obstacles.
-     * @param newPosition The new position to check.
-     * @return true if the new position is allowed, false otherwise.
-     */
     public boolean isLaunchAllowed(Position newPosition) {
         for (Robot robot : robots) {
             if (robot.getName().equals(currentRobot.getName())) continue;
@@ -188,11 +157,6 @@ public class World {
         return true;
     }
 
-    /**
-     * Checks if the movement to a position is obstructed by a mountain.
-     * @param newPos Target position
-     * @return true if obstructed, false otherwise
-     */
     public boolean isMovementObstructed(Position newPos) {
         for (Obstacle o : obstacleList) {
             if (o.getType() == ObstacleType.MOUNTAIN && newPos.isIn(o.getTopLeft(), o.getBottomRight()))
@@ -201,26 +165,17 @@ public class World {
         return false;
     }
 
-    /**
-     * Updates the current robot's position based on its direction and steps.
-     * Handles collisions, bottomless pits, and out-of-bounds movements.
-     * @param nrSteps Number of steps to move
-     * @return UpdateResponse indicating the outcome
-     */
     public UpdateResponse updatePosition(int nrSteps) {
         if (currentRobot == null) return UpdateResponse.FAILURE_OBSTRUCTED;
 
         Position oldPos = currentRobot.getPosition();
         Position pos = oldPos.newPos(currentRobot.getCurrentDirection(), nrSteps);
 
-        // Check if move is within bounds and allowed
         if (pos.isIn(TOP_LEFT, BOTTOM_RIGHT)) {
             if (isNewPositionAllowed(pos)) {
                 currentRobot.setPosition(pos);
-
                 if (GUI && gui != null) gui.update();
 
-                // Check bottomless pits
                 for (Obstacle o : getObstacles()) {
                     if (o.getType() == ObstacleType.BOTTOMLESS_PIT
                             && (o.blocksPosition(pos) || o.blocksPath(oldPos, pos))) {
@@ -231,7 +186,7 @@ public class World {
                 return UpdateResponse.SUCCESS;
             } else {
                 if (GUI && gui != null) gui.update();
-                return UpdateResponse.FAILURE_OBSTRUCTED; // Correctly blocked
+                return UpdateResponse.FAILURE_OBSTRUCTED;
             }
         } else {
             currentRobot.setStatus(OperationalStatus.DEAD);
@@ -242,10 +197,6 @@ public class World {
 
     // --------------------------------- Helper Methods ---------------------------------
 
-    /**
-     * Finds a random free position not occupied by obstacles or other robots.
-     * @return Position object
-     */
     private Position findRandomOpenPosition() {
         Random rand = new Random();
         Position pos;
@@ -259,7 +210,7 @@ public class World {
         return pos;
     }
 
-    // --------------------------------- Getters ---------------------------------
+    // --------------------------------- Getters & Setters ---------------------------------
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -269,50 +220,24 @@ public class World {
 
     public Robot getCurrentRobot() { return currentRobot; }
 
-    /**
-     * Returns the list of robots.
-     * Alias for getRobots to fix `getBots()` errors in tests.
-     * @return List of robots
-     */
     public List<Robot> getBots() { return robots; }
-
     public List<Robot> getRobots() { return robots; }
 
     public List<Obstacle> getObstacles() { return obstacleList; }
 
     public Position getTOP_LEFT() { return TOP_LEFT; }
-
     public Position getBOTTOM_RIGHT() { return BOTTOM_RIGHT; }
 
-    public void setRobots(List<Robot> robots) {
-        this.robots = robots;
-    }
+    public void setRobots(List<Robot> robots) { this.robots = robots; }
 
-    public List<Obstacle> getObstacleList() {
-        return obstacleList;
-    }
+    public List<Obstacle> getObstacleList() { return obstacleList; }
+    public void setObstacleList(List<Obstacle> obstacleList) { this.obstacleList = obstacleList; }
 
-    public void setObstacleList(List<Obstacle> obstacleList) {
-        this.obstacleList = obstacleList;
-    }
+    public Maze getMaze() { return maze; }
+    public void setMaze(Maze maze) { this.maze = maze; }
 
-    public Maze getMaze() {
-        return maze;
-    }
+    public WorldGUI getGui() { return gui; }
+    public void setGui(WorldGUI gui) { this.gui = gui; }
 
-    public void setMaze(Maze maze) {
-        this.maze = maze;
-    }
-
-    public WorldGUI getGui() {
-        return gui;
-    }
-
-    public void setGui(WorldGUI gui) {
-        this.gui = gui;
-    }
-
-    public boolean isGUI() {
-        return GUI;
-    }
+    public boolean isGUI() { return GUI; }
 }
