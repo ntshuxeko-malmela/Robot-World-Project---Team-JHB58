@@ -20,7 +20,8 @@ import java.net.Socket;
 import java.net.SocketException;
 
 /**
- * Server class to handle client connections and process commands.
+ * Server class handles client connections and processes robot commands.
+ * It manages robot states, executes commands, and sends responses back to clients.
  */
 public class Server implements Runnable {
     private World world;
@@ -30,9 +31,9 @@ public class Server implements Runnable {
     /**
      * Constructor to initialize the server with a socket and world instance.
      *
-     * @param socket The socket for client connection.
-     * @param worldInstance The world instance to interact with.
-     * @throws IOException If an I/O error occurs when creating the input/output streams.
+     * @param socket        Client socket
+     * @param worldInstance World instance for this server
+     * @throws IOException If there is an I/O error during initialization
      */
     public Server(Socket socket, World worldInstance) throws IOException {
         String clientMachine = socket.getInetAddress().getHostName();
@@ -42,52 +43,58 @@ public class Server implements Runnable {
         this.socket = socket;
     }
 
-    /**
-     * The main method that runs the server and handles client requests.
-     */
+    @Override
     public void run() {
         try (PrintStream out = new PrintStream(socket.getOutputStream());
              BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))) {
+
             String messageFromClient;
             while ((messageFromClient = in.readLine()) != null) {
-                // Handle simple quit command
+                // Handle quit command
                 if ("quit".equalsIgnoreCase(messageFromClient.trim())) {
                     sendQuit();
                     break;
                 }
 
                 try {
-                    JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject(); // Updated parse
+                    // Parse JSON request from client
+                    JsonObject request = JsonParser.parseString(messageFromClient).getAsJsonObject();
                     robotName = request.get("robot").getAsString();
-                    if (!MultiServers.getClientHandlerMap().containsKey(robotName)) {
-                        MultiServers.getClientHandlerMap().put(robotName, this);
-                    }
+
+                    // Add this server to client handler map if not already present
+                    MultiServers.getClientHandlerMap().putIfAbsent(robotName, this);
+
                     String commandName = request.get("command").getAsString();
                     JsonArray args = request.get("arguments").getAsJsonArray();
 
+                    // Set the active robot in the world
                     world.setCurrentRobotByName(robotName);
+
+                    // Execute command and get response
                     JsonObject response = handleCommand(commandName, args);
+
+                    // Cleanup dead robots and print server prompt
                     MultiServers.printServerPrompt();
                     world.deleteDeadBots();
+
+                    // Print formatted server response to console
                     System.out.println(ResponseFormatter.formatServerResponse(response.toString()));
                     out.println(response);
                 } catch (Exception e) {
-                    // Handle malformed JSON or other parsing errors
                     System.out.println("Error parsing client message: " + messageFromClient + " - " + e.getMessage());
                     break;
                 }
             }
         } catch (SocketException e) {
-            System.out.println("Client Socket has been closed " + e.getMessage());
+            System.out.println("Client Socket has been closed: " + e.getMessage());
         } catch (IOException ex) {
-            System.out.println("Error with taking input " + ex.getMessage());
+            System.out.println("Error reading client input: " + ex.getMessage());
             throw new RuntimeException(ex);
         }
     }
 
     /**
-     * Sends a repair message to the client indicating that the repair command was successful.
-     * It includes the current state of the robot in the response.
+     * Sends a repair message to the client with the updated robot state.
      */
     public void sendRepairMessage() {
         JsonObject response = new JsonObject();
@@ -95,20 +102,19 @@ public class Server implements Runnable {
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
         response.add("data", data);
-        response.add("state", JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject()); // Updated parse
+        response.add("state", getRobotState(world.getCurrentRobot()));
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
         } catch (IOException e) {
-            System.out.println("Repair message unable to send" + e);
+            System.out.println("Repair message unable to send: " + e);
             throw new RuntimeException(e);
         }
     }
 
     /**
-     * Sends a reload message to the client indicating that the robot has been reloaded.
-     * It includes the current state of the robot in the response.
+     * Sends a reload message to the client with the updated robot state.
      */
     public void sendReloadMessage() {
         JsonObject response = new JsonObject();
@@ -116,20 +122,19 @@ public class Server implements Runnable {
         response.addProperty("result", "OK");
         data.addProperty("message", "Done");
         response.add("data", data);
-        response.add("state", JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject()); // Updated parse
+        response.add("state", getRobotState(world.getCurrentRobot()));
 
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
         } catch (IOException e) {
-            System.out.println("Reload message unable to send" + e);
+            System.out.println("Reload message unable to send: " + e);
             throw new RuntimeException(e);
         }
     }
 
     /**
-     * Sends a quit message to the client and closes the socket connection.
-     * It also removes the robot from the client handler map.
+     * Sends a quit message to the client and closes the connection.
      */
     public void sendQuit() {
         JsonObject response = new JsonObject();
@@ -141,20 +146,20 @@ public class Server implements Runnable {
         try {
             PrintStream out = new PrintStream(socket.getOutputStream());
             out.println(response);
-            socket.close(); // Close the socket to terminate client
-            MultiServers.getClientHandlerMap().remove(robotName); // Clean up map
+            socket.close();
+            MultiServers.getClientHandlerMap().remove(robotName);
         } catch (IOException e) {
-            System.out.println("Quit message unable to send" + e);
+            System.out.println("Quit message unable to send: " + e);
             throw new RuntimeException(e);
         }
     }
 
     /**
-     * Handles the command received from the client.
+     * Handles commands sent by the client.
      *
-     * @param commandName The name of the command to execute.
-     * @param args The arguments for the command.
-     * @return A JsonObject containing the response to be sent back to the client.
+     * @param commandName Name of the command
+     * @param args        Arguments for the command
+     * @return JSON response for the client
      */
     private JsonObject handleCommand(String commandName, JsonArray args) {
         JsonObject response = new JsonObject();
@@ -192,6 +197,7 @@ public class Server implements Runnable {
                 default -> throw new IllegalArgumentException("Unsupported command");
             }
 
+            // Execute the command
             response = command.execute(world);
         } catch (Exception e) {
             response.addProperty("result", "ERROR");
@@ -200,14 +206,16 @@ public class Server implements Runnable {
             return response;
         }
 
+        // Update robot state in response if command succeeded
         Robot currentRobot = world.getCurrentRobot();
         if (response.has("result") && "OK".equals(response.get("result").getAsString())) {
-            response.add("state", JsonParser.parseString(currentRobot.state()).getAsJsonObject()); // Updated parse
+            response.add("state", getRobotState(currentRobot));
             if (currentRobot.getStatus() != OperationalStatus.DEAD) {
                 currentRobot.setStatus(OperationalStatus.NORMAL);
             }
         }
 
+        // Always reset status unless reload or repair
         if (!commandName.equals("reload") && !commandName.equals("repair")) {
             if (currentRobot != null && currentRobot.getStatus() != OperationalStatus.DEAD) {
                 currentRobot.setStatus(OperationalStatus.NORMAL);
@@ -217,20 +225,38 @@ public class Server implements Runnable {
         return response;
     }
 
-    private boolean isRobotNameTaken() {
-        for (Robot robot : world.getRobots()) {
-            if (robot.getName().equals(robotName)) {
-                return true;
+    /**
+     * Helper method to safely get a robot's state as a JsonObject.
+     * Handles both String and JsonObject return types from Robot.state().
+     *
+     * @param robot Robot whose state is requested
+     * @return Robot state as JsonObject
+     */
+    private JsonObject getRobotState(Robot robot) {
+        if (robot == null) return new JsonObject();
+
+        try {
+            // Try parsing as JSON string
+            return JsonParser.parseString(robot.state().getAsString()).getAsJsonObject();
+        } catch (Exception e) {
+            // If already JsonObject, just return it
+            if (robot.state() instanceof JsonObject jsonObj) {
+                return jsonObj;
             }
+            // Fallback empty object
+            return new JsonObject();
         }
-        return false;
     }
 
     /**
-     * Sets a new world instance for this server.
+     * Checks if the robot name is already taken in this world.
      *
-     * @param world The new world to set
+     * @return true if the name exists, false otherwise
      */
+    private boolean isRobotNameTaken() {
+        return world.getRobots().stream().anyMatch(r -> r.getName().equals(robotName));
+    }
+
     public void setWorld(World world) {
         this.world = world;
     }

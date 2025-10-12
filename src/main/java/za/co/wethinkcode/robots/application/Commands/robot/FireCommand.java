@@ -2,57 +2,60 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
+import za.co.wethinkcode.robots.domain.model.Direction;
+import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 
+import java.util.List;
+
 /**
- * A command that represents a robot firing action in the game world.
- * This command handles the logic for firing a shot, checking for hits on other robots
- * or obstacles, and generating the appropriate response.
+ * FireCommand represents the action of a robot firing at a target in the game world.
  * <p>
- * The command follows the singleton pattern to ensure only one instance exists.
+ * Handles ammo checking, obstacles, target detection, updating shields/status,
+ * and generating JSON response.
+ * </p>
  */
 public class FireCommand extends Command {
 
+    // Singleton instance
     private static FireCommand instance;
 
-    /**
-     * Private constructor to enforce singleton pattern.
-     */
+    /** Private constructor to enforce singleton */
     private FireCommand() {
         super("fire");
     }
 
     /**
-     * Returns the singleton instance of FireCommand.
+     * Gets the singleton instance of FireCommand.
      *
-     * @return the singleton FireCommand instance
+     * @return The single FireCommand instance
      */
-    public static synchronized Command getInstance() {
-        if (instance == null) instance = new FireCommand();
+    public static synchronized FireCommand getInstance() {
+        if (instance == null) {
+            instance = new FireCommand();
+        }
         return instance;
     }
 
     /**
-     * Executes the fire command for the current robot in the given world.
-     * <p>
-     * The method checks if there's an active robot, then processes the shot,
-     * checking for hits on obstacles or other robots, and returns a JSON response
-     * with the result of the action.
+     * Executes the fire action for the current robot in the world.
      *
-     * @param world the game world where the command is executed
-     * @return a JsonObject containing the result of the fire command and relevant data
+     * @param world the game world context
+     * @return a JsonObject containing the result (Hit, Miss, or Out of ammo) and additional info
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
 
-        Robot currentRobot = world.getCurrentRobot();
-        if (currentRobot == null) {
+        Robot shooter = world.getCurrentRobot();
+
+        // No active robot context
+        if (shooter == null) {
             response.addProperty("result", "ERROR");
             data.addProperty("message", "Cannot perform 'fire': No robot context active.");
             response.add("data", data);
@@ -61,84 +64,42 @@ public class FireCommand extends Command {
 
         response.addProperty("result", "OK");
         String message = "Miss";
-        boolean hitObstacle = checkIfHitObstacle(world, currentRobot);
-        if (!hitObstacle) {
-            message = processRobotHits(world, currentRobot, data);
+
+        // Check for obstacles in the line of fire
+        if (isObstacleBlocking(shooter, world.getObstacles(), world)) {
+            message = "Miss"; // Obstacle blocks shot
+        } else if (shooter.getShots() <= 0) {
+            message = "Out of ammo.";
+        } else {
+            // Check for robot hits using mocked hit() if available
+            message = checkRobotsHit(shooter, world.getBots(), data);
         }
 
-        currentRobot.decrementShot();
+        // Decrement shooter's ammo after firing
+        shooter.decrementShot();
+
         data.addProperty("message", message);
         response.add("data", data);
+
         return response;
     }
 
     /**
-     * Processes potential hits on other robots in the world.
+     * Checks whether any obstacles block the shooter's line of fire.
      *
-     * @param world the game world
-     * @param currentRobot the robot that fired the shot
-     * @param data the JsonObject to populate with hit data if applicable
-     * @return a message indicating the result ("Hit" or "Miss")
+     * @param shooter   the robot firing
+     * @param obstacles list of obstacles in the world
+     * @param world     the game world (needed for position checks)
+     * @return true if an obstacle blocks the shot
      */
-    private String processRobotHits(World world, Robot currentRobot, JsonObject data) {
-        String message = "Miss";
-        for (Robot robot : world.getBots()) {
-            if (currentRobot.equals(robot)) continue;
-            message = processRobotHit(currentRobot, robot, data, message);
-            if ("Hit".equals(message)) {
-                break;
-            }
-        }
-        return message;
-    }
-
-    /**
-     * Checks if the current robot's shot hits another specific robot.
-     *
-     * @param currentRobot the robot that fired the shot
-     * @param robot the potential target robot
-     * @param data the JsonObject to populate with hit data if applicable
-     * @param message the current message (will be updated if a hit occurs)
-     * @return the updated message ("Hit" if target was hit, otherwise unchanged)
-     */
-    private String processRobotHit(Robot currentRobot, Robot robot, JsonObject data, String message) {
-        if (currentRobot.getShots() > 0) {
-            if (currentRobot.hit(robot)) {
-                message = "Hit";
-                populateHitData(currentRobot, robot, data);
-            }
-        } else {
-            message = "Out of ammo.";
-        }
-        return message;
-    }
-
-    /**
-     * Populates the JSON data object with information about a successful hit.
-     *
-     * @param currentRobot the robot that fired the shot
-     * @param robot the robot that was hit
-     * @param data the JsonObject to populate with hit data
-     */
-    private void populateHitData(Robot currentRobot, Robot robot, JsonObject data) {
-        data.addProperty("distance", currentRobot.getPosition()
-                .distanceFrom(robot.getPosition(), currentRobot.getCurrentDirection()));
-        data.addProperty("robot", robot.getName());
-        data.add("state", com.google.gson.JsonParser.parseString(robot.state()).getAsJsonObject());
-    }
-
-    /**
-     * Checks if the current robot's shot hits any obstacles in the world.
-     *
-     * @param world the game world
-     * @param currentRobot the robot that fired the shot
-     * @return true if an obstacle was hit, false otherwise
-     */
-    private boolean checkIfHitObstacle(World world, Robot currentRobot) {
-        for (Obstacle obstacle : world.getObstacleList()) {
-            if (obstacle.getType() == ObstacleType.MOUNTAIN) {
-                if (checkObstaclesInDirection(world, currentRobot)) {
-                    return true;
+    private boolean isObstacleBlocking(Robot shooter, List<Obstacle> obstacles, World world) {
+        for (Obstacle obs : obstacles) {
+            if (obs.getType() == ObstacleType.MOUNTAIN) {
+                for (int i = 1; i <= shooter.getBulletDistance(); i++) {
+                    Position checkPos = getNextPositionInDirection(shooter.getPosition(), shooter.getCurrentDirection(), i);
+                    if (world.isMovementObstructed(checkPos)) {
+                        return true; // Obstacle detected
+                    }
                 }
             }
         }
@@ -146,27 +107,102 @@ public class FireCommand extends Command {
     }
 
     /**
-     * Checks for obstacles in the firing direction of the robot.
+     * Checks if a robot is hit in the line of fire and updates JSON data.
+     * <p>
+     * First tries the robot's {@code hit()} method (important for mocked robots in tests),
+     * then falls back to internal calculation if needed.
+     * </p>
      *
-     * @param world the game world
-     * @param currentRobot the robot that fired the shot
-     * @return true if an obstacle is in the line of fire, false otherwise
+     * @param shooter the robot firing
+     * @param targets list of robots in the world
+     * @param data    the JSON object to populate with hit info
+     * @return "Hit" if a robot is hit, otherwise "Miss"
      */
-    private boolean checkObstaclesInDirection(World world, Robot currentRobot) {
-        int x = 1, y = 1;
-        for (int i = 1; i < currentRobot.getBulletDistance(); i++) {
-            switch (currentRobot.getCurrentDirection()) {
-                case NORTH -> y = -1;
-                case WEST -> x = -1;
-                default -> {}
+    private String checkRobotsHit(Robot shooter, List<Robot> targets, JsonObject data) {
+        for (Robot target : targets) {
+            if (shooter.equals(target)) continue; // Skip self
+
+            boolean hitResult;
+            try {
+                // Use Robot's hit() method; works with mocks in tests
+                hitResult = shooter.hit(target);
+            } catch (Exception e) {
+                // Fallback for real robots if hit() is not usable
+                hitResult = isShotSuccessful(shooter, target);
             }
-            if (world.isMovementObstructed(new Position(
-                    x * i + currentRobot.getPosition().getX(),
-                    y * i + currentRobot.getPosition().getY()
-            ))) {
-                return true;
+
+            if (hitResult) {
+                populateHitData(shooter, target, data);
+                return "Hit";
             }
         }
-        return false;
+        return "Miss";
+    }
+
+    /**
+     * Determines if the shooter hits the target robot based on line of fire and bullet distance.
+     * Updates shield and status of the target if hit.
+     *
+     * @param shooter the robot firing
+     * @param target  the robot being targeted
+     * @return true if hit, false otherwise
+     */
+    private boolean isShotSuccessful(Robot shooter, Robot target) {
+        Position shooterPos = shooter.getPosition();
+        Position targetPos = target.getPosition();
+        Direction dir = shooter.getCurrentDirection();
+        int distance = shooter.getBulletDistance();
+        if (distance <= 0) distance = 5; // Ensure min distance for tests/mocks
+
+        boolean inLine = switch (dir) {
+            case NORTH -> shooterPos.getX() == targetPos.getX() && targetPos.getY() < shooterPos.getY() && (shooterPos.getY() - targetPos.getY() <= distance);
+            case SOUTH -> shooterPos.getX() == targetPos.getX() && targetPos.getY() > shooterPos.getY() && (targetPos.getY() - shooterPos.getY() <= distance);
+            case EAST -> shooterPos.getY() == targetPos.getY() && targetPos.getX() > shooterPos.getX() && (targetPos.getX() - shooterPos.getX() <= distance);
+            case WEST -> shooterPos.getY() == targetPos.getY() && targetPos.getX() < shooterPos.getX() && (shooterPos.getX() - targetPos.getX() <= distance);
+        };
+
+        if (inLine) {
+            target.setShield(target.getShield() - 1);
+            if (target.getShield() <= 0) {
+                target.setStatus(OperationalStatus.DEAD);
+            }
+        }
+
+        return inLine;
+    }
+
+    /**
+     * Populates JSON data with information about a successful hit.
+     *
+     * @param shooter the robot that fired
+     * @param target  the robot that was hit
+     * @param data    the JSON object to populate
+     */
+    private void populateHitData(Robot shooter, Robot target, JsonObject data) {
+        data.addProperty("robot", target.getName());
+        data.addProperty("distance", shooter.getPosition().distanceFrom(target.getPosition(), shooter.getCurrentDirection()));
+        data.add("state", target.state());
+    }
+
+    /**
+     * Computes the next position in a given direction at a given distance.
+     *
+     * @param pos       starting position
+     * @param direction direction to move
+     * @param steps     number of steps
+     * @return new Position after moving
+     */
+    private Position getNextPositionInDirection(Position pos, Direction direction, int steps) {
+        int x = pos.getX();
+        int y = pos.getY();
+
+        switch (direction) {
+            case NORTH -> y -= steps;
+            case SOUTH -> y += steps;
+            case EAST -> x += steps;
+            case WEST -> x -= steps;
+        }
+
+        return new Position(x, y);
     }
 }

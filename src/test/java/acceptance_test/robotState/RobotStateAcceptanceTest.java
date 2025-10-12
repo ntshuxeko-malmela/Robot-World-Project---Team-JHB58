@@ -35,7 +35,7 @@ public class RobotStateAcceptanceTest {
         setConfigField("MAX_SHIELD", 3); // Matches soldier type
 
         // Initialize world with GUI enabled
-        world = new World("none");
+        world = new World(false);
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -66,7 +66,7 @@ public class RobotStateAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
+        Robot robot = new Robot(name, "hitbot"); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }
@@ -85,7 +85,7 @@ public class RobotStateAcceptanceTest {
         assertEquals(testRobot, world.getCurrentRobot(), "Current robot should be TestBot");
 
         // When I send the state command
-        String stateStr = testRobot.state();
+        String stateStr = testRobot.state().toString();
         JsonObject state = new JsonObject().getAsJsonObject(stateStr);
 
         // Then I should receive a JSON response showing:

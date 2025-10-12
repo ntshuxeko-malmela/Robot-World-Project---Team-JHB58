@@ -1,37 +1,25 @@
 package za.co.wethinkcode.robots.application.Commands.server;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonArray;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
-
 import za.co.wethinkcode.robots.presentation.client.ResponseFormatter;
 
 /**
- * The Robots class represents a command to list the robots in the world.
- * It extends the Command class and implements the execute method to perform the listing action.
+ * Command to list all robots in the world.
  */
 public class RobotsCommand extends Command {
 
     private static RobotsCommand instance;
 
-    /**
-     * Private constructor for RobotsCommand.
-     * Sets the command name to "robots".
-     */
-    RobotsCommand() {
+    public RobotsCommand() {
         super("robots");
     }
 
-    /**
-     * Gets the singleton instance of RobotsCommand.
-     * 
-     * @return The singleton instance of RobotsCommand
-     */
     public static synchronized RobotsCommand getInstance() {
-        if (instance == null) {
-            instance = new RobotsCommand();
-        }
+        if (instance == null) instance = new RobotsCommand();
         return instance;
     }
 
@@ -39,10 +27,12 @@ public class RobotsCommand extends Command {
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         response.addProperty("result", "OK");
-        com.google.gson.JsonArray robotsArray = new com.google.gson.JsonArray();
+
+        JsonArray robotsArray = new JsonArray();
         for (Robot robot : world.getRobots()) {
-            robotsArray.add(robot.state()); // state() should return a JsonObject
+            robotsArray.add(createRobotStateJson(robot));
         }
+
         JsonObject data = new JsonObject();
         data.add("robots", robotsArray);
         response.add("data", data);
@@ -55,17 +45,53 @@ public class RobotsCommand extends Command {
      * @param world the world to be printed
      */
     public void printRobots(World world) {
-        if (world.getRobots().isEmpty()){
-            System.out.println("There are currently no Robots in the world. ");
-        }
-        else
-        {
-            System.out.println("Robots currently in the World: ");
+        if (world.getRobots().isEmpty()) {
+            System.out.println("There are currently no Robots in the world.");
+        } else {
+            System.out.println("Robots currently in the World:");
             for (Robot robot : world.getRobots()) {
-                com.google.gson.JsonObject stateJson = com.google.gson.JsonParser.parseString(robot.state()).getAsJsonObject();
-                System.out.print("name: " + robot.getName() +"\n" + ResponseFormatter.showState(stateJson));
+                JsonObject stateJson = createRobotStateJson(robot);
+                System.out.print("name: " + robot.getName() + "\n" + ResponseFormatter.showState(stateJson));
                 System.out.println();
             }
         }
     }
+
+    /**
+     * Builds a JSON representation of a Robot’s state (safe version).
+     *
+     * <p>This version avoids NullPointerExceptions by providing default values
+     * for fields that may be null, such as direction or status.</p>
+     *
+     * @param robot The robot whose state to serialize into JSON
+     * @return A JsonObject containing the robot’s attributes and current state
+     */
+    private JsonObject createRobotStateJson(Robot robot) {
+        JsonObject stateJson = new JsonObject();
+
+        // Safely handle nulls with defaults
+        String name = (robot.getName() != null) ? robot.getName() : "(unknown)";
+        String type = (robot.getType() != null) ? robot.getType() : "(unknown)";
+        String direction = (robot.getCurrentDirection() != null)
+                ? robot.getCurrentDirection().toString()
+                : "UNKNOWN";
+        String status = (robot.getStatus() != null)
+                ? robot.getStatus().toString()
+                : "UNKNOWN";
+        String position = (robot.getPosition() != null)
+                ? robot.getPosition().toString()
+                : "(x: 0, y: 0)";
+
+        // Build JSON
+        stateJson.addProperty("name", name);
+        stateJson.addProperty("type", type);
+        stateJson.addProperty("position", position);
+        stateJson.addProperty("direction", direction);
+        stateJson.addProperty("shields", robot.getShield());
+        stateJson.addProperty("shots", robot.getShots());
+        stateJson.addProperty("status", status);
+
+        return stateJson;
+    }
+
 }

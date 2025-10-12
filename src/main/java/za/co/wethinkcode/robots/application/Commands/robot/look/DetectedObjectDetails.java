@@ -16,33 +16,39 @@ import static za.co.wethinkcode.robots.infrastructure.config.Config.*;
 import static za.co.wethinkcode.robots.domain.model.Direction.*;
 
 /**
- * This class handles the detection of objects (edges, obstacles, robots) in the world.
+ * Handles the detection of objects (robots, obstacles, edges) in the world.
+ * <p>
+ * Objects are collected based on visibility, direction, and distance. Mountains
+ * block vision for objects behind them in a given direction.
  */
 public class DetectedObjectDetails {
+
     private final List<ObjectDetail> objectDetails;
 
     /**
-     * Constructs a new DetectedObjectDetails object.
+     * Constructs a DetectedObjectDetails for a robot at a given position in the world.
      *
-     * @param currentPos The current position of the robot
-     * @param world The world in which the robot exists
+     * @param currentPos Current robot's position
+     * @param world      The world in which the robot exists
      */
     public DetectedObjectDetails(Position currentPos, World world) {
         objectDetails = new CopyOnWriteArrayList<>();
 
-        Map<Direction, List<ObjectDetail>> obstaclesByDirection = detectObstacles(currentPos, world.getObstacleList());
-        Map<Direction, List<ObjectDetail>> edgesByDirection = detectEdges(currentPos, obstaclesByDirection);
-        Map<Direction, List<ObjectDetail>> robotsByDirection = detectRobots(world.getBots(), currentPos, obstaclesByDirection);
+        // Detect all obstacles, edges, and robots
+        Map<Direction, List<ObjectDetail>> obstaclesByDir = detectObstacles(currentPos, world.getObstacleList());
+        Map<Direction, List<ObjectDetail>> edgesByDir = detectEdges(currentPos, obstaclesByDir);
+        Map<Direction, List<ObjectDetail>> robotsByDir = detectRobots(world.getBots(), currentPos, obstaclesByDir);
 
-        Map<Direction, List<ObjectDetail>> allObjectsByDirection = combineAndSortObjects(
-                obstaclesByDirection, edgesByDirection, robotsByDirection
-        );
+        // Combine and sort by direction & distance
+        Map<Direction, List<ObjectDetail>> allObjectsByDir =
+                combineAndSortObjects(obstaclesByDir, edgesByDir, robotsByDir);
 
-        processObjectsByDirection(allObjectsByDirection);
+        // Process objects; stop adding further objects in a direction after hitting a mountain
+        processObjectsByDirection(allObjectsByDir);
     }
 
     /**
-     * Combines and sorts detected objects by direction and distance.
+     * Combines all detected objects into a single map by direction and sorts by distance.
      */
     private Map<Direction, List<ObjectDetail>> combineAndSortObjects(
             Map<Direction, List<ObjectDetail>> obstacles,
@@ -50,173 +56,131 @@ public class DetectedObjectDetails {
             Map<Direction, List<ObjectDetail>> robots) {
 
         Map<Direction, List<ObjectDetail>> allObjects = new EnumMap<>(Direction.class);
-        Arrays.stream(Direction.values()).forEach(dir -> {
-            List<ObjectDetail> objectsInDir = new ArrayList<>();
-            objectsInDir.addAll(obstacles.getOrDefault(dir, Collections.emptyList()));
-            objectsInDir.addAll(edges.getOrDefault(dir, Collections.emptyList()));
-            objectsInDir.addAll(robots.getOrDefault(dir, Collections.emptyList()));
-            objectsInDir.sort(Comparator.comparingInt(ObjectDetail::getDistance));
-            allObjects.put(dir, objectsInDir);
-        });
+        for (Direction dir : Direction.values()) {
+            List<ObjectDetail> list = new ArrayList<>();
+            list.addAll(obstacles.getOrDefault(dir, Collections.emptyList()));
+            list.addAll(edges.getOrDefault(dir, Collections.emptyList()));
+            list.addAll(robots.getOrDefault(dir, Collections.emptyList()));
+            list.sort(Comparator.comparingInt(ObjectDetail::getDistance));
+            allObjects.put(dir, list);
+        }
         return allObjects;
     }
 
     /**
-     * Processes objects in each direction, stopping if a mountain is encountered.
+     * Adds objects to final list, stopping at mountains in each direction.
      */
     private void processObjectsByDirection(Map<Direction, List<ObjectDetail>> allObjectsByDirection) {
-        allObjectsByDirection.forEach((dir, objectsInDir) -> {
-            for (ObjectDetail detail : objectsInDir) {
-                objectDetails.add(detail);
-                if (detail.getType().equals("MOUNTAIN")) {
-                    break;
-                }
+        allObjectsByDirection.forEach((dir, objects) -> {
+            for (ObjectDetail obj : objects) {
+                objectDetails.add(obj);
+                if ("MOUNTAIN".equals(obj.getType())) break;
             }
         });
     }
 
     /**
-     * Gets all details of detected objects in JSON format.
-     *
-     * @return A JsonArray containing details of all detected objects
+     * Returns all detected objects in JSON format for the LookCommand.
      */
     public JsonArray getSeenObjectDetails() {
-        JsonArray objectsJsonArray = new JsonArray();
+        JsonArray jsonArray = new JsonArray();
         for (ObjectDetail detail : objectDetails) {
-            JsonObject foundObjectJson = new JsonObject();
-            foundObjectJson.addProperty("direction", detail.getDirection().toString());
-            foundObjectJson.addProperty("type", detail.getType());
-            foundObjectJson.addProperty("distance", detail.getDistance());
-            Optional.ofNullable(detail.getName()).ifPresent(name -> foundObjectJson.addProperty("name", name));
-            Optional.ofNullable(detail.getObstacleType()).ifPresent(type -> foundObjectJson.addProperty("obstacle_type", type.toString()));
-            objectsJsonArray.add(foundObjectJson);
+            JsonObject obj = new JsonObject();
+            obj.addProperty("type", detail.getType());
+            obj.addProperty("direction", detail.getDirection().toString());
+            obj.addProperty("distance", detail.getDistance());
+            Optional.ofNullable(detail.getName()).ifPresent(name -> obj.addProperty("name", name));
+            Optional.ofNullable(detail.getObstacleType()).ifPresent(type -> obj.addProperty("obstacle_type", type.toString()));
+            jsonArray.add(obj);
         }
-        return objectsJsonArray;
+        return jsonArray;
     }
 
     /**
-     * Finds all edges within the visible distance.
-     *
-     * @param currentPos Current robot's position
-     * @param obstaclesByDirection Map of obstacles by direction to check for blocking mountains
-     * @return Map of directions to lists of detected edge details
+     * Detects all edges within visibility range.
      */
-    private Map<Direction, List<ObjectDetail>> detectEdges(Position currentPos,
-                                                           Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        Map<Direction, List<ObjectDetail>> edgesByDirection = new EnumMap<>(Direction.class);
+    private Map<Direction, List<ObjectDetail>> detectEdges(Position currentPos, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
+        Map<Direction, List<ObjectDetail>> edgesByDir = new EnumMap<>(Direction.class);
+
         int x = currentPos.getX();
         int y = currentPos.getY();
 
-        Map<Direction, Boolean> edgeChecks = Map.of(
-                NORTH, y - VISIBILITY < 0,
-                WEST, x - VISIBILITY < 0,
-                SOUTH, y + VISIBILITY >= HEIGHT,
-                EAST, x + VISIBILITY >= WIDTH
+        Map<Direction, Integer> edgePos = Map.of(
+                NORTH, 0,
+                WEST, 0,
+                SOUTH, HEIGHT - 1,
+                EAST, WIDTH - 1
         );
 
-        edgeChecks.forEach((direction, isEdgeVisible) -> {
-            if (isEdgeVisible && !isDirectionBlockedByMountain(direction, obstaclesByDirection)) {
-                Position edgePos = getEdgePosition(currentPos, direction);
-                int distance = currentPos.distanceFrom(edgePos, direction);
-                if (isBehindMountain(direction, distance, obstaclesByDirection)) {
-                    edgesByDirection.computeIfAbsent(direction, k -> new ArrayList<>())
-                            .add(new ObjectDetail("EDGE", distance, direction));
+        for (Direction dir : Direction.values()) {
+            int distance;
+            switch (dir) {
+                case NORTH -> {
+                    distance = y - edgePos.get(NORTH);
+                    if (distance <= VISIBILITY && !isDirectionBlockedByMountain(dir, obstaclesByDirection)) {
+                        edgesByDir.computeIfAbsent(NORTH, k -> new ArrayList<>())
+                                .add(new ObjectDetail("EDGE", distance, NORTH));
+                    }
+                }
+                case SOUTH -> {
+                    distance = edgePos.get(SOUTH) - y;
+                    if (distance <= VISIBILITY && !isDirectionBlockedByMountain(dir, obstaclesByDirection)) {
+                        edgesByDir.computeIfAbsent(SOUTH, k -> new ArrayList<>())
+                                .add(new ObjectDetail("EDGE", distance, SOUTH));
+                    }
+                }
+                case WEST -> {
+                    distance = x - edgePos.get(WEST);
+                    if (distance <= VISIBILITY && !isDirectionBlockedByMountain(dir, obstaclesByDirection)) {
+                        edgesByDir.computeIfAbsent(WEST, k -> new ArrayList<>())
+                                .add(new ObjectDetail("EDGE", distance, WEST));
+                    }
+                }
+                case EAST -> {
+                    distance = edgePos.get(EAST) - x;
+                    if (distance <= VISIBILITY && !isDirectionBlockedByMountain(dir, obstaclesByDirection)) {
+                        edgesByDir.computeIfAbsent(EAST, k -> new ArrayList<>())
+                                .add(new ObjectDetail("EDGE", distance, EAST));
+                    }
                 }
             }
-        });
-        return edgesByDirection;
+        }
+        return edgesByDir;
     }
 
     /**
-     * Gets the position of the edge in a given direction.
-     *
-     * @param currentPos Current robot's position
-     * @param direction Direction to check
-     * @return Position of the edge
-     */
-    private Position getEdgePosition(Position currentPos, Direction direction) {
-        int x = currentPos.getX();
-        int y = currentPos.getY();
-        return switch (direction) {
-            case NORTH -> new Position(x, 0);
-            case WEST -> new Position(0, y);
-            case SOUTH -> new Position(x, HEIGHT - 1);
-            case EAST -> new Position(WIDTH - 1, y);
-        };
-    }
-
-    /**
-     * Detects obstacles within visibility range.
-     *
-     * @param currentPos Current robot's position
-     * @param obstacles List of obstacles in the world
-     * @return Map of directions to lists of detected obstacle details
+     * Detects obstacles in each cardinal direction within visibility.
      */
     private Map<Direction, List<ObjectDetail>> detectObstacles(Position currentPos, List<Obstacle> obstacles) {
-        Map<Direction, List<ObjectDetail>> obstaclesByDirection = new EnumMap<>(Direction.class);
-        Arrays.stream(Direction.values()).forEach(dir -> obstaclesByDirection.put(dir, new ArrayList<>()));
+        Map<Direction, List<ObjectDetail>> obstaclesByDir = new EnumMap<>(Direction.class);
+        for (Direction dir : Direction.values()) obstaclesByDir.put(dir, new ArrayList<>());
 
-        obstacles.forEach(obstacle ->
-                Arrays.stream(Direction.values()).forEach(dir -> {
-                    Position visibilityPos = currentPos.newPos(dir, VISIBILITY);
-                    if (isObstacleInDirection(currentPos, obstacle, dir, visibilityPos)) {
-                        Position refPoint = getObstacleReferencePoint(obstacle, dir);
-                        int distance = currentPos.distanceFrom(refPoint, dir);
-                        if (distance <= VISIBILITY) {
-                            obstaclesByDirection.get(dir).add(new ObjectDetail(obstacle.getType().toString(), distance, dir));
-                        }
-                    }
-                })
-        );
-        obstaclesByDirection.values().forEach(obstaclesInDir -> obstaclesInDir.sort(Comparator.comparingInt(ObjectDetail::getDistance)));
-        return obstaclesByDirection;
+        for (Obstacle obs : obstacles) {
+            for (Direction dir : Direction.values()) {
+                Position ref = getObstacleReferencePoint(obs, dir);
+                int distance = currentPos.distanceFrom(ref, dir);
+                if (distance <= VISIBILITY && isObstacleInDirection(currentPos, obs, dir)) {
+                    obstaclesByDir.get(dir).add(new ObjectDetail(obs.getType().toString(), distance, dir));
+                }
+            }
+        }
+
+        obstaclesByDir.values().forEach(list -> list.sort(Comparator.comparingInt(ObjectDetail::getDistance)));
+        return obstaclesByDir;
     }
 
-    /**
-     * Determines if an obstacle is potentially visible in a specific direction.
-     */
-    private boolean isObstacleInDirection(Position currentPos, Obstacle obstacle, Direction dir, Position targetPos) {
+    private boolean isObstacleInDirection(Position currentPos, Obstacle obstacle, Direction dir) {
         Position topLeft = obstacle.getTopLeft();
         Position bottomRight = obstacle.getBottomRight();
 
         return switch (dir) {
-            case NORTH -> isObstacleNorth(currentPos, topLeft, bottomRight, targetPos);
-            case SOUTH -> isObstacleSouth(currentPos, topLeft, bottomRight, targetPos);
-            case EAST  -> isObstacleEast(currentPos, topLeft, bottomRight, targetPos);
-            case WEST  -> isObstacleWest(currentPos, topLeft, bottomRight, targetPos);
+            case NORTH -> currentPos.getX() >= topLeft.getX() && currentPos.getX() <= bottomRight.getX() && currentPos.getY() > bottomRight.getY();
+            case SOUTH -> currentPos.getX() >= topLeft.getX() && currentPos.getX() <= bottomRight.getX() && currentPos.getY() < topLeft.getY();
+            case EAST -> currentPos.getY() >= topLeft.getY() && currentPos.getY() <= bottomRight.getY() && currentPos.getX() < topLeft.getX();
+            case WEST -> currentPos.getY() >= topLeft.getY() && currentPos.getY() <= bottomRight.getY() && currentPos.getX() > bottomRight.getX();
         };
     }
 
-    private boolean isObstacleNorth(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
-        return currentPos.getY() > bottomRight.getY() && targetPos.getY() <= bottomRight.getY() &&
-                isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
-    }
-
-    private boolean isObstacleSouth(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
-        return currentPos.getY() < topLeft.getY() && targetPos.getY() >= topLeft.getY() &&
-                isBetween(currentPos.getX(), topLeft.getX(), bottomRight.getX());
-    }
-
-    private boolean isObstacleEast(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
-        return currentPos.getX() < topLeft.getX() && targetPos.getX() >= topLeft.getX() &&
-                isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
-    }
-
-    private boolean isObstacleWest(Position currentPos, Position topLeft, Position bottomRight, Position targetPos) {
-        return currentPos.getX() > bottomRight.getX() && targetPos.getX() <= bottomRight.getX() &&
-                isBetween(currentPos.getY(), topLeft.getY(), bottomRight.getY());
-    }
-
-    /**
-     * Helper method to check if a value is between two bounds (inclusive).
-     */
-    private boolean isBetween(int value, int min, int max) {
-        return value >= min && value <= max;
-    }
-
-    /**
-     * Gets the reference point of an obstacle based on viewing direction.
-     */
     private Position getObstacleReferencePoint(Obstacle obstacle, Direction dir) {
         return switch (dir) {
             case NORTH, WEST -> obstacle.getBottomRight();
@@ -225,81 +189,56 @@ public class DetectedObjectDetails {
     }
 
     /**
-     * Detects robots within visibility range, accounting for mountains blocking vision.
-     *
-     * @param robots List of all robots in the world
-     * @param currentPos Current robot's position
-     * @param obstaclesByDirection Map of obstacles by direction to check for blocking mountains
-     * @return Map of directions to lists of detected robot details
+     * Detects other robots within visibility, skipping robots behind mountains.
      */
     private Map<Direction, List<ObjectDetail>> detectRobots(List<Robot> robots, Position currentPos,
                                                             Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        Map<Direction, List<ObjectDetail>> robotsByDirection = new EnumMap<>(Direction.class);
+        Map<Direction, List<ObjectDetail>> robotsByDir = new EnumMap<>(Direction.class);
 
-        robots.stream()
-                .filter(robot -> !currentPos.equals(robot.getPosition()))
-                .forEach(robot -> {
-                    Position robotPos = robot.getPosition();
-                    Direction direction = getDirectionToRobot(currentPos, robotPos);
+        for (Robot robot : robots) {
+            if (robot.getPosition() == null || robot.getPosition().equals(currentPos)) continue;
 
-                    if (direction != null) {
-                        int distance = currentPos.distanceFrom(robotPos, direction);
-                        if (distance <= VISIBILITY && isBehindMountain(direction, distance, obstaclesByDirection)) {
-                            robotsByDirection.computeIfAbsent(direction, k -> new ArrayList<>())
-                                    .add(new ObjectDetail("ROBOT", distance, direction));
-                        }
-                    }
-                });
-        return robotsByDirection;
+            Position robotPos = robot.getPosition();
+            Direction dir = getDirectionToRobot(currentPos, robotPos);
+            if (dir != null) {
+                int distance = currentPos.distanceFrom(robotPos, dir);
+                if (distance <= VISIBILITY && isObjectVisible(dir, distance, obstaclesByDirection)) {
+                    robotsByDir.computeIfAbsent(dir, k -> new ArrayList<>())
+                            .add(new ObjectDetail("ROBOT", distance, dir));
+                }
+            }
+        }
+        return robotsByDir;
     }
 
-    /**
-     * Determines the cardinal direction from currentPos to robotPos.
-     *
-     * @param currentPos Current position
-     * @param robotPos Target robot position
-     * @return The direction, or null if not cardinal
-     */
     private Direction getDirectionToRobot(Position currentPos, Position robotPos) {
-        int dx = robotPos.getX() - currentPos.getX();
-        int dy = robotPos.getY() - currentPos.getY();
-        if (dx == 0 && dy > 0) return SOUTH;
-        if (dx == 0 && dy < 0) return NORTH;
-        if (dy == 0 && dx > 0) return EAST;
-        if (dy == 0 && dx < 0) return WEST;
-        return null; // Not in cardinal direction
+        if (currentPos.getX() == robotPos.getX()) return robotPos.getY() > currentPos.getY() ? SOUTH : NORTH;
+        if (currentPos.getY() == robotPos.getY()) return robotPos.getX() > currentPos.getX() ? EAST : WEST;
+        return null;
     }
 
     /**
-     * Checks if the view in a direction is blocked by a mountain.
-     *
-     * @param direction The direction to check
-     * @param obstaclesByDirection Map of obstacles by direction
-     * @return true if blocked by mountain, false otherwise
+     * Checks if a direction is blocked by any mountain.
      */
-    private boolean isDirectionBlockedByMountain(Direction direction, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        List<ObjectDetail> obstacles = obstaclesByDirection.getOrDefault(direction, Collections.emptyList());
-        return obstacles.stream().anyMatch(detail -> "MOUNTAIN".equals(detail.getType()));
+    private boolean isDirectionBlockedByMountain(Direction dir, Map<Direction, List<ObjectDetail>> obstaclesByDir) {
+        return obstaclesByDir.getOrDefault(dir, Collections.emptyList()).stream()
+                .anyMatch(obj -> "MOUNTAIN".equals(obj.getType()) && obj.getDistance() <= VISIBILITY);
     }
 
     /**
-     * Checks if an object at a given distance is behind any mountain in the direction.
-     *
-     * @param direction The direction
-     * @param distance The distance to the object
-     * @param obstaclesByDirection Map of obstacles by direction
-     * @return true if the object is behind a mountain, false otherwise
+     * Checks if an object is visible, i.e., not blocked by any mountain in the direction.
      */
-    private boolean isBehindMountain(Direction direction, int distance, Map<Direction, List<ObjectDetail>> obstaclesByDirection) {
-        List<ObjectDetail> obstacles = obstaclesByDirection.getOrDefault(direction, Collections.emptyList());
-        return obstacles.stream()
-                .filter(detail -> "MOUNTAIN".equals(detail.getType()))
-                .allMatch(detail -> detail.getDistance() > distance);
+    private boolean isObjectVisible(Direction dir, int distance, Map<Direction, List<ObjectDetail>> obstaclesByDir) {
+        List<ObjectDetail> obstacles = obstaclesByDir.getOrDefault(dir, Collections.emptyList());
+        for (ObjectDetail obs : obstacles) {
+            if ("MOUNTAIN".equals(obs.getType()) && obs.getDistance() <= distance) return false;
+        }
+        return true;
     }
 }
 
 /**
- * Inner class representing details of a detected object.
+ * Represents an object detected in the world (robot, obstacle, edge).
  */
 class ObjectDetail {
     private final String type;
@@ -314,31 +253,11 @@ class ObjectDetail {
         this.direction = direction;
     }
 
-    public String getType() {
-        return type;
-    }
-
-    public int getDistance() {
-        return distance;
-    }
-
-    public Direction getDirection() {
-        return direction;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public ObstacleType getObstacleType() {
-        return obstacleType;
-    }
-
-    public void setObstacleType(ObstacleType obstacleType) {
-        this.obstacleType = obstacleType;
-    }
+    public String getType() { return type; }
+    public int getDistance() { return distance; }
+    public Direction getDirection() { return direction; }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
+    public ObstacleType getObstacleType() { return obstacleType; }
+    public void setObstacleType(ObstacleType obstacleType) { this.obstacleType = obstacleType; }
 }

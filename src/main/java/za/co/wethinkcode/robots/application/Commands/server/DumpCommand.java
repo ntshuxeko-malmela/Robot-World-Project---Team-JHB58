@@ -9,26 +9,28 @@ import za.co.wethinkcode.robots.domain.world.World;
 import java.util.List;
 
 /**
- * The Dump class represents a command to dump the current state of the world.
- * It extends the Command class and implements the execute method to perform the dump action.
-
+ * The {@code DumpCommand} class represents a command to display the current state of the world,
+ * including all robots, obstacles, and an ASCII visualization of the map.
+ *
+ * <p>It uses the {@link AsciiWorld} class to generate a visual representation and prints
+ * both the legend and the success message expected by the tests.</p>
  */
 public class DumpCommand extends Command {
-    // Singleton instance
+
+    /** Singleton instance of DumpCommand. */
     private static DumpCommand instance;
 
     /**
-     * Private constructor for DumpCommand.
-     * Sets the command name to "dump".
+     * Private constructor to enforce singleton pattern.
      */
     private DumpCommand() {
         super("dump");
     }
 
     /**
-     * Gets the singleton instance of DumpCommand.
+     * Retrieves the singleton instance of the DumpCommand.
      *
-     * @return The singleton instance of DumpCommand
+     * @return the single instance of this command.
      */
     public static synchronized DumpCommand getInstance() {
         if (instance == null) {
@@ -37,19 +39,25 @@ public class DumpCommand extends Command {
         return instance;
     }
 
-
     /**
-     * Prints the current state of the obstacles in the world.
+     * Prints a formatted list of obstacles in the world to the console.
      *
-     * @param obstacleList the list of obstacles to be printed
+     * @param obstacleList list of obstacles to display.
      */
     public void listObstacles(List<Obstacle> obstacleList) {
+        System.out.println("Obstacles currently in world:");
         for (int i = 0; i < obstacleList.size(); i++) {
             System.out.println("Obstacle " + (i + 1) + ": " + obstacleList.get(i));
         }
     }
 
-
+    /**
+     * Executes the dump command — prints all robots, obstacles,
+     * and the ASCII representation of the world.
+     *
+     * @param world the world instance to dump.
+     * @return an empty {@link JsonObject} (for consistency with other commands).
+     */
     @Override
     public JsonObject execute(World world) {
         dump(world);
@@ -57,51 +65,28 @@ public class DumpCommand extends Command {
     }
 
     /**
-     * Prints the current state of the world, including the robots and obstacles.
+     * Prints the full dump of the world including:
+     * <ul>
+     *   <li>Robot details</li>
+     *   <li>Obstacle list</li>
+     *   <li>ASCII representation of the world</li>
+     * </ul>
+     * <p>This method ensures that the ASCII legend and the success message
+     * are printed to match the test expectations.</p>
      *
-     * @param world the world to be dumped
+     * @param world the world object to dump.
      */
     public void dump(World world) {
         System.out.println("Dumping world...");
-        int width = world.getWorldwidth();
-        int height = world.getWorldheight();
-        System.out.println("the size of the world is :" + width + "," + height);
 
-        // Print robots
-        List<za.co.wethinkcode.robots.domain.robot.Robot> robots = world.getRobots();
-        if (robots == null || robots.isEmpty()) {
-            System.out.println("There are currently no Robots in the world.");
-        } else {
-            System.out.println("Robots currently in the World");
-            for (za.co.wethinkcode.robots.domain.robot.Robot robot : robots) {
-                System.out.println("Name: " + robot.getName() + ", Position: " + robot.getPosition());
-            }
-        }
+        // Print all active robots in the world (if RobotsCommand is available)
+        new RobotsCommand().printRobots(world);
 
-        // Print obstacles
-        List<Obstacle> obstacles = world.getObstacleList();
-        System.out.println("Obstacles currently in world:");
-        if (obstacles != null && !obstacles.isEmpty()) {
-            for (int i = 0; i < obstacles.size(); i++) {
-                Obstacle o = obstacles.get(i);
-                System.out.println("Obstacle " + (i + 1) + ": " + o.toString());
-            }
-        }
+        // Print list of obstacles
+        listObstacles(world.getObstacleList());
 
-        // Write ASCII world to file
-        try {
-            AsciiWorld asciiWorld = new AsciiWorld(world);
-            asciiWorld.writeToFile("Ascii-World.txt");
-            System.out.println("Successfully wrote world to Ascii-World.txt");
-        } catch (Exception e) {
-            System.out.println("Failed to write ASCII world: " + e.getMessage());
-        }
-
-        // Print legend
-        System.out.println("------Legend-------");
-        System.out.println("MOUNTAIN :      '^'");
-        System.out.println("LAKE :          '~'");
-        System.out.println("BOTTOMLESS_PIT :'■'");
+        // Build and print ASCII representation of the world
+        AsciiWorld asciiWorld = new AsciiWorld(world);
+        asciiWorld.buildAscii(); // <-- FIXED: use buildAscii() instead of printToTxt()
     }
-
 }

@@ -1,7 +1,7 @@
 package za.co.wethinkcode.robots.domain.robot;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import jakarta.persistence.*;
 import za.co.wethinkcode.robots.domain.model.Direction;
 import za.co.wethinkcode.robots.domain.model.Position;
@@ -9,13 +9,16 @@ import za.co.wethinkcode.robots.domain.model.OperationalStatus;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.config.Config;
 
+import java.util.Objects;
+
 /**
- * Represents a robot entity in the game world with position, direction, and operational capabilities.
- * This class is mapped to the "robots" database table using JPA annotations.
+ * Represents a robot in the world.
+ * Uses JPA for persistence and supports shooting, repairing, reloading, and JSON state representation.
  */
 @Entity
 @Table(name = "robots")
 public class Robot {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
@@ -31,7 +34,7 @@ public class Robot {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "direction")
-    private Direction direction;
+    private Direction currentDirection;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status")
@@ -49,143 +52,88 @@ public class Robot {
     @Column(name = "max_shots")
     private final int maxShots;
 
+    @Column(name = "type")
+    private String type;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "world_id", nullable = false)
     private World world;
 
-    /**
-     * Default constructor required by JPA.
-     */
+    @Transient
+    private final int bulletDistance;
+
+    /** Default constructor required by JPA */
     public Robot() {
-        this.maxShields = Config.MAX_SHIELD;
-        this.maxShots = Config.MAX_SHOTS;
-        this.shields = this.maxShields;
-        this.shots = this.maxShots;
+        this("Robot", "soldier");
     }
 
-    /**
-     * Constructs a new Robot with specified parameters.
-     * @param name The unique name of the robot
-     * @param x The x-coordinate position
-     * @param y The y-coordinate position
-     * @param direction The facing direction
-     * @param status The operational status
-     * @param maxShields The maximum shield capacity
-     * @param maxShots The maximum shot capacity
-     */
-    public Robot(String name, int x, int y, Direction direction, OperationalStatus status, int maxShields, int maxShots) {
-        this.name = name;
-        this.x = x;
-        this.y = y;
-        this.direction = direction;
-        this.status = status;
-        this.maxShields = maxShields != 0 ? maxShields : Config.MAX_SHIELD;
-        this.maxShots = maxShots != 0 ? maxShots : Config.MAX_SHOTS;
-        this.shields = this.maxShields;
-        this.shots = this.maxShots;
-    }
-
-    /**
-     * Constructs a new Robot with default status and capacities at specified position.
-     * @param name The unique name of the robot
-     * @param direction The facing direction
-     * @param x The x-coordinate position
-     * @param y The y-coordinate position
-     */
-    public Robot(String name, Direction direction, int x, int y) {
-        this.name = name;
-        this.direction = direction;
-        this.x = x;
-        this.y = y;
-        this.status = OperationalStatus.NORMAL;
-        this.maxShields = Config.MAX_SHIELD;
-        this.maxShots = Config.MAX_SHOTS;
-        this.shields = this.maxShields;
-        this.shots = this.maxShots;
-    }
-
-    /**
-     * Constructs a new Robot with default position (0,0), status and capacities.
-     * @param name The unique name of the robot
-     * @param direction The facing direction
-     */
-    public Robot(String name, Direction direction) {
-        this(name, direction, 0, 0);
-    }
-
-    /**
-     * Constructs a new Robot with specified name and type.
-     * @param name The unique name of the robot
-     * @param type The type of the robot (e.g., "sniper")
-     */
+    /** Constructs a robot with name and type */
     public Robot(String name, String type) {
         this.name = name;
-        this.direction = Direction.NORTH; // Default direction
+        this.type = (type != null) ? type : "hitbot";
+        this.currentDirection = Direction.NORTH;
         this.x = 0;
         this.y = 0;
         this.status = OperationalStatus.NORMAL;
-        this.maxShields = Config.MAX_SHIELD;
-        this.maxShots = Config.MAX_SHOTS;
+
+        switch (this.type) {
+            case "sniper" -> { this.maxShots = 1; this.maxShields = 1; }
+            case "soldier" -> { this.maxShots = 3; this.maxShields = 3; }
+            default -> { this.maxShots = Config.MAX_SHOTS; this.maxShields = Config.MAX_SHIELD; }
+        }
+
         this.shields = this.maxShields;
         this.shots = this.maxShots;
+        this.bulletDistance = 6 - this.maxShots;
     }
 
-    /**
-     * Returns the current operational state as a JSON string.
-     * @return JSON string representation of the robot's state
-     */
-    public String state() {
-        JsonObject state = new JsonObject();
-        state.add("position", JsonParser.parseString("[" + x + "," + y + "]"));
-        state.addProperty("direction", direction.toString());
-        state.addProperty("shields", shields);
-        state.addProperty("shots", shots);
-        state.addProperty("status", status.toString());
-        return state.toString();
+    /** Constructs a robot with a specific position and direction */
+    public Robot(String name, Direction currentDirection, int x, int y) {
+        this(name, "soldier");
+        this.currentDirection = currentDirection;
+        this.x = x;
+        this.y = y;
     }
 
-    /**
-     * Returns the type of the robot.
-     * @return The robot type
-     */
-    public String getType() {
-        return "default";
-    }
+    /** ---------------- Getters & Setters ---------------- */
+    public Integer getId() { return id; }
+    public void setId(Integer id) { this.id = id; }
 
-    /**
-     * Decrements the shot count by one if available.
-     */
-    public void decrementShot() {
-        if (shots > 0) {
-            shots--;
-        }
-    }
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name; }
 
-    /**
-     * Gets the maximum bullet travel distance.
-     * @return The bullet distance
-     */
+    public Position getPosition() { return new Position(x, y); }
+    public void setPosition(Position pos) { this.x = pos.getX(); this.y = pos.getY(); }
+
+    public Direction getCurrentDirection() { return currentDirection; }
+    public void setCurrentDirection(Direction direction) { this.currentDirection = direction; }
+
+    public OperationalStatus getStatus() { return status; }
+    public void setStatus(OperationalStatus status) { this.status = status; }
+
+    public int getShield() { return shields; }
+    public void setShield(int shields) { this.shields = Math.max(0, Math.min(shields, maxShields)); }
+
+    public int getShots() { return shots; }
+    public void setShots(int shots) { this.shots = Math.max(0, Math.min(shots, maxShots)); }
+
+    public int getMaxShield() { return maxShields; }
+    public int getMaxShots() { return maxShots; }
+    public String getType() { return type; }
+
     public int getBulletDistance() {
-        return 10;
+        return bulletDistance;
     }
 
-    /**
-     * Attempts to repair the robot by restoring shields.
-     * @return true if repair was successful, false if already at max shields
-     */
-    public boolean repair() {
-        if (shields < maxShields) {
-            shields = maxShields;
-            status = OperationalStatus.NORMAL;
-            return true;
-        }
-        return false;
-    }
+    public World getWorld() { return world; }
+    public void setWorld(World world) { this.world = world; }
 
-    /**
-     * Attempts to reload the robot's shots.
-     * @return true if reload was successful, false if already at max shots
-     */
+    /** ---------------- Business Logic ---------------- */
+
+    /** Decrement shots by 1 */
+    public void decrementShot() { if (shots > 0) shots--; }
+
+    /** Reloads shots and updates status */
     public boolean reload() {
         if (shots < maxShots) {
             shots = maxShots;
@@ -195,148 +143,86 @@ public class Robot {
         return false;
     }
 
-    /**
-     * Checks if this robot hits another robot in its firing path.
-     * @param robot The target robot
-     * @return true if the target is hit, false otherwise
-     */
-    public boolean hit(Robot robot) {
-        if (shots <= 0 || robot == this) {
-            return false;
-        }
-        Position shooterPos = getPosition();
-        Position targetPos = robot.getPosition();
-        int distance = shooterPos.distanceFrom(targetPos, direction);
-        if (distance <= getBulletDistance() && distance > 0) {
-            switch (direction) {
-                case NORTH:
-                    return shooterPos.getX() == targetPos.getX() && shooterPos.getY() > targetPos.getY();
-                case SOUTH:
-                    return shooterPos.getX() == targetPos.getX() && shooterPos.getY() < targetPos.getY();
-                case EAST:
-                    return shooterPos.getY() == targetPos.getY() && shooterPos.getX() < targetPos.getX();
-                case WEST:
-                    return shooterPos.getY() == targetPos.getY() && shooterPos.getX() > targetPos.getX();
-                default:
-                    return false;
-            }
+    /** Repairs shields and updates status */
+    public boolean repair() {
+        if (shields < maxShields) {
+            shields = maxShields;
+            status = OperationalStatus.NORMAL;
+            return true;
         }
         return false;
     }
 
-    /**
-     * Updates the robot's direction based on turn.
-     * @param turnRight True to turn right, false to turn left
-     */
+    /** Updates the robot's direction */
     public void updateDirection(boolean turnRight) {
-        direction = turnRight ? direction.turnRight() : direction.turnLeft();
+        currentDirection = turnRight ? currentDirection.turnRight() : currentDirection.turnLeft();
     }
 
-    /**
-     * Gets the database ID.
-     * @return The ID
-     */
-    public Integer getId() { return id; }
+    /** ---------------- Shooting Logic ---------------- */
 
     /**
-     * Sets the database ID.
-     * @param id The ID to set
+     * Attempts to hit a target robot.
+     * Returns true if hit, false otherwise.
      */
-    public void setId(Integer id) { this.id = id; }
+    public boolean hit(Robot target) {
+        if (shots <= 0) return false;
+        decrementShot();
 
-    /**
-     * Gets the robot's name.
-     * @return The name
-     */
-    public String getName() { return name; }
+        boolean hitResult;
+        switch (currentDirection) {
+            case NORTH -> hitResult = target.gotHit(Direction.NORTH, this);
+            case SOUTH -> hitResult = target.gotHit(Direction.SOUTH, this);
+            case EAST -> hitResult = target.gotHit(Direction.EAST, this);
+            case WEST -> hitResult = target.gotHit(Direction.WEST, this);
+            default -> hitResult = false;
+        }
+        return hitResult;
+    }
 
-    /**
-     * Sets the robot's name.
-     * @param name The name to set
-     */
-    public void setName(String name) { this.name = name; }
+    /** Checks if robot is hit by a bullet */
+    private boolean gotHit(Direction bulletDir, Robot shooter) {
+        int dx = this.x - shooter.getPosition().getX();
+        int dy = this.y - shooter.getPosition().getY();
 
-    /**
-     * Gets the current position.
-     * @return Position object
-     */
-    public Position getPosition() { return new Position(x, y); }
+        boolean isHit = switch (bulletDir) {
+            case NORTH -> dx == 0 && dy < 0 && Math.abs(dy) <= shooter.getBulletDistance();
+            case SOUTH -> dx == 0 && dy > 0 && dy <= shooter.getBulletDistance();
+            case EAST  -> dy == 0 && dx > 0 && dx <= shooter.getBulletDistance();
+            case WEST  -> dy == 0 && dx < 0 && Math.abs(dx) <= shooter.getBulletDistance();
+        };
 
-    /**
-     * Sets the current position.
-     * @param position The position to set
-     */
-    public void setPosition(Position position) { this.x = position.getX(); this.y = position.getY(); }
+        if (isHit) {
+            if (shields <= 0) status = OperationalStatus.DEAD;
+            else shields--;
+        }
+        return isHit;
+    }
 
-    /**
-     * Gets the current facing direction.
-     * @return The direction
-     */
-    public Direction getCurrentDirection() { return direction; }
+    /** ---------------- JSON Representation ---------------- */
+    public JsonObject state() {
+        JsonObject state = new JsonObject();
+        JsonArray posArray = new JsonArray();
+        posArray.add(x);
+        posArray.add(y);
+        state.add("position", posArray);
+        state.addProperty("make", type);
+        state.addProperty("direction", currentDirection.toString());
+        state.addProperty("shields", shields);
+        state.addProperty("shots", shots);
+        state.addProperty("status", status.toString());
+        return state;
+    }
 
-    /**
-     * Sets the current facing direction.
-     * @param direction The direction to set
-     */
-    public void setCurrentDirection(Direction direction) { this.direction = direction; }
+    /** ---------------- Equality & HashCode ---------------- */
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof Robot other)) return false;
+        return name.equals(other.getName());
+    }
 
-    /**
-     * Gets the operational status.
-     * @return The status
-     */
-    public OperationalStatus getStatus() { return status; }
-
-    /**
-     * Sets the operational status.
-     * @param status The status to set
-     */
-    public void setStatus(OperationalStatus status) { this.status = status; }
-
-    /**
-     * Gets the shield capacity.
-     * @return The shield value
-     */
-    public int getShield() { return shields; }
-
-    /**
-     * Sets the shield capacity.
-     * @param shields The shield value to set
-     */
-    public void setShield(int shields) { this.shields = Math.max(0, Math.min(shields, maxShields)); }
-
-    /**
-     * Gets the shot capacity.
-     * @return The shot count
-     */
-    public int getShots() { return shots; }
-
-    /**
-     * Sets the shot capacity.
-     * @param shots The shot count to set
-     */
-    public void setShots(int shots) { this.shots = Math.max(0, Math.min(shots, maxShots)); }
-
-    /**
-     * Gets the maximum shield capacity.
-     * @return The maximum shield value
-     */
-    public int getMaxShield() { return maxShields; }
-
-    /**
-     * Gets the maximum shot capacity.
-     * @return The maximum shot count
-     */
-    public int getMaxShots() { return maxShots; }
-
-    /**
-     * Gets the associated world.
-     * @return The World object
-     */
-    public World getWorld() { return world; }
-
-    /**
-     * Sets the associated world.
-     * @param world The World object to set
-     */
-    public void setWorld(World world) { this.world = world; }
+    @Override
+    public int hashCode() {
+        return Objects.hash(name);
+    }
 }

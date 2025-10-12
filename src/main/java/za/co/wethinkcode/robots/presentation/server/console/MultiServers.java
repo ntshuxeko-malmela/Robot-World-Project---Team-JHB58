@@ -77,7 +77,7 @@ public class MultiServers {
      * @param args Command-line arguments for port and obstacle configuration
      */
     public static void main(String[] args) {
-        Config.loadConfig("config.json");
+        Config.loadConfig("config.properties");
 
         MultiServers command = new MultiServers(args);
         Maze maze = new Maze(command.getObstacle());

@@ -9,23 +9,31 @@ import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
-
 /**
  * Handles server-side commands received from clients or console.
+ * Supports commands like save, restore, dump, and robots.
  */
 public class ServerCommandHandler {
+
     private final World world;
     private final IWorldDataAccess worldDatabaseManager;
 
+    /**
+     * Constructor for the ServerCommandHandler.
+     *
+     * @param world the current World instance
+     * @param worldDatabaseManager the database manager for persistence
+     */
     public ServerCommandHandler(World world, WorldDatabaseManager worldDatabaseManager) {
         this.world = world;
         this.worldDatabaseManager = worldDatabaseManager;
     }
 
     /**
-     * Handles a command from a JSON request.
+     * Handles a JSON command request.
      *
-     * @param request The JSON request object
+     * @param request the JSON command request
+     * @param world the world instance (optional, can be same as this.world)
      * @return JsonObject response
      */
     public JsonObject handleCommand(JsonObject request, World world) {
@@ -36,7 +44,9 @@ public class ServerCommandHandler {
                 case "restore" -> JsonParser.parseString(handleRestoreCommand(request));
                 case "dump" -> JsonParser.parseString(handleDumpCommand());
                 case "robots" -> JsonParser.parseString(handleRobotsCommand());
-                default -> ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("Unsupported command: " + command));
+                default -> ServerErrorHandler.handleInvalidCommand(
+                        new IllegalArgumentException("Unsupported command: " + command)
+                );
             };
         } catch (Exception e) {
             return ServerErrorHandler.handleGeneralError(e);
@@ -48,6 +58,7 @@ public class ServerCommandHandler {
         try {
             world.setName(worldName);
             worldDatabaseManager.saveWorld(world, worldName);
+
             JsonObject data = new JsonObject();
             data.addProperty("message", "World '" + worldName + "' saved successfully");
             return ServerResponseFormatter.createSuccessResponse(data, "Saved").toString();
@@ -59,11 +70,14 @@ public class ServerCommandHandler {
     private String handleRestoreCommand(JsonObject command) {
         String worldName = command.getAsJsonArray("arguments").get(0).getAsString();
         try {
-            kotlin.Pair<World, JsonObject> restoredWorld = worldDatabaseManager.loadWorld(worldName);
+            var restoredWorld = worldDatabaseManager.loadWorld(worldName);
             if (restoredWorld == null) {
-                return ServerErrorHandler.handleInvalidCommand(new IllegalArgumentException("World '" + worldName + "' not found")).toString();
+                return ServerErrorHandler.handleInvalidCommand(
+                        new IllegalArgumentException("World '" + worldName + "' not found")
+                ).toString();
             }
             MultiServers.setWorldInstance(restoredWorld.getFirst());
+
             JsonObject data = new JsonObject();
             data.addProperty("message", "World '" + worldName + "' restored successfully");
             return ServerResponseFormatter.createSuccessResponse(data, "Restored").toString();
@@ -75,23 +89,31 @@ public class ServerCommandHandler {
     private String handleDumpCommand() {
         StringBuilder output = new StringBuilder();
         output.append("World State:\n");
-        output.append("Dimensions: ").append(world.getWorldwidth()).append("x").append(world.getWorldheight()).append("\n");
+
+        // Use BOTTOM_RIGHT position for width/height
+        int width = world.getBOTTOM_RIGHT().getX() + 1;
+        int height = world.getBOTTOM_RIGHT().getY() + 1;
+        output.append("Dimensions: ").append(width).append("x").append(height).append("\n");
+
         output.append("Robots:\n");
         for (Robot robot : world.getRobots()) {
             output.append("  - ").append(robot.getName())
-                    .append(" (").append(robot.getType())
-                    .append(") at ").append(robot.getPosition())
+                    .append(" (").append(robot.getType()).append(") at ").append(robot.getPosition())
                     .append(", Direction: ").append(robot.getCurrentDirection())
                     .append(", Shields: ").append(robot.getShield())
                     .append(", Shots: ").append(robot.getShots())
-                    .append(", Status: ").append(robot.getStatus()).append("\n");
+                    .append(", Status: ").append(robot.getStatus())
+                    .append("\n");
         }
+
         output.append("Obstacles:\n");
-        for (Obstacle obstacle : world.getObstacleList()) {
+        for (Obstacle obstacle : world.getObstacles()) {
             output.append("  - ").append(obstacle.getType())
                     .append(" at ").append(obstacle.getTopLeft())
-                    .append(" to ").append(obstacle.getBottomRight()).append("\n");
+                    .append(" to ").append(obstacle.getBottomRight())
+                    .append("\n");
         }
+
         JsonObject data = new JsonObject();
         data.addProperty("message", output.toString());
         return ServerResponseFormatter.createSuccessResponse(data, "Dump").toString();
@@ -102,13 +124,14 @@ public class ServerCommandHandler {
         output.append("Robots:\n");
         for (Robot robot : world.getRobots()) {
             output.append("  - ").append(robot.getName())
-                    .append(" (").append(robot.getType())
-                    .append(") at ").append(robot.getPosition())
+                    .append(" (").append(robot.getType()).append(") at ").append(robot.getPosition())
                     .append(", Direction: ").append(robot.getCurrentDirection())
                     .append(", Shields: ").append(robot.getShield())
                     .append(", Shots: ").append(robot.getShots())
-                    .append(", Status: ").append(robot.getStatus()).append("\n");
+                    .append(", Status: ").append(robot.getStatus())
+                    .append("\n");
         }
+
         JsonObject data = new JsonObject();
         data.addProperty("message", output.toString());
         return ServerResponseFormatter.createSuccessResponse(data, "Robots").toString();

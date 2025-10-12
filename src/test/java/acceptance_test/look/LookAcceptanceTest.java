@@ -1,5 +1,6 @@
 package acceptance_test.look;
 
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -10,17 +11,19 @@ import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
-import org.json.JSONArray;
-import org.json.JSONObject;
+import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.domain.model.Direction;
+import com.google.gson.JsonArray;
 
 import java.lang.reflect.Field;
 
 import static org.junit.jupiter.api.Assertions.*;
-import za.co.wethinkcode.robots.domain.model.Direction;
 
 public class LookAcceptanceTest {
     private World world;
     private Robot testRobot;
+    private ServerCommandHandler handler;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -30,7 +33,7 @@ public class LookAcceptanceTest {
         setConfigField("OBSTACLE_MODE", "none");
 
         // Create world and maze with no obstacles initially
-        world = new World("none");
+        world = new World(false);
         Maze testMaze = new Maze("none");
 
         // Inject maze and obstacles list via reflection to the world
@@ -49,6 +52,9 @@ public class LookAcceptanceTest {
 
         // Add mountain obstacle at (0,1)
         world.getObstacleList().add(new Obstacle(0, 1, 0, 1, ObstacleType.MOUNTAIN));
+
+        // Initialize server command handler with a dummy WorldDatabaseManager
+        handler = new ServerCommandHandler(world, new WorldDatabaseManager("robotWorldsTestPU"));
     }
 
     private void setConfigField(String fieldName, Object value) throws Exception {
@@ -64,7 +70,7 @@ public class LookAcceptanceTest {
     }
 
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, Direction.NORTH);
+        Robot robot = new Robot(name, "hitbot");
         robot.setPosition(position);
         return robot;
     }
@@ -73,46 +79,43 @@ public class LookAcceptanceTest {
     @DisplayName("AT-11.1a: Look detects mountain obstacle to the NORTH")
     void testLookDetectsMountainObstacleNorth() {
         // HAL is facing NORTH, mountain at (0,1)
-        JSONObject command = new JSONObject()
-                .put("command", "look")
-                .put("robot", "HAL");
+        JsonObject command = new JsonObject();
+        command.addProperty("command", "look");
+        command.addProperty("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString()).toString();
+        JsonObject response = handler.handleCommand(command, world);
         System.out.println("Look NORTH Response: " + response);
 
-        JSONObject result = new JSONObject(response);
-        assertEquals("OK", result.getString("result"), "Response should be OK");
+        assertEquals("OK", response.get("result").getAsString(), "Response should be OK");
 
-        JSONArray objects = result.getJSONObject("data").getJSONArray("objects");
-        assertEquals(1, objects.length(), "Should detect exactly one object");
+        JsonArray objects = response.getAsJsonObject("data").getAsJsonArray("objects");
+        assertEquals(1, objects.size(), "Should detect exactly one object");
 
-        JSONObject obj = objects.getJSONObject(0);
-        assertEquals("mountain", obj.getString("type"), "Detected object should be a mountain");
-        assertEquals(1, obj.getInt("distance"), "Mountain should be at distance 1");
+        JsonObject obj = objects.get(0).getAsJsonObject();
+        assertEquals("mountain", obj.get("type").getAsString(), "Detected object should be a mountain");
+        assertEquals(1, obj.get("distance").getAsInt(), "Mountain should be at distance 1");
     }
 
     @Test
     @DisplayName("AT-11.1b: Look detects robot to the EAST")
     void testLookDetectsRobotEast() {
-        // Change HAL direction to EAST to see robot BOSS at (1,0)
         testRobot.setCurrentDirection(Direction.EAST);
 
-        JSONObject command = new JSONObject()
-                .put("command", "look")
-                .put("robot", "HAL");
+        JsonObject command = new JsonObject();
+        command.addProperty("command", "look");
+        command.addProperty("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString()).toString();
+        JsonObject response = handler.handleCommand(command, world);
         System.out.println("Look EAST Response: " + response);
 
-        JSONObject result = new JSONObject(response);
-        assertEquals("OK", result.getString("result"), "Response should be OK");
+        assertEquals("OK", response.get("result").getAsString(), "Response should be OK");
 
-        JSONArray objects = result.getJSONObject("data").getJSONArray("objects");
-        assertEquals(1, objects.length(), "Should detect exactly one object");
+        JsonArray objects = response.getAsJsonObject("data").getAsJsonArray("objects");
+        assertEquals(1, objects.size(), "Should detect exactly one object");
 
-        JSONObject obj = objects.getJSONObject(0);
-        assertEquals("robot", obj.getString("type"), "Detected object should be a robot");
-        assertEquals(1, obj.getInt("distance"), "Robot should be at distance 1");
+        JsonObject obj = objects.get(0).getAsJsonObject();
+        assertEquals("robot", obj.get("type").getAsString(), "Detected object should be a robot");
+        assertEquals(1, obj.get("distance").getAsInt(), "Robot should be at distance 1");
     }
 
     @Test
@@ -120,18 +123,17 @@ public class LookAcceptanceTest {
     void testLookDetectsNothingSouth() {
         testRobot.setCurrentDirection(Direction.SOUTH);
 
-        JSONObject command = new JSONObject()
-                .put("command", "look")
-                .put("robot", "HAL");
+        JsonObject command = new JsonObject();
+        command.addProperty("command", "look");
+        command.addProperty("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString()).toString();
+        JsonObject response = handler.handleCommand(command, world);
         System.out.println("Look SOUTH Response: " + response);
 
-        JSONObject result = new JSONObject(response);
-        assertEquals("OK", result.getString("result"), "Response should be OK");
+        assertEquals("OK", response.get("result").getAsString(), "Response should be OK");
 
-        JSONArray objects = result.getJSONObject("data").getJSONArray("objects");
-        assertEquals(0, objects.length(), "Should detect no objects to the SOUTH");
+        JsonArray objects = response.getAsJsonObject("data").getAsJsonArray("objects");
+        assertEquals(0, objects.size(), "Should detect no objects to the SOUTH");
     }
 
     @Test
@@ -139,17 +141,16 @@ public class LookAcceptanceTest {
     void testLookDetectsNothingWest() {
         testRobot.setCurrentDirection(Direction.WEST);
 
-        JSONObject command = new JSONObject()
-                .put("command", "look")
-                .put("robot", "HAL");
+        JsonObject command = new JsonObject();
+        command.addProperty("command", "look");
+        command.addProperty("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString()).toString();
+        JsonObject response = handler.handleCommand(command, world);
         System.out.println("Look WEST Response: " + response);
 
-        JSONObject result = new JSONObject(response);
-        assertEquals("OK", result.getString("result"), "Response should be OK");
+        assertEquals("OK", response.get("result").getAsString(), "Response should be OK");
 
-        JSONArray objects = result.getJSONObject("data").getJSONArray("objects");
-        assertEquals(0, objects.length(), "Should detect no objects to the WEST");
+        JsonArray objects = response.getAsJsonObject("data").getAsJsonArray("objects");
+        assertEquals(0, objects.size(), "Should detect no objects to the WEST");
     }
 }

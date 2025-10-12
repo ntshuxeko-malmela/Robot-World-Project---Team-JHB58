@@ -57,7 +57,7 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-01: Save empty world")
     void testSaveEmptyWorld() throws Exception {
         // Create a new world with no robots or obstacles
-        world = new World("none");
+        world = new World(false);
         JsonObject result = dbManager.saveWorld(world, "EmptyWorld");
         int worldId = result.get("id").getAsInt();
 
@@ -88,9 +88,9 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-02: Save 1 robot and 1 obstacle")
     void testSaveOneRobotOneObstacle() throws Exception {
         // Create a world with one robot and one obstacle
-        world = new World("none");
+        world = new World(false);
 
-        Robot r1 = new Robot("HAL", Direction.NORTH);
+        Robot r1 = new Robot("HAL", "hitbot");
         r1.setPosition(new Position(0, 0));
         world.addRobot(r1);
 
@@ -125,9 +125,9 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-03: Save and load world state")
     void testSaveAndLoadWorld() throws Exception {
         // Set up world with one robot and one obstacle
-        world = new World("none");
+        world = new World(false);
 
-        Robot r1 = new Robot("HAL", Direction.NORTH);
+        Robot r1 = new Robot("HAL", "hitbot");
         r1.setPosition(new Position(2, 2));
         world.addRobot(r1);
 
@@ -160,9 +160,9 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-04: Save DEAD robot")
     void testSaveDeadRobot() throws Exception {
         // Create a world with a dead robot
-        world = new World("none");
+        world = new World(false);
 
-        Robot r1 = new Robot("RIPBOT", Direction.NORTH);
+        Robot r1 = new Robot("RIPBOT", "hitbot");
         r1.setPosition(new Position(5, 5));
         r1.setStatus(OperationalStatus.DEAD);
         world.addRobot(r1);
@@ -193,15 +193,15 @@ public class WorldPersistenceAcceptanceTest {
     @Disabled
     void testDuplicateRobotNameFails() throws Exception {
         // Set up world with duplicate robot name
-        world = new World("none");
+        world = new World(false);
 
-        Robot r1 = new Robot("X", Direction.NORTH);
+        Robot r1 = new Robot("X", "hitbot");
         r1.setPosition(new Position(0, 0));
         world.addRobot(r1);
 
         dbManager.saveWorld(world, "First");
 
-        Robot r2 = new Robot("X", Direction.NORTH);
+        Robot r2 = new Robot("X", "hitbot");
         r2.setPosition(new Position(1, 1));
         world.addRobot(r2);
 
@@ -220,10 +220,10 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-06: Save multiple robots and obstacles")
     void testSaveMultipleRobotsAndObstacles() throws Exception {
         // Create a world with multiple robots and obstacles
-        world = new World("none");
+        world = new World(false);
 
         for (int i = 0; i < 3; i++) {
-            Robot r = new Robot("Bot" + i, Direction.NORTH);
+            Robot r = new Robot("Bot" + i, "hitbot");
             r.setPosition(new Position(i, i));
             world.addRobot(r);
         }
@@ -260,9 +260,9 @@ public class WorldPersistenceAcceptanceTest {
     @DisplayName("AT-DB-07: Load saved world with correct data")
     void testLoadSavedWorld() throws Exception {
         // Set up world with one robot and one obstacle
-        world = new World("none");
+        world = new World(false);
 
-        Robot hal = new Robot("HAL", Direction.NORTH);
+        Robot hal = new Robot("HAL", "hitbot");
         hal.setPosition(new Position(0, 0));
         world.addRobot(hal);
 

@@ -1,17 +1,19 @@
 package za.co.wethinkcode.robots.presentation.server;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import za.co.wethinkcode.robots.domain.model.UpdateResponse;
-import za.co.wethinkcode.robots.domain.world.World;
+import com.google.gson.JsonParser;
 import za.co.wethinkcode.robots.domain.robot.Robot;
+import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 
 public class RobotCommandHandler {
 
     private final World world;
+    private final ServerCommandHandler serverCommandHandler;
 
-    public RobotCommandHandler(World world) {
+    public RobotCommandHandler(World world, WorldDatabaseManager worldDatabaseManager) {
         this.world = world;
+        this.serverCommandHandler = new ServerCommandHandler(world, worldDatabaseManager);
     }
 
     /**
@@ -21,17 +23,24 @@ public class RobotCommandHandler {
      */
     public String processCommand(String commandJson) {
         try {
-            String response = world.handleCommandAndGetResponse(commandJson).toString();
-            JsonObject responseJson = com.google.gson.JsonParser.parseString(response).getAsJsonObject();
+            JsonObject commandObj = JsonParser.parseString(commandJson).getAsJsonObject();
+
+            // Delegate command handling to ServerCommandHandler
+            JsonObject responseJson = serverCommandHandler.handleCommand(commandObj, world);
+
+            // Update robot state if command succeeded
             if (responseJson.has("result") && "OK".equalsIgnoreCase(responseJson.get("result").getAsString())) {
                 updateRobotState(responseJson);
             }
-            return response;
+            return responseJson.toString();
         } catch (Exception e) {
             return ServerResponseFormatter.createErrorResponse("Invalid command: " + e.getMessage()).toString();
         }
     }
 
+    /**
+     * Updates the JSON response with the current robot state.
+     */
     private void updateRobotState(JsonObject responseJson) {
         Robot currentRobot = world.getCurrentRobot();
         if (currentRobot != null) {

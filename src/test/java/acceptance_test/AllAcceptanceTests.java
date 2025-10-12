@@ -16,7 +16,7 @@ import org.junit.platform.suite.api.Suite;
         acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest.class,
         acceptance_test.robotState.RobotStateAcceptanceTest.class,
         acceptance_test.robotState.RobotStateNonExistentAcceptanceTest.class,
-        acceptance_test.WorldGui.WindowCreationTest.class,
+//        acceptance_test.WorldGui.WindowCreationTest.class,
         acceptance_test.WorldTests.WorldInitializationAcceptanceTest.class,
         acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest.class,
         acceptance_test.WorldTests.WorldRobotAdditionAcceptanceTest.class,

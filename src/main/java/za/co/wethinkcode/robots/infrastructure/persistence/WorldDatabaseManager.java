@@ -223,10 +223,19 @@ public class WorldDatabaseManager implements IWorldDataAccess {
     private JsonObject createWorldJson(World world) {
         JsonObject worldJson = new JsonObject();
         worldJson.addProperty("name", world.getName());
-        worldJson.addProperty("width", world.getWorldwidth());
-        worldJson.addProperty("height", world.getWorldheight());
-        worldJson.add("obstacles", createObstaclesJson(world.getObstacleList()));
+
+        // Calculate width and height based on the BOTTOM_RIGHT position
+        int width = world.getBOTTOM_RIGHT().getX() + 1;
+        int height = world.getBOTTOM_RIGHT().getY() + 1;
+        worldJson.addProperty("width", width);
+        worldJson.addProperty("height", height);
+
+        // Get obstacles using the updated getter
+        worldJson.add("obstacles", createObstaclesJson(world.getObstacles()));
+
+        // Get robots using the existing getter
         worldJson.add("robots", createRobotsJson(world.getRobots()));
+
         return worldJson;
     }
 

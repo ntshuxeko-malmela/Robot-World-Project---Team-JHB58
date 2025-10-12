@@ -39,7 +39,7 @@ public class WorldPositionValidationAcceptanceTest {
         setConfigField("OBSTACLE_MODE", "BP-10,10:11,11"); // Single bottomless pit
 
         // Initialize world with test maze configuration (GUI handling assumed internal)
-        world = new World("BP-10,10:11,11"); // Updated constructor
+        world = new World(false); // Updated constructor
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -102,7 +102,7 @@ public class WorldPositionValidationAcceptanceTest {
      * @return a new Robot instance
      */
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
+        Robot robot = new Robot(name, "hitbot"); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }

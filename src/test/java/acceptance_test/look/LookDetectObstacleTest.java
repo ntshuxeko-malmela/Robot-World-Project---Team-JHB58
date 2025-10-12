@@ -1,5 +1,6 @@
 package acceptance_test.look;
 
+import com.google.gson.JsonObject;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,8 @@ import java.lang.reflect.Field;
 import static org.junit.jupiter.api.Assertions.*;
 
 import za.co.wethinkcode.robots.domain.model.Direction;
+import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 
 public class LookDetectObstacleTest {
     private World world;
@@ -31,15 +34,15 @@ public class LookDetectObstacleTest {
         setConfig("OBSTACLE_MODE", "none");
 
         // Create world with empty maze
-        world = new World("none");
-        Maze emptyMaze = new Maze("none");
+        world = new World(false);
+        Maze emptyMaze = new Maze("");
 
         // Inject empty maze into world
         setWorldField("maze", emptyMaze);
         setWorldField("obstacleList", emptyMaze.getObstacles());
 
         // Create robot HAL at (0,0) facing NORTH
-        testRobot = new Robot("HAL", Direction.NORTH);
+        testRobot = new Robot("HAL", "hitbot");
         testRobot.setPosition(new Position(0, 0));
         testRobot.setCurrentDirection(Direction.NORTH);
         world.addRobot(testRobot);
@@ -51,15 +54,21 @@ public class LookDetectObstacleTest {
 
     @Test
     @DisplayName("AT-11.1.1: Look detects an obstacle 1 step away")
-    void testLookDetectsObstacleOneStepAway() {
-        JSONObject command = new JSONObject()
-                .put("command", "look")
-                .put("robot", "HAL");
+    void testLookDetectsObstacleOneStepAway() throws Exception {
+        // Create command using Gson JsonObject
+        JsonObject command = new JsonObject();
+        command.addProperty("command", "look");
+        command.addProperty("robot", "HAL");
 
-        String response = world.handleCommandAndGetResponse(command.toString()).toString();
-        System.out.println("Look Response: " + response);
+        // Use ServerCommandHandler instead of world.handleCommandAndGetResponse
+        ServerCommandHandler handler = new ServerCommandHandler(world, new WorldDatabaseManager("robotWorldsTestPU"));
+        JsonObject responseJson = handler.handleCommand(command, world);  // returns JsonObject
 
-        JSONObject result = new JSONObject(response);
+        // Convert to org.json for assertions
+        JSONObject result = new JSONObject(responseJson.toString());
+
+        System.out.println("Look Response: " + result);
+
         assertEquals("OK", result.getString("result"), "Response should be OK");
 
         JSONArray objects = result.getJSONObject("data").getJSONArray("objects");
@@ -69,7 +78,6 @@ public class LookDetectObstacleTest {
         assertEquals("mountain", obj.getString("type"), "Should detect a mountain");
         assertEquals(1, obj.getInt("distance"), "Distance should be 1 step");
     }
-
     // Utility: set static Config field
     private void setConfig(String fieldName, Object value) throws Exception {
         Field field = Config.class.getDeclaredField(fieldName);

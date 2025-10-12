@@ -31,7 +31,7 @@ public class WorldRobotAdditionAcceptanceTest {
         // Create world using the standard configuration
         // This ensures compatibility with both reference server and MultiServer
         boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-        world = new World("BP-10,10:11,11");
+        world = new World(false);
 
         // Verify the maze has obstacles (should have multiple from config file)
         assertTrue(world.getMaze().getObstacles().size() > 0, "World should have obstacles from config");
@@ -47,7 +47,7 @@ public class WorldRobotAdditionAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
+        Robot robot = new Robot(name, "soldier"); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }

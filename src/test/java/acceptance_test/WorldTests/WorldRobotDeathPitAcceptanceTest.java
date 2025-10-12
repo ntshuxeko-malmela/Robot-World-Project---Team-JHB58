@@ -33,7 +33,7 @@ public class WorldRobotDeathPitAcceptanceTest {
 
         // Initialize world with GUI disabled in headless mode
         boolean enableGUI = !java.awt.GraphicsEnvironment.isHeadless();
-        world = new World("BP-10,10:11,11");
+        world = new World(false);
 
         // Set test-specific Maze to ensure single obstacle
         Maze testMaze = new Maze("BP-10,10:11,11");
@@ -64,7 +64,7 @@ public class WorldRobotDeathPitAcceptanceTest {
 
     // Helper method to create a Robot for testing
     private Robot createTestRobot(String name, Position position) {
-        Robot robot = new Robot(name, Direction.NORTH); // Use soldier type
+        Robot robot = new Robot(name, "soldier"); // Use soldier type
         robot.setPosition(position); // Set position after creation
         return robot;
     }

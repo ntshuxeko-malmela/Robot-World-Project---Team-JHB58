@@ -3,51 +3,70 @@ package za.co.wethinkcode.robots.application.Commands.robot;
 import com.google.gson.JsonObject;
 import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.domain.robot.Robot;
 
 /**
- * Command to retrieve the current state of a robot.
+ * The {@code StateCommand} retrieves and reports the current state of the active robot
+ * within the world. It uses the robot's {@link Robot#state()} method to construct a JSON
+ * representation containing position, direction, shields, shots, and operational status.
+ *
+ * <p>This class follows the Singleton design pattern to ensure that only one
+ * instance of the StateCommand exists throughout the application.
  */
 public class StateCommand extends Command {
     private static final StateCommand instance = new StateCommand("state");
 
     /**
-     * Constructs a new StateCommand with the specified name.
+     * Private constructor for singleton initialization.
      *
-     * @param name The name of the command
+     * @param name the name of the command
      */
     private StateCommand(String name) {
         super(name);
     }
 
     /**
-     * Gets the singleton instance of StateCommand.
+     * Gets the single {@code StateCommand} instance.
      *
-     * @return The singleton instance of StateCommand
+     * @return the singleton instance
      */
     public static Command getInstance() {
         return instance;
     }
 
     /**
-     * Executes the state command to retrieve the robot's current state.
+     * Executes the {@code state} command by returning the JSON representation
+     * of the currently active robot.
      *
-     * @param world The world in which the command is executed
-     * @return A JsonObject containing the result of the command execution
+     * <p>If no robot is active, an error response is returned instead.
+     *
+     * @param world the game world in which this command executes
+     * @return a JSON response containing the result and robot state if available
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
-        if (world.getCurrentRobot() == null) {
+
+        // Retrieve the active robot in the world
+        Robot currentRobot = world.getCurrentRobot();
+
+        if (currentRobot == null) {
+            // Handle case when no robot is active
             response.addProperty("result", "ERROR");
             data.addProperty("message", "No active robot. Cannot get state.");
             response.add("data", data);
             return response;
         }
+
+        // Use Robot.state() JSON structure directly
+        JsonObject robotState = currentRobot.state();
+
         response.addProperty("result", "OK");
         data.addProperty("message", "Current robot state");
         response.add("data", data);
-        response.add("state", com.google.gson.JsonParser.parseString(world.getCurrentRobot().state()).getAsJsonObject());
+        response.add("state", robotState);
+
         return response;
     }
 }

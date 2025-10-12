@@ -36,22 +36,34 @@ public class Position {
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (o == null) return false;
 
-        Position position = (Position) o;
-
-        if (x != position.x) return false;
-        return y == position.y;
+        // Compare if object is any Position instance, even from different packages
+        if (o instanceof Position p) {
+            return this.x == p.x && this.y == p.y;
+        }
+        return false;
     }
 
     /**
      * Returns the hash code of the position.
+     * Needed to ensure collections like Set or Map work with equals.
      *
      * @return the hash code of the position
      */
     @Override
-    public String toString(){
-        return "(x: "+x+", y: "+y+")";
+    public int hashCode() {
+        return 31 * x + y;
+    }
+
+    /**
+     * Returns a string representation of the position.
+     *
+     * @return a string in the format (x: X, y: Y)
+     */
+    @Override
+    public String toString() {
+        return "(x: " + x + ", y: " + y + ")";
     }
 
     /**
@@ -78,7 +90,7 @@ public class Position {
     public int distanceFrom(Position anotherPosition, Direction direction) {
         return switch (direction) {
             case NORTH, SOUTH -> Math.abs(y - anotherPosition.getY());
-            case EAST, WEST -> Math.abs((x - anotherPosition.getX()));
+            case EAST, WEST -> Math.abs(x - anotherPosition.getX());
         };
     }
 
@@ -87,7 +99,7 @@ public class Position {
      * @param nrSteps The number of steps to move.
      * @return The new position after moving.
      */
-    public Position newPos(Direction direction , int nrSteps) {
+    public Position newPos(Direction direction, int nrSteps) {
         int newX = x;
         int newY = y;
         switch (direction) {
@@ -96,7 +108,6 @@ public class Position {
             case WEST -> newX -= nrSteps;
             case EAST -> newX += nrSteps;
         }
-
         return new Position(newX, newY);
     }
 }

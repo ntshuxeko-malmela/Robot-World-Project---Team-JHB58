@@ -118,7 +118,14 @@ public class ConsoleCommandHandler {
     private String handleDumpCommand() {
         StringBuilder output = new StringBuilder();
         output.append("World State:\n");
-        output.append("Dimensions: ").append(world.getWorldwidth()).append("x").append(world.getWorldheight()).append("\n");
+
+        // The BOTTOM_RIGHT coordinate defines the max X and Y values of the world.
+        int width = world.getBOTTOM_RIGHT().getX() + 1;
+        int height = world.getBOTTOM_RIGHT().getY() + 1;
+
+        output.append("Dimensions: ").append(width).append("x").append(height).append("\n");
+
+        // List all robots in the world
         output.append("Robots:\n");
         for (Robot robot : world.getRobots()) {
             output.append("  - ").append(robot.getName())
@@ -129,12 +136,15 @@ public class ConsoleCommandHandler {
                     .append(", Shots: ").append(robot.getShots())
                     .append(", Status: ").append(robot.getStatus()).append("\n");
         }
+
+        // List all obstacles in the world
         output.append("Obstacles:\n");
-        for (Obstacle obstacle : world.getObstacleList()) {
+        for (Obstacle obstacle : world.getObstacles()) {
             output.append("  - ").append(obstacle.getType())
                     .append(" at ").append(obstacle.getTopLeft())
                     .append(" to ").append(obstacle.getBottomRight()).append("\n");
         }
+
         return ConsoleDisplayFormatter.formatSuccess(output.toString());
     }
 }

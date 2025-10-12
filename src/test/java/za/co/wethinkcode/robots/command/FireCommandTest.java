@@ -4,9 +4,8 @@ import com.google.gson.JsonObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import za.co.wethinkcode.robots.application.Commands.Command;
-import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.application.Commands.robot.FireCommand;
+import za.co.wethinkcode.robots.domain.model.Position;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
 import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
@@ -24,7 +23,7 @@ public class FireCommandTest {
     private World mockWorld;
     private Robot shooter;
     private Robot target;
-    private Command fireCommand;
+    private FireCommand fireCommand;
     private Obstacle mountainObstacle;
 
     /**
@@ -58,7 +57,6 @@ public class FireCommandTest {
         when(shooter.getPosition()).thenReturn(new Position(0, 0));
         when(shooter.getCurrentDirection()).thenReturn(SOUTH);
         when(target.getPosition()).thenReturn(new Position(0, 1));
-        when(target.state()).thenReturn("{\"status\":\"OK\"}");
 
         JsonObject response = fireCommand.execute(mockWorld);
 
@@ -129,7 +127,7 @@ public class FireCommandTest {
         when(target.getPosition()).thenReturn(new Position(0, 10));
 
         List<Obstacle> obstacles = Collections.singletonList(mountainObstacle);
-        when(mockWorld.getObstacleList()).thenReturn(obstacles);
+        when(mockWorld.getObstacles()).thenReturn(obstacles);
         when(mockWorld.isMovementObstructed(any(Position.class))).thenReturn(true);
 
         JsonObject response = fireCommand.execute(mockWorld);
@@ -182,8 +180,8 @@ public class FireCommandTest {
     @Test
     @DisplayName("getInstance should return the same instance (Singleton check)")
     void getInstance_returnsSingletonInstance() {
-        Command instance1 = FireCommand.getInstance();
-        Command instance2 = FireCommand.getInstance();
+        FireCommand instance1 = FireCommand.getInstance();
+        FireCommand instance2 = FireCommand.getInstance();
         assertSame(instance1, instance2);
     }
 }

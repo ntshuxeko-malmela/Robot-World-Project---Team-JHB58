@@ -49,7 +49,7 @@ public class WorldInitializationAcceptanceTest {
 
         // Initialize world with the test maze configuration
         // GUI handling is now assumed to be internal or config-based
-        world = new World("BP-10,10:11,11"); // Updated constructor
+        world = new World(false); // Updated constructor
     }
 
     /**

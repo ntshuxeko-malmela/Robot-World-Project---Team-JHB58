@@ -8,6 +8,7 @@ import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.IWorldDataAccess;
 import za.co.wethinkcode.robots.domain.world.World;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
+import za.co.wethinkcode.robots.presentation.server.ServerCommandHandler;
 import za.co.wethinkcode.robots.presentation.server.console.MultiServers;
 
 import java.sql.SQLException;
@@ -94,24 +95,21 @@ public class ApiHandler {
                 return;
             }
 
-            // Use the World's existing command handling system
-            String commandResponse = world.handleCommandAndGetResponse(requestBody).toString();
-
-            // Parse the response from World
-            JsonObject worldResponse = JsonParser.parseString(commandResponse).getAsJsonObject();
+            // Use ServerCommandHandler to process the command
+            ServerCommandHandler commandHandler = new ServerCommandHandler(world, new WorldDatabaseManager("robotWorldsPU"));
+            JsonObject commandResponseJson = commandHandler.handleCommand(requestJson, world);
 
             // Check if launch was successful
-            if ("OK".equals(worldResponse.get("result").getAsString())) {
+            if ("OK".equalsIgnoreCase(commandResponseJson.get("result").getAsString())) {
                 // Register robot with MultiServers if needed
                 Robot launchedRobot = world.getCurrentRobot();
                 if (launchedRobot != null) {
                     registerRobotWithServer(launchedRobot, world);
                 }
-
-                context.status(HttpStatus.OK).json(worldResponse);
+                context.status(HttpStatus.OK).json(commandResponseJson);
             } else {
                 // Launch failed - return the error from World
-                context.status(HttpStatus.BAD_REQUEST).json(worldResponse);
+                context.status(HttpStatus.BAD_REQUEST).json(commandResponseJson);
             }
 
         } catch (Exception e) {
@@ -119,6 +117,7 @@ public class ApiHandler {
                     .json(createLaunchErrorResponse("Server error: " + e.getMessage()));
         }
     }
+
 
     // Helper method to check if robot already exists in world
     private static boolean isRobotInWorld(World world, String robotName) {

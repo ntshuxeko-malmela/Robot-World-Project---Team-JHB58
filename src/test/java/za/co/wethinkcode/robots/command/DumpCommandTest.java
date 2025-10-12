@@ -60,7 +60,7 @@ public class DumpCommandTest {
         r1StateJson.addProperty("shields", "3");
         r1StateJson.addProperty("shots", "2");
         r1StateJson.addProperty("status", "NORMAL");
-        when(robot1.state()).thenReturn(r1StateJson.toString());
+        when(robot1.state()).thenReturn(r1StateJson);
 
         JsonObject r2StateJson = new JsonObject();
         r2StateJson.addProperty("name", "R2");
@@ -69,7 +69,7 @@ public class DumpCommandTest {
         r2StateJson.addProperty("shields", "4");
         r2StateJson.addProperty("shots", "1");
         r2StateJson.addProperty("status", "REPAIR");
-        when(robot2.state()).thenReturn(r2StateJson.toString());
+        when(robot2.state()).thenReturn(r2StateJson);
 
         List<Robot> robotList = new ArrayList<>();
         robotList.add(robot1);
@@ -82,8 +82,7 @@ public class DumpCommandTest {
         when(mockWorld.getRobots()).thenReturn(robotList);
         when(mockWorld.getBots()).thenReturn(robotList);
         when(mockWorld.getObstacleList()).thenReturn(obstacleList);
-        when(mockWorld.getWorldheight()).thenReturn(10);
-        when(mockWorld.getWorldwidth()).thenReturn(10);
+        when(mockWorld.getBOTTOM_RIGHT()).thenReturn(new Position(9, 9)); // 0-based index, so width=10, height=10
     }
 
     /**
