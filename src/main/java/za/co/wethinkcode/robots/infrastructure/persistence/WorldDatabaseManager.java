@@ -264,7 +264,7 @@ public class WorldDatabaseManager implements IWorldDataAccess {
         for (Robot robot : robots) {
             JsonObject robotJson = new JsonObject();
             robotJson.addProperty("name", robot.getName());
-            robotJson.addProperty("type", robot.getType().toString());
+            robotJson.addProperty("type", robot.getType());
             robotJson.addProperty("positionX", robot.getPosition().getX());
             robotJson.addProperty("positionY", robot.getPosition().getY());
             robotJson.addProperty("direction", robot.getCurrentDirection().toString());

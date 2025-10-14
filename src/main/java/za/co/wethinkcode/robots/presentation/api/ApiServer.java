@@ -1,5 +1,6 @@
 package za.co.wethinkcode.robots.presentation.api;
 
+import com.google.gson.JsonObject;
 import io.javalin.Javalin;
 import io.javalin.plugin.bundled.CorsPluginConfig;
 import org.slf4j.Logger;
@@ -9,75 +10,85 @@ import za.co.wethinkcode.robots.domain.obstacle.ObstacleType;
 import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.infrastructure.persistence.WorldDatabaseManager;
 import za.co.wethinkcode.robots.domain.world.World;
+import za.co.wethinkcode.robots.infrastructure.config.Config;
 
 /**
  * API server for Robot World.
  * Exposes REST endpoints for managing worlds and robots.
- *
- * <p>This class initializes Javalin, sets up routes, enables CORS,
- * initializes the database with a default world if none exists,
- * and provides access to the WorldDatabaseManager for testing purposes.</p>
  */
 public class ApiServer {
 
     private static final Logger logger = LoggerFactory.getLogger(ApiServer.class);
 
-    /** Javalin instance for handling HTTP requests */
     private final Javalin server;
-
-    /** Database manager for persisting and retrieving worlds */
     private final WorldDatabaseManager worldDb;
 
-    /**
-     * Constructs the API server with the specified persistence unit.
-     * Sets up Javalin with CORS enabled, routes defined, and
-     * ensures a default world exists in the database.
-     *
-     * @param persistenceUnit the persistence unit name, e.g., "robotWorldsPU" or "robotWorldsTestPU"
-     */
     public ApiServer(String persistenceUnit) {
-        // Initialize Javalin with CORS enabled
+        System.out.println("=== API Server Starting ===");
+
+        // ✅ Load config before anything else
+        try {
+            Config.loadConfig();
+            System.out.printf("✅ Config loaded: WIDTH=%d, HEIGHT=%d, PORT=%d%n",
+                    Config.WIDTH, Config.HEIGHT, Config.PORT);
+        } catch (Exception e) {
+            System.err.println("⚠️ Failed to load configuration: " + e.getMessage());
+            e.printStackTrace();
+            // Provide safe defaults to prevent crash
+            Config.WIDTH = 200;
+            Config.HEIGHT = 200;
+        }
+
+        // ✅ Initialize Javalin
         this.server = Javalin.create(config -> {
             config.bundledPlugins.enableCors(cors -> cors.addRule(CorsPluginConfig.CorsRule::anyHost));
         });
 
-        // Initialize database manager with persistence unit
+        System.out.println("worldDb reached ✅");
         this.worldDb = new WorldDatabaseManager(persistenceUnit);
 
-        // Setup REST API routes
+        System.out.println("setupRoutes reached ✅");
         setupRoutes();
 
-        // Initialize default world if none exists
+        System.out.println("initWorld reached ✅");
         initWorld();
+        System.out.println("initWorld called ✅");
     }
 
     /**
-     * Initializes the default world if no world exists in the database.
-     * Ensures the world has at least one robot and one obstacle.
+     * Initializes a default world if none exist.
      */
     private void initWorld() {
         try {
-            if (worldDb.getCurrentWorld() == null) {
-                logger.info("No worlds found — creating default world...");
+            JsonObject current = worldDb.getCurrentWorld();
 
-                // Step 1: Create a new world without GUI
+            if (current == null || !current.has("name")) {
+                logger.info("No worlds found — creating default world...");
+                System.out.println("No worlds found — creating default world...");
+
+                // ✅ Config values are now loaded
                 World defaultWorld = new World(false);
                 defaultWorld.setName("DefaultWorld");
+                System.out.println("DefaultWorld created with width=" + Config.WIDTH + ", height=" + Config.HEIGHT);
 
-                // Step 2: Add a default robot
+                // Add a test robot
                 Robot defaultRobot = new Robot("TestBot", "soldier");
                 defaultWorld.addRobot(defaultRobot);
+                System.out.println("TestBot created");
 
-                // Step 3: Add a sample obstacle
+                // Add a sample obstacle
                 Obstacle defaultObstacle = new Obstacle(2, 2, 3, ObstacleType.MOUNTAIN);
                 defaultObstacle.setWorld(defaultWorld);
                 defaultWorld.getObstacleList().add(defaultObstacle);
+                System.out.println("Obstacle created");
 
-                // Step 4: Persist the world to the database
-                worldDb.saveWorld(defaultWorld, "DefaultWorld");
+                // Save world to DB
+                JsonObject savedJson = worldDb.saveWorld(defaultWorld, "DefaultWorld");
+                System.out.println("World Saved: " + savedJson);
 
                 logger.info("Default world created successfully.");
             } else {
+                System.out.println("Existing world found: " + current.get("name").getAsString());
                 logger.info("Loaded existing world from database.");
             }
         } catch (Exception e) {
@@ -87,14 +98,13 @@ public class ApiServer {
     }
 
     /**
-     * Sets up REST API routes for retrieving worlds and launching robots.
+     * REST API route setup.
      */
     private void setupRoutes() {
         server.get("/world", ApiHandler.getCurrentWorld(worldDb));
         server.get("/world/{world}", ApiHandler.getWorldByName(worldDb));
         server.post("/robot/launch", ApiHandler.launchRobot(worldDb));
 
-        // Graceful shutdown: close DB when JVM exits
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
                 worldDb.close();
@@ -104,41 +114,33 @@ public class ApiServer {
     }
 
     /**
-     * Starts the API server on the specified port.
-     *
-     * @param port The port number to listen on.
+     * Starts the server.
      */
     public void start(int port) {
         server.start(port);
         logger.info("Robot World API Server started on http://localhost:{}", port);
         System.out.println("Robot World API Server running on http://localhost:" + port);
         System.out.println("Try: curl http://localhost:" + port + "/world");
+        System.out.println("Try: curl http://localhost:" + port + "/world/DefaultWorld");
     }
 
-    /**
-     * Stops the API server.
-     */
     public void stop() {
         server.stop();
         logger.info("Robot World API Server stopped.");
     }
 
-    /**
-     * Returns the WorldDatabaseManager for testing purposes.
-     *
-     * @return WorldDatabaseManager instance
-     */
     public WorldDatabaseManager getWorldDb() {
         return worldDb;
     }
 
-    /**
-     * Main entry point for the API server.
-     * Starts the server on the default port 5050.
-     *
-     * @param args Command-line arguments
-     */
     public static void main(String[] args) {
-        new ApiServer("robotWorldsPU").start(5050);
+        System.out.println("Main method reached ✅");
+        // ✅ Config loaded *before* world creation
+        Config.loadConfig();
+
+        ApiServer server1 = new ApiServer("robotWorldsPU");
+        System.out.println("Server constructed ✅");
+        server1.start(Config.PORT > 0 ? Config.PORT : 5050);
+        System.out.println("Start method called ✅");
     }
 }

@@ -69,8 +69,8 @@ public class World {
      * @param GUI Whether the GUI should be enabled
      */
     public World(boolean GUI) {
-        if (Config.WIDTH <= 0) Config.WIDTH = 20;
-        if (Config.HEIGHT <= 0) Config.HEIGHT = 20;
+        if (Config.WIDTH <= 0) Config.WIDTH = 200;
+        if (Config.HEIGHT <= 0) Config.HEIGHT = 200;
 
         this.TOP_LEFT = new Position(0, 0);
         this.BOTTOM_RIGHT = new Position(Config.WIDTH - 1, Config.HEIGHT - 1);

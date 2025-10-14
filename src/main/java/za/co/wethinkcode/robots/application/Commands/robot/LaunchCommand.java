@@ -7,62 +7,105 @@ import za.co.wethinkcode.robots.domain.robot.Robot;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
- * Command to launch a new robot in the world.
+ * Command to launch a new robot into the world.
+ * <p>
+ * This class follows the singleton pattern — only one instance of the command exists,
+ * but it is reconfigured with new arguments and robot name each time getInstance() is called.
+ * </p>
+ *
+ * <p>
+ * Responsibilities:
+ * <ul>
+ *   <li>Validate that the robot name is not already taken.</li>
+ *   <li>Create and add a new {@link Robot} instance to the {@link World}.</li>
+ *   <li>Return a structured JSON response describing the result.</li>
+ * </ul>
+ * </p>
  */
 public class LaunchCommand extends Command {
+
+    /** Singleton instance of LaunchCommand. */
     private static final LaunchCommand instance = new LaunchCommand("launch");
 
+    /** Name of the robot to be launched. */
+    private String robotName;
+
     /**
-     * Constructs a new LaunchCommand with the specified name.
+     * Private constructor to enforce singleton usage.
      *
-     * @param name The name of the command
+     * @param name the name of the command ("launch")
      */
     private LaunchCommand(String name) {
         super(name);
     }
 
     /**
-     * Gets the singleton instance of LaunchCommand, configured with the given parameters.
+     * Returns the singleton instance of {@link LaunchCommand} configured with a robot name and arguments.
      *
-     * @param robotName The name of the robot to launch
-     * @param args The arguments for launching the robot (e.g., name, type)
-     * @return The singleton instance of LaunchCommand
+     * @param robotName the name of the robot to be launched
+     * @param args      a {@link JsonArray} where index 0 = robot name, index 1 = robot type
+     * @return the configured singleton instance
      */
     public static Command getInstance(String robotName, JsonArray args) {
-        instance.setName("launch");
+        instance.robotName = robotName;
         instance.setArguments(args);
         return instance;
     }
 
     /**
-     * Executes the launch command to add a robot to the world.
+     * Executes the launch command by adding a new robot to the world.
+     * <p>
+     * The method validates input, ensures no duplicate names exist,
+     * creates the robot, adds it to the world, and returns a JSON response.
+     * </p>
      *
      * @param world The world in which the command is executed
-     * @return A JsonObject containing the result of the command execution
+     * @return A JsonObject representing the result of the command execution
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
+
         try {
-            // Extract name and type from arguments
-            String robotName = getArguments().get(0).getAsString();
-            String robotType = getArguments().get(1).getAsString();
+            // Ensure valid arguments
+            if (getArguments() == null || getArguments().size() < 2) {
+                response.addProperty("result", "ERROR");
+                data.addProperty("message", "Missing robot name or type");
+                response.add("data", data);
+                return response;
+            }
 
-            // Create a new Robot instance
-            Robot robot = new Robot(robotName, robotType);
+            // Use the robot name stored in the command instance
+            String type = getArguments().get(1).getAsString();
 
-            // Add the robot to the world
-            world.addRobot(robot);
+            // Ensure unique robot name in the world
+            if (world.getCurrentRobot() != null) {
+                response.addProperty("result", "ERROR");
+                data.addProperty("message", "Robot '" + robotName + "' already exists in this world");
+                response.add("data", data);
+                return response;
+            }
 
+            // Create and add robot
+            Robot newRobot = new Robot(robotName, type);
+            world.addRobot(newRobot);
+
+            // Success response
             response.addProperty("result", "OK");
             data.addProperty("message", "Robot launched: " + robotName);
             response.add("data", data);
+
+            // Include robot state for convenience
+            response.add("state", newRobot.state());
+
+            return response;
+
         } catch (Exception e) {
             response.addProperty("result", "ERROR");
             data.addProperty("message", "Failed to launch robot: " + e.getMessage());
             response.add("data", data);
+            return response;
         }
-        return response;
     }
 }

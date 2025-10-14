@@ -56,30 +56,29 @@ class ApiServerTest {
     @Test
     void testLaunchRobot() throws Exception {
         JsonObject body = new JsonObject();
-        body.addProperty("robotName", "TestBot");
-        body.addProperty("robotType", "soldier");
+        body.addProperty("name", "TestBot1");
+        body.addProperty("type", "soldier");
 
-        HttpResponse<JsonNode> response = Unirest.post("http://localhost:" + port + "/robot/launch") // correct endpoint
+        HttpResponse<JsonNode> response = Unirest.post("http://localhost:" + port + "/robot/launch")
                 .header("Content-Type", "application/json")
                 .body(body.toString())
                 .asJson();
 
         assertEquals(201, response.getStatus());
         String respBody = response.getBody().toString();
-        assertTrue(respBody.contains("TestBot"));
+        assertTrue(respBody.contains("TestBot1"));
 
         // Confirm robot exists in current world
         JsonObject worldJson = worldDb.getCurrentWorld();
         assertTrue(worldJson.getAsJsonArray("robots")
-                .toString().contains("TestBot"));
+                .toString().contains("TestBot1"));
     }
 
     @Test
     void testLaunchRobotNameTaken() throws Exception {
-        // Attempt to launch a robot with the same name "TestBot"
         JsonObject body = new JsonObject();
-        body.addProperty("robotName", "TestBot");
-        body.addProperty("robotType", "soldier");
+        body.addProperty("name", "TestBot1");
+        body.addProperty("type", "soldier");
 
         HttpResponse<JsonNode> response = Unirest.post("http://localhost:" + port + "/robot/launch")
                 .header("Content-Type", "application/json")
@@ -89,4 +88,5 @@ class ApiServerTest {
         assertEquals(400, response.getStatus());
         assertTrue(response.getBody().toString().contains("Too many of you in this world"));
     }
+
 }
