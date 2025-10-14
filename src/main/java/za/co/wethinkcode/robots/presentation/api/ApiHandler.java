@@ -157,6 +157,8 @@ public class ApiHandler {
 
             World currentWorld = pair.getFirst();
 
+            System.out.println("✅ Current world: " + currentWorld.getName());
+
             // Check if a robot with this name already exists
             List<Robot> robots = currentWorld.getRobots();
 
@@ -175,6 +177,7 @@ public class ApiHandler {
             JsonArray argsJson = new JsonArray();
             argsJson.add(robotName);
             argsJson.add(robotType);
+            argsJson.add(currentWorld.findRandomOpenPosition().toString());
 
             Command launchCommand = LaunchCommand.getInstance(robotName, argsJson);
             JsonObject result = launchCommand.execute(currentWorld);

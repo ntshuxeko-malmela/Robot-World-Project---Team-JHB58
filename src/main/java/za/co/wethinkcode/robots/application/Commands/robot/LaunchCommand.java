@@ -89,6 +89,7 @@ public class LaunchCommand extends Command {
 
             // Create and add robot
             Robot newRobot = new Robot(robotName, type);
+            newRobot.setPosition(world.findRandomOpenPosition());
             world.addRobot(newRobot);
 
             // Success response

@@ -197,7 +197,7 @@ public class World {
 
     // --------------------------------- Helper Methods ---------------------------------
 
-    private Position findRandomOpenPosition() {
+    public Position findRandomOpenPosition() {
         Random rand = new Random();
         Position pos;
         int attempts = 0;
