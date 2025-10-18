@@ -5,61 +5,72 @@ import za.co.wethinkcode.robots.application.Commands.Command;
 import za.co.wethinkcode.robots.domain.world.World;
 
 /**
- * Handles the "help" command.
- * Provides a list of available commands and their basic usage formats
- * back to the client within a JSON response.
+ * The {@code HelpCommand} class provides a list of available server-level commands
+ * that can be executed by the system administrator or server operator.
+ *
+ * <p>This command implements the {@link Command} interface and follows the
+ * Singleton design pattern to ensure only one instance exists.</p>
+ *
+ * <p>Example JSON Response:</p>
+ * <pre>
+ * {
+ *   "result": "OK",
+ *   "data": {
+ *     "message": "I can understand these commands: ..."
+ *   }
+ * }
+ * </pre>
  */
 public class HelpCommand extends Command {
 
-    // Singleton instance
+    /** Singleton instance of HelpCommand */
     private static HelpCommand instance;
 
     /**
-     * Private constructor for HelpCommand.
-     * Sets the command name to "help".
+     * Private constructor that sets the command name to "help".
+     * Prevents external instantiation (Singleton pattern).
      */
     private HelpCommand() {
         super("help");
     }
 
     /**
-     * Gets the singleton instance of HelpCommand.
-     * 
-     * @return The singleton instance of HelpCommand
+     * Returns the singleton instance of the {@code HelpCommand}.
+     * Thread-safe to ensure only one instance is created.
+     *
+     * @return the singleton instance of HelpCommand
      */
     public static synchronized HelpCommand getInstance() {
-        if (instance == null) instance = new HelpCommand();
+        if (instance == null) {
+            instance = new HelpCommand();
+        }
         return instance;
     }
 
     /**
-     * Executes the help command.
-     * Generates a JSON response containing a list of available commands.
+     * Executes the "help" command.
+     * Generates a structured JSON response containing
+     * descriptions of available server-level commands.
      *
-     * @param world The current World object (not directly used by help, but required by the method signature).
-     * @return A JsonObject containing the help message under the "data" field, with a "result" of "OK".
+     * @param world the current {@link World} instance (not directly used here)
+     * @return a {@link JsonObject} with the help message
      */
     @Override
     public JsonObject execute(World world) {
         JsonObject response = new JsonObject();
         JsonObject data = new JsonObject();
 
+        // Build help message for server-level commands
         String helpMessage = """
-                I can understand these commands:
+                I can understand these server commands:
                   HELP                - Show this help message.
-                  STATE               - Ask for the robot's current state.
-                  LAUNCH <type> <name> - Launch a new robot (e.g., LAUNCH sniper HAL).
-                  FORWARD <steps>     - Move the robot forward by <steps>.
-                  BACK <steps>        - Move the robot backward by <steps>.
-                  TURN <left|right>   - Turn the robot left or right.
-                  LOOK                - Look around for obstacles and robots.
-                  REPAIR              - Start repairing the robot's shields (takes time).
-                  RELOAD              - Start reloading the robot's weapon (takes time).
-                  FIRE                - Fire the robot's weapon (requires aiming/reload).
+                  DUMP                - Display world state (robots, obstacles, dimensions).
+                  ROBOTS              - List all robots in the world.
+                  SAVE <world_name>   - Save current world state.
+                  RESTORE <world_name> - Restore world state by name.
                 """;
 
         data.addProperty("message", helpMessage);
-
         response.addProperty("result", "OK");
         response.add("data", data);
         return response;

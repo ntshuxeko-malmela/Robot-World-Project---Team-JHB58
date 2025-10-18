@@ -68,19 +68,19 @@ public class LaunchCommand extends Command {
         JsonObject data = new JsonObject();
 
         try {
-            // Ensure valid arguments
-            if (getArguments() == null || getArguments().size() < 2) {
+            // Validate robot type argument
+            if (getArguments() == null || getArguments().isEmpty()) {
                 response.addProperty("result", "ERROR");
-                data.addProperty("message", "Missing robot name or type");
+                data.addProperty("message", "Missing robot type");
                 response.add("data", data);
                 return response;
             }
 
-            // Use the robot name stored in the command instance
-            String type = getArguments().get(1).getAsString();
+            // Extract robot type from first argument
+            String type = getArguments().get(0).getAsString();
 
             // Ensure unique robot name in the world
-            if (world.getCurrentRobot() != null) {
+            if (world.getRobotByName(robotName) != null) {
                 response.addProperty("result", "ERROR");
                 data.addProperty("message", "Robot '" + robotName + "' already exists in this world");
                 response.add("data", data);
@@ -89,15 +89,12 @@ public class LaunchCommand extends Command {
 
             // Create and add robot
             Robot newRobot = new Robot(robotName, type);
-            newRobot.setPosition(world.findRandomOpenPosition());
-            world.addRobot(newRobot);
+            world.addRobot(newRobot); // world.addRobot() already sets position and current robot
 
             // Success response
             response.addProperty("result", "OK");
             data.addProperty("message", "Robot launched: " + robotName);
             response.add("data", data);
-
-            // Include robot state for convenience
             response.add("state", newRobot.state());
 
             return response;
@@ -109,4 +106,5 @@ public class LaunchCommand extends Command {
             return response;
         }
     }
+
 }

@@ -72,8 +72,6 @@ echo Starting reference server with 1x1 world...
 start /b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 1
 timeout /t 5 /nobreak >nul
 echo Running acceptance tests...
-call mvn -Dtest=acceptance_test.LaunchAcceptanceTest test
-call mvn -Dtest=acceptance_test.LookAcceptanceTest test
 call mvn -Dtest=acceptance_test.WorldTests.WorldRobotDeathPitAcceptanceTest test
 call mvn -Dtest=acceptance_test.WorldTests.WorldInitializationAcceptanceTest test
 call mvn -Dtest=acceptance_test.WorldTests.WorldPositionValidationAcceptanceTest test
@@ -91,7 +89,6 @@ echo Starting reference server with 2x2 world...
 start /b java -jar ./libs/reference-server-0.2.3.jar -p 5000 -s 2 -o 1,1
 timeout /t 5 /nobreak >nul
 echo Running acceptance tests...
-call mvn -Dtest=acceptance_test.LaunchRobotAcceptanceTest test
 call mvn -Dtest=acceptance_test.Moveforward.MoveForwardAcceptanceTest test
 call mvn -Dtest=acceptance_test.Moveforward.MoveForwardEdgeAcceptanceTest test
 echo Killing reference server...

@@ -37,32 +37,53 @@ public class WorldDatabaseManager implements IWorldDataAccess {
     }
 
     /**
-     * Saves a world state with the given name.
+     * Persists a World along with its robots and obstacles to the database.
      *
-     * @param world The world to persist
-     * @param name Identifier for the world
-     * @return JSON representation of the saved world
-     * @throws Exception if persistence fails
+     * <p>This method handles both new and existing worlds. It ensures that:
+     * <ul>
+     *     <li>The world's name is set.</li>
+     *     <li>All robots have their world reference assigned.</li>
+     *     <li>All obstacles have their world reference assigned.</li>
+     *     <li>The world and all associated entities are saved in a single transaction.</li>
+     * </ul>
+     * </p>
+     *
+     * @param world The World object to persist
+     * @param name  The name to assign to this world
+     * @return JsonObject representation of the saved world (including robots and obstacles)
+     * @throws Exception if any persistence error occurs
      */
     @Override
     public JsonObject saveWorld(World world, String name) throws Exception {
         EntityManager em = entityManagerFactory.createEntityManager();
         try {
             em.getTransaction().begin();
-            world.setName(name); // Set the name before persisting
-            // Ensure all robots have their associatedWorld set to this world
+
+            // Set world name
+            world.setName(name);
+
+            // Ensure all robots reference this world
             for (Robot robot : world.getRobots()) {
                 if (robot.getWorld() == null) {
                     robot.setWorld(world);
                 }
             }
-            em.merge(world); // Merge to handle existing or new entities
+
+            // Ensure all obstacles reference this world
+            for (Obstacle obstacle : world.getObstacles()) {
+                if (obstacle.getWorld() != world) {
+                    obstacle.setWorld(world);
+                }
+            }
+
+
+            // Persist or merge world (with cascading)
+            em.merge(world);
             em.getTransaction().commit();
+
             return createWorldJson(world);
         } catch (Exception e) {
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
-            }
+            if (em.getTransaction().isActive()) em.getTransaction().rollback();
             throw new PersistenceExceptionHandler.PersistenceException("Failed to save world", e);
         } finally {
             em.close();

@@ -1,5 +1,7 @@
 package za.co.wethinkcode.robots.domain.world;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import jakarta.persistence.*;
 import za.co.wethinkcode.robots.domain.model.*;
 import za.co.wethinkcode.robots.domain.obstacle.Obstacle;
@@ -94,51 +96,106 @@ public class World {
     // --------------------------------- Robot Management ---------------------------------
 
     public void setCurrentRobotByName(String name) {
-        for (Robot r : robots) {
-            if (r.getName().equals(name)) {
-                currentRobot = r;
-                return;
-            }
+        Robot found = getRobotByName(name);
+        if (found != null) {
+            currentRobot = found;
+        } else {
+            currentRobot = null; // prevents old stale reference
         }
     }
+
+
+    /**
+     * Finds and returns a robot by its name.
+     * @param name The name of the robot.
+     * @return The matching robot, or null if not found.
+     */
+    public Robot getRobotByName(String name) {
+        if (name == null) return null;
+        for (Robot robot : robots) {
+            if (robot != null && name.equals(robot.getName())) {
+                return robot;
+            }
+        }
+        return null;
+    }
+
 
     public void setCurrentRobot(Robot robot) {
         this.currentRobot = robot;
     }
 
+    /**
+     * Adds a robot to the world.
+     *
+     * If the robot already has an assigned position (e.g. tests or callers set it explicitly),
+     * we **do not** override it. Otherwise a random open position will be chosen.
+     *
+     * The robot's world reference is set, and the newly added robot becomes the currentRobot.
+     *
+     * @param robot the robot to add
+     */
     public void addRobot(Robot robot) {
-        robot.setPosition(findRandomOpenPosition());
+        // Only assign a random open position if the robot doesn't already have one.
+        if (robot.getPosition() == null) {
+            robot.setPosition(findRandomOpenPosition());
+        }
         robot.setWorld(this);
         robots.add(robot);
+        // Make the newly added robot the current robot for subsequent commands
         currentRobot = robot;
     }
 
+    /**
+     * Remove robots whose status is DEAD and update GUI if enabled.
+     * Defensive: ignore null entries.
+     */
     public void deleteDeadBots() {
-        robots.removeIf(r -> r.getStatus() == OperationalStatus.DEAD);
+        robots.removeIf(r -> r == null || r.getStatus() == OperationalStatus.DEAD);
         if (GUI && gui != null) gui.update();
     }
 
     // --------------------------------- Movement & Validation ---------------------------------
 
+    /**
+     * Determines if a candidate position is allowed for movement (i.e. not occupied or blocked).
+     *
+     * Defensive: handles null robots and obstacles and avoids dereferencing a null currentRobot.
+     *
+     * @param newPosition the position to validate
+     * @return true if allowed, false otherwise
+     */
     public boolean isNewPositionAllowed(Position newPosition) {
         if (newPosition == null) return false;
 
+        // Check collisions with other robots (ignore the currentRobot itself)
         for (Robot r : robots) {
             if (r == null) continue;
-            if (r.equals(currentRobot)) continue;
-
+            if (r.equals(currentRobot)) continue; // skip the robot that is moving
             Position rPos = r.getPosition();
             if (rPos != null && rPos.equals(newPosition)) {
                 return false;
             }
         }
 
+        // If currentRobot is null, we cannot compute blocksPath reliably; only check direct occupancy.
+        if (currentRobot == null) {
+            for (Obstacle o : obstacleList) {
+                if (o == null) continue;
+                if (newPosition.isIn(o.getTopLeft(), o.getBottomRight())
+                        && o.getType() != ObstacleType.BOTTOMLESS_PIT) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Check obstacles: either the target is inside an obstacle, or the path from current -> target is blocked.
         for (Obstacle o : obstacleList) {
             if (o == null) continue;
-
-            if ((newPosition.isIn(o.getTopLeft(), o.getBottomRight())
-                    || o.blocksPath(currentRobot.getPosition(), newPosition))
-                    && o.getType() != ObstacleType.BOTTOMLESS_PIT) {
+            boolean inside = newPosition.isIn(o.getTopLeft(), o.getBottomRight());
+            boolean pathBlocked = o.blocksPath(currentRobot.getPosition(), newPosition);
+            if ((inside || pathBlocked) && o.getType() != ObstacleType.BOTTOMLESS_PIT) {
                 return false;
             }
         }
@@ -146,15 +203,90 @@ public class World {
         return true;
     }
 
+    /**
+     * Determines whether launching a robot at the given position is allowed.
+     *
+     * This checks that no other robot occupies the position and that the position does not sit
+     * inside any non-bottomless-pit obstacle.
+     *
+     * @param newPosition the position where a robot would be launched
+     * @return true when launching is allowed, false when obstructed
+     */
     public boolean isLaunchAllowed(Position newPosition) {
+        if (newPosition == null) return false;
+
+        // Check if any existing robot already occupies the requested launch position.
         for (Robot robot : robots) {
-            if (robot.getName().equals(currentRobot.getName())) continue;
-            if (robot.getPosition().equals(newPosition)) return false;
+            if (robot == null) continue;
+            Position rp = robot.getPosition();
+            if (rp != null && rp.equals(newPosition)) {
+                return false;
+            }
         }
+
+        // Check obstacles (cannot launch into an obstacle)
         for (Obstacle obstacle : obstacleList) {
-            if (newPosition.isIn(obstacle.getTopLeft(), obstacle.getBottomRight())) return false;
+            if (obstacle == null) continue;
+            if (newPosition.isIn(obstacle.getTopLeft(), obstacle.getBottomRight())) {
+                return false;
+            }
         }
+
         return true;
+    }
+
+    public JsonArray getObjectsInDirection(Robot robot) {
+        JsonArray objects = new JsonArray();
+        if (robot == null) return objects;
+
+        Position pos = robot.getPosition();
+        Direction dir = robot.getCurrentDirection();
+
+        // Look distance — use Config or a fixed value
+        int lookDistance = 10;
+
+        for (int step = 1; step <= lookDistance; step++) {
+            int x = pos.getX();
+            int y = pos.getY();
+
+            switch (dir) {
+                case NORTH -> y += step;
+                case SOUTH -> y -= step;
+                case EAST  -> x += step;
+                case WEST  -> x -= step;
+            }
+
+            // Out-of-bounds check
+            if (x < 0 || y < 0 || x >= Config.WIDTH || y >= Config.HEIGHT) break;
+
+            Position checkPos = new Position(x, y);
+
+            // Check obstacles first
+            for (Obstacle obs : obstacleList) {
+                if (obs == null) continue;
+                if (checkPos.isIn(obs.getTopLeft(), obs.getBottomRight())) {
+                    JsonObject obj = new JsonObject();
+                    obj.addProperty("type", obs.getType().name().toLowerCase());
+                    obj.addProperty("distance", step);
+                    objects.add(obj);
+                    break; // Only report the first object in this step
+                }
+            }
+
+            // Check other robots (ignore self)
+            for (Robot r : robots) {
+                if (r == null || r.equals(robot)) continue;
+                if (r.getPosition().equals(checkPos)) {
+                    JsonObject obj = new JsonObject();
+                    obj.addProperty("type", "robot");
+                    obj.addProperty("distance", step);
+                    objects.add(obj);
+                    break; // Only report the first object in this step
+                }
+            }
+        }
+
+        return objects;
     }
 
     public boolean isMovementObstructed(Position newPos) {
